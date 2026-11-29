@@ -59,6 +59,22 @@
     font-weight: normal;
     font-style: normal;
   }
+  /* URW Bookman has no glyphs for the circled verse numbers (①-㉕) used
+     in the lyrics/poem text -- LilyPond's PDF backend silently falls
+     back to Nimbus Sans for just those characters (which doesn't have
+     them either), warning at build time. Noto Sans SC covers both
+     ranges (①-⑳ and ㉑-㉕ span two different Unicode blocks, but this
+     one CJK font happens to have both), subsetted to just these 25
+     glyphs via Google Fonts' css2 API (?text=... returns only the
+     requested glyphs) so all of them share one consistent look instead
+     of mixing two fonts' digit styles. */
+  @font-face {
+    font-family: "URW Bookman";
+    src: url("fonts/NotoSansSC-circled1-25.woff2") format("woff2");
+    font-weight: normal;
+    font-style: normal;
+    unicode-range: U+2460-2473, U+3251-3255; /* ①-⑳, ㉑-㉕ */
+  }
 </style>
 </head>
 <body>
