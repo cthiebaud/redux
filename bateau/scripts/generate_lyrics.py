@@ -51,11 +51,21 @@ def sym(by_number, strophe):
     return by_number[strophe]["symbole"]
 
 
+def numbered(symbol, text, as_markup=True):
+    """A quatrain's first left-column line: the circled number (zero-width
+    for layout purposes, hanging to the left -- see \\verseNumber in
+    bateau.3.ly) followed by the verse text. `as_markup` adds the leading
+    \\markup needed inside \\lyricmode (\\offsetLeft); omit it when
+    already inside a markup context (e.g. \\line {})."""
+    concat = f'\\concat {{ \\verseNumber "{symbol}" "{text}" }}'
+    return f'\\markup {concat}' if as_markup else concat
+
+
 def render_sung_lyrics(by_number):
     s = by_number
     return f"""% VAMP
 textOne = \\lyricmode {{
-  \\offsetLeft "{sym(s,1)} {v(s,1,0)}"
+  \\offsetLeft {numbered(sym(s,1), v(s,1,0))}
   \\offsetRight "{v(s,1,1)}"
 }} textOneAndAHalf = \\lyricmode {{
   \\offsetLeft "{v(s,1,2)}"
@@ -64,22 +74,22 @@ textOne = \\lyricmode {{
 
 % SEQUENCE
 textTwoThreeFourFive = \\lyricmode {{
-  \\offsetLeft "{sym(s,2)} {v(s,2,0)}"
+  \\offsetLeft {numbered(sym(s,2), v(s,2,0))}
   \\offsetRight "{v(s,2,1)}"
   \\offsetLeft "{v(s,2,2)}"
   \\offsetRight "{v(s,2,3)}"
 
-  \\offsetLeft "{sym(s,3)} {v(s,3,0)}"
+  \\offsetLeft {numbered(sym(s,3), v(s,3,0))}
   \\offsetRight "{v(s,3,1)}"
   \\offsetLeft "{v(s,3,2)}"
   \\offsetRight "{v(s,3,3)}"
 
-  \\offsetLeft "{sym(s,4)} {v(s,4,0)}"
+  \\offsetLeft {numbered(sym(s,4), v(s,4,0))}
   \\offsetRight "{v(s,4,1)}"
   \\offsetLeft "{v(s,4,2)}"
   \\offsetRight "{v(s,4,3)}"
 
-  \\offsetLeft "{sym(s,5)} {v(s,5,0)}"
+  \\offsetLeft {numbered(sym(s,5), v(s,5,0))}
   \\offsetRight "{v(s,5,1)}"
   \\offsetLeft "{v(s,5,2)}"
   \\offsetRight "{v(s,5,3)}" " "
@@ -87,13 +97,13 @@ textTwoThreeFourFive = \\lyricmode {{
 
 % CLIMAX
 textSix = \\lyricmode {{
-  \\offsetLeft "{sym(s,6)} {v(s,6,0)} "
+  \\offsetLeft {numbered(sym(s,6), v(s,6,0) + " ")}
   \\offsetRight "{v(s,6,1)} "
 }} textSixAndAHalf = \\lyricmode {{
   \\offsetLeft "{v(s,6,2)} "
   \\offsetRight "{v(s,6,3)} "
 }} textSeven=  \\lyricmode {{
-  \\offsetLeft "{sym(s,7)} {v(s,7,0)} "
+  \\offsetLeft {numbered(sym(s,7), v(s,7,0) + " ")}
   \\offsetRight "{v(s,7,1)} "
   \\offsetLeft "{v(s,7,2)} "
   \\offsetRight "{v(s,7,3)} "
@@ -101,12 +111,12 @@ textSix = \\lyricmode {{
 
 % RE-VAMP
 textHeight =  \\lyricmode {{
-  \\offsetLeft "{sym(s,8)} {v(s,8,0)} "
+  \\offsetLeft {numbered(sym(s,8), v(s,8,0) + " ")}
   \\offsetRight "{v(s,8,1)} "
   \\offsetLeft "{v(s,8,2)} "
   \\offsetRight "{v(s,8,3)} "
 }} textNine = \\lyricmode {{
-  \\offsetLeft "{sym(s,9)} {v(s,9,0)} "
+  \\offsetLeft {numbered(sym(s,9), v(s,9,0) + " ")}
   \\offsetRight "{v(s,9,1)} "
 }} textNineAndAHalf = \\lyricmode {{
   \\offsetLeft "{v(s,9,2)} "
@@ -132,14 +142,20 @@ def render_continuation(by_number, order):
             continue
         for i, n in enumerate(numbers):
             vers = by_number[n]["vers"]
-            first = f"{sym(by_number, n)} {vers[0]}"
             # Performers alternate verse by verse, not quatrain by
             # quatrain; with 4 lines per quatrain that always lands odd
             # verses (vers[0], vers[2]) in the left column and even
-            # verses (vers[1], vers[3]) in the right column.
+            # verses (vers[1], vers[3]) in the right column. Only
+            # vers[0] carries the quatrain's circled number (zero-width,
+            # hanging to the left -- see \verseNumber in bateau.3.ly).
+            def left_column(row):
+                if row == 0:
+                    return numbered(sym(by_number, n), vers[0], as_markup=False)
+                return f'"{vers[row]}"'
+
             rows = "\n".join(
                 f'    \\fill-line {{\n'
-                f'      \\line {{ \\with-color #oddVoiceColor "{first if row == 0 else vers[row]}" }}\n'
+                f'      \\line {{ \\with-color #oddVoiceColor {left_column(row)} }}\n'
                 f'      \\line {{ \\with-color #evenVoiceColor "{vers[row + 1]}" }}\n'
                 f'    }}'
                 for row in (0, 2)

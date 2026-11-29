@@ -97,6 +97,31 @@ offsetRight =
      \once \override LyricText.color = #evenVoiceColor
    #})
 
+% A quatrain's circled number only ever prefixes its first left-column
+% line, not the other one (e.g. "① Comme..." / "Des Peaux-Rouges...");
+% as plain text that left "Comme" and "Des" starting at different X
+% (the number's own width pushed "Comme" over). \verseNumber instead
+% reports a reserved X-extent of (0 . 0) for the number -- so it
+% doesn't count towards the LyricText's width at all -- while still
+% drawing its ink translated further left, hanging in the margin.
+% offsetLeft's existing left-align-to-0 callback then aligns on the
+% verse text alone (since the number already measures as zero-width),
+% putting "Comme" and "Des" at the same X without adding any new
+% footprint on non-numbered lines -- unlike an earlier version of this
+% that reserved a same-width empty box there too, which inflated every
+% such line's measured width and threw off line breaking further into
+% the piece (e.g. the Intro system). Used by both \offsetLeft
+% (quatrains 1-9) and the poem continuation's \fill-line columns
+% (quatrains 10-25). Details: bateau.claude.md "verseNumber".
+#(define verse-number-hang-offset -3.0)
+
+verseNumber = #(define-markup-command (verseNumber layout props symbol) (markup?)
+  (interpret-markup layout props
+    #{
+      \markup \with-dimensions #'(0 . 0) #'(0 . 1)
+        \translate #(cons verse-number-hang-offset 0) #symbol
+    #}))
+
 % Positions the chord-name row below the staff (alignBelowContext, set
 % at context creation) and nudges it with nonstaff-relatedstaff-spacing,
 % X-offset and extra-offset. Details: bateau.claude.md "chordNameBelow".

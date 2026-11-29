@@ -97,6 +97,31 @@ offsetRight =
      \once \override LyricText.color = #evenVoiceColor
    #})
 
+% A quatrain's circled number only ever prefixes its first left-column
+% line, not the other one (e.g. "① Comme..." / "Des Peaux-Rouges...");
+% as plain text that left "Comme" and "Des" starting at different X
+% (the number's own width pushed "Comme" over). \verseNumber instead
+% reports a reserved X-extent of (0 . 0) for the number -- so it
+% doesn't count towards the LyricText's width at all -- while still
+% drawing its ink translated further left, hanging in the margin.
+% offsetLeft's existing left-align-to-0 callback then aligns on the
+% verse text alone (since the number already measures as zero-width),
+% putting "Comme" and "Des" at the same X without adding any new
+% footprint on non-numbered lines -- unlike an earlier version of this
+% that reserved a same-width empty box there too, which inflated every
+% such line's measured width and threw off line breaking further into
+% the piece (e.g. the Intro system). Used by both \offsetLeft
+% (quatrains 1-9) and the poem continuation's \fill-line columns
+% (quatrains 10-25). Details: bateau.claude.md "verseNumber".
+#(define verse-number-hang-offset -3.0)
+
+verseNumber = #(define-markup-command (verseNumber layout props symbol) (markup?)
+  (interpret-markup layout props
+    #{
+      \markup \with-dimensions #'(0 . 0) #'(0 . 1)
+        \translate #(cons verse-number-hang-offset 0) #symbol
+    #}))
+
 % Positions the chord-name row below the staff (alignBelowContext, set
 % at context creation) and nudges it with nonstaff-relatedstaff-spacing,
 % X-offset and extra-offset. Details: bateau.claude.md "chordNameBelow".
@@ -227,7 +252,7 @@ reMajeurDeux                = \markup \fret-diag "reMajeurDeux" "D" "o;o;o;2-1;3
 
 % VAMP
 textOne = \lyricmode {
-  \offsetLeft "① Comme je descendais des Fleuves impassibles,"
+  \offsetLeft \markup \concat { \verseNumber "①" "Comme je descendais des Fleuves impassibles," }
   \offsetRight "Je ne me sentis plus guidé par les haleurs :"
 } textOneAndAHalf = \lyricmode {
   \offsetLeft "Des Peaux-Rouges criards les avaient pris pour cibles,"
@@ -236,22 +261,22 @@ textOne = \lyricmode {
 
 % SEQUENCE
 textTwoThreeFourFive = \lyricmode {
-  \offsetLeft "② J’étais insoucieux de tous les équipages,"
+  \offsetLeft \markup \concat { \verseNumber "②" "J’étais insoucieux de tous les équipages," }
   \offsetRight "Porteur de blés flamands ou de cotons anglais."
   \offsetLeft "Quand avec mes haleurs ont fini ces tapages,"
   \offsetRight "Les Fleuves m’ont laissé descendre où je voulais."
 
-  \offsetLeft "③ Dans les clapotements furieux des marées,"
+  \offsetLeft \markup \concat { \verseNumber "③" "Dans les clapotements furieux des marées," }
   \offsetRight "Moi, l’autre hiver, plus sourd que les cerveaux d’enfants,"
   \offsetLeft "Je courus ! Et les Péninsules démarrées"
   \offsetRight "N’ont pas subi tohu-bohus plus triomphants."
 
-  \offsetLeft "④ La tempête a béni mes éveils maritimes."
+  \offsetLeft \markup \concat { \verseNumber "④" "La tempête a béni mes éveils maritimes." }
   \offsetRight "Plus léger qu’un bouchon j’ai dansé sur les flots"
   \offsetLeft "Qu’on appelle rouleurs éternels de victimes,"
   \offsetRight "Dix nuits, sans regretter l’œil niais des falots !"
 
-  \offsetLeft "⑤ Plus douce qu’aux enfants la chair des pommes sures,"
+  \offsetLeft \markup \concat { \verseNumber "⑤" "Plus douce qu’aux enfants la chair des pommes sures," }
   \offsetRight "L’eau verte pénétra ma coque de sapin"
   \offsetLeft "Et des taches de vins bleus et des vomissures"
   \offsetRight "Me lava, dispersant gouvernail et grappin." " "
@@ -259,13 +284,13 @@ textTwoThreeFourFive = \lyricmode {
 
 % CLIMAX
 textSix = \lyricmode {
-  \offsetLeft "⑥ Et dès lors, je me suis baigné dans le Poème "
+  \offsetLeft \markup \concat { \verseNumber "⑥" "Et dès lors, je me suis baigné dans le Poème " }
   \offsetRight "De la Mer, infusé d’astres, et lactescent, "
 } textSixAndAHalf = \lyricmode {
   \offsetLeft "Dévorant les azurs verts ; où, flottaison blême "
   \offsetRight "Et ravie, un noyé pensif parfois descend ; "
 } textSeven=  \lyricmode {
-  \offsetLeft "⑦ Où, teignant tout à coup les bleuités, délires "
+  \offsetLeft \markup \concat { \verseNumber "⑦" "Où, teignant tout à coup les bleuités, délires " }
   \offsetRight "Et rythmes lents sous les rutilements du jour, "
   \offsetLeft "Plus fortes que l’alcool, plus vastes que nos lyres, "
   \offsetRight "Fermentent les rousseurs amères de l’amour ! "
@@ -273,12 +298,12 @@ textSix = \lyricmode {
 
 % RE-VAMP
 textHeight =  \lyricmode {
-  \offsetLeft "⑧ Je sais les cieux crevant en éclairs, et les trombes "
+  \offsetLeft \markup \concat { \verseNumber "⑧" "Je sais les cieux crevant en éclairs, et les trombes " }
   \offsetRight "Et les ressacs, et les courants : je sais le soir, "
   \offsetLeft "L’Aube exaltée ainsi qu’un peuple de colombes, "
   \offsetRight "Et j’ai vu quelquefois ce que l’homme a cru voir ! "
 } textNine = \lyricmode {
-  \offsetLeft "⑨ J’ai vu le soleil bas, taché d’horreurs mystiques, "
+  \offsetLeft \markup \concat { \verseNumber "⑨" "J’ai vu le soleil bas, taché d’horreurs mystiques, " }
   \offsetRight "Illuminant de longs figements violets, "
 } textNineAndAHalf = \lyricmode {
   \offsetLeft "Pareils à des acteurs de drames très antiques "
@@ -766,7 +791,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑩ J’ai rêvé la nuit verte aux neiges éblouies," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑩" "J’ai rêvé la nuit verte aux neiges éblouies," } }
       \line { \with-color #evenVoiceColor "Baisers montant aux yeux des mers avec lenteurs," }
     }
     \fill-line {
@@ -781,7 +806,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑪ J’ai suivi, des mois pleins, pareille aux vacheries" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑪" "J’ai suivi, des mois pleins, pareille aux vacheries" } }
       \line { \with-color #evenVoiceColor "Hystériques, la houle à l’assaut des récifs," }
     }
     \fill-line {
@@ -796,7 +821,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑫ J’ai heurté, savez-vous, d’incroyables Florides" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑫" "J’ai heurté, savez-vous, d’incroyables Florides" } }
       \line { \with-color #evenVoiceColor "Mêlant aux fleurs des yeux de panthères à peaux" }
     }
     \fill-line {
@@ -811,7 +836,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑬ J’ai vu fermenter les marais énormes, nasses" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑬" "J’ai vu fermenter les marais énormes, nasses" } }
       \line { \with-color #evenVoiceColor "Où pourrit dans les joncs tout un Léviathan !" }
     }
     \fill-line {
@@ -827,7 +852,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑭ Glaciers, soleils d’argent, flots nacreux, cieux de braises !" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑭" "Glaciers, soleils d’argent, flots nacreux, cieux de braises !" } }
       \line { \with-color #evenVoiceColor "Échouages hideux au fond des golfes bruns" }
     }
     \fill-line {
@@ -842,7 +867,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑮ J’aurais voulu montrer aux enfants ces dorades" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑮" "J’aurais voulu montrer aux enfants ces dorades" } }
       \line { \with-color #evenVoiceColor "Du flot bleu, ces poissons d’or, ces poissons chantants." }
     }
     \fill-line {
@@ -858,7 +883,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑯ Parfois, martyr lassé des pôles et des zones," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑯" "Parfois, martyr lassé des pôles et des zones," } }
       \line { \with-color #evenVoiceColor "La mer dont le sanglot faisait mon roulis doux" }
     }
     \fill-line {
@@ -873,7 +898,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑰ Presque île, ballottant sur mes bords les querelles" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑰" "Presque île, ballottant sur mes bords les querelles" } }
       \line { \with-color #evenVoiceColor "Et les fientes d’oiseaux clabaudeurs aux yeux blonds." }
     }
     \fill-line {
@@ -889,7 +914,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑱ Or moi, bateau perdu sous les cheveux des anses," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑱" "Or moi, bateau perdu sous les cheveux des anses," } }
       \line { \with-color #evenVoiceColor "Jeté par l’ouragan dans l’éther sans oiseau," }
     }
     \fill-line {
@@ -904,7 +929,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑲ Libre, fumant, monté de brumes violettes," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑲" "Libre, fumant, monté de brumes violettes," } }
       \line { \with-color #evenVoiceColor "Moi qui trouais le ciel rougeoyant comme un mur" }
     }
     \fill-line {
@@ -919,7 +944,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "⑳ Qui courais, taché de lunules électriques," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "⑳" "Qui courais, taché de lunules électriques," } }
       \line { \with-color #evenVoiceColor "Planche folle, escorté des hippocampes noirs," }
     }
     \fill-line {
@@ -934,7 +959,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "㉑ Moi qui tremblais, sentant geindre à cinquante lieues" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "㉑" "Moi qui tremblais, sentant geindre à cinquante lieues" } }
       \line { \with-color #evenVoiceColor "Le rut des Béhémots et les Maelstroms épais," }
     }
     \fill-line {
@@ -950,7 +975,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "㉒ J’ai vu des archipels sidéraux ! Et des îles" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "㉒" "J’ai vu des archipels sidéraux ! Et des îles" } }
       \line { \with-color #evenVoiceColor "Dont les cieux délirants sont ouverts au vogueur :" }
     }
     \fill-line {
@@ -965,7 +990,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "㉓ Mais, vrai, j’ai trop pleuré ! Les Aubes sont navrantes." }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "㉓" "Mais, vrai, j’ai trop pleuré ! Les Aubes sont navrantes." } }
       \line { \with-color #evenVoiceColor "Toute lune est atroce et tout soleil amer :" }
     }
     \fill-line {
@@ -981,7 +1006,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "㉔ Si je désire une eau d’Europe, c’est la flache" }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "㉔" "Si je désire une eau d’Europe, c’est la flache" } }
       \line { \with-color #evenVoiceColor "Noire et froide où vers le crépuscule embaumé" }
     }
     \fill-line {
@@ -996,7 +1021,7 @@ pieceMusic = \transpose c' c {
   \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
   \column {
     \fill-line {
-      \line { \with-color #oddVoiceColor "㉕ Je ne puis plus, baigné de vos langueurs, ô lames," }
+      \line { \with-color #oddVoiceColor \concat { \verseNumber "㉕" "Je ne puis plus, baigné de vos langueurs, ô lames," } }
       \line { \with-color #evenVoiceColor "Enlever leur sillage aux porteurs de cotons," }
     }
     \fill-line {
