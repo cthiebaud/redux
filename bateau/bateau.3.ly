@@ -185,6 +185,44 @@ chExceptions = #(append
   )
 )
 
+% One-off for a chord whose dropped-D string (6) is played as a natural
+% harmonic (7th-fret) rather than fretted or muted -- \fret-diagram-terse
+% has no dot-shape option, so that dot is a \polygon diamond, drawn
+% separately and \combine-d with a \fret-diagram-verbose for the rest
+% (string 6 omitted from marking-list, left blank for the overlay).
+% \combine doesn't share \fret-diagram-verbose's internal alignment
+% shift, so the diamond's offset was found by rendering a reference dot
+% at the same spot and matching pixel position against it -- it isn't
+% derived from the fret-diagram-details below and will need re-matching
+% if those details (size, finger-code, dot-position) ever change.
+#(define-markup-command
+  (fret-diag-harmonic layout props key name marking-list)
+  (string? markup? pair?) (
+    let* ((measured (assoc-ref fret-diagram-offsets key))
+          (push
+           (or measured
+               (+ 10 (interval-length
+                      (ly:stencil-extent
+                       (interpret-markup layout props
+                         (markup #:override '(font-size . 1.5) name))
+                       X))))))
+      (interpret-markup layout props #{
+        \markup {
+          \hspace #push
+          \translate #(cons 0 -1.5)
+          \override #'(fret-diagram-details . ((number-type . roman-lower) (finger-code . in-dot) (barre-type . straight))) {
+            \combine
+            \fret-diagram-verbose #marking-list
+            \translate #(cons -2 -1.525)
+            \override #'(filled . #f)
+            \override #'(thickness . 1.2)
+            \polygon #'((0 . 0.425) (0.425 . 0) (0 . -0.425) (-0.425 . 0))
+          }
+        }
+      #})
+  )
+)
+
 reSept                      = \markup \fret-diag "reSept" "D7" "o;x;4-2;5-4;3-1;x;"
 solSeptReBasse              = \markup \fret-diag "solSeptReBasse" "G7/D" "o;x;3-1;4-4;3-2;x;"
 doNeufReBasse               = \markup \fret-diag "doNeufReBasse" "C7/D" "o;x;2-1;3-3;3-4;x;"
@@ -203,7 +241,13 @@ doSeptNeufDiezeQuinteAugm   = \markup \fret-diag "doSeptNeufDiezeQuinteAugm" "C7
 faQuinteAugmBis             = \markup \fret-diag "faQuinteAugmBis" "F7#5,9" "3-2;x;2-1-(;2-1;2-1-);3-3;"
 siSeptMajQuinteAugm         = \markup \fret-diag "siSeptMajQuinteAugm" "Bb7#5" "x;1-1;x;2-2;3-4;2-3;"
 miMinSeptQuinteDimNeufBemol = \markup \fret-diag "miMinSeptQuinteDimNeufBemol" "Em7b5b9" "2-3;1-2;o;o;3-4;1-1;"
-miSeptSusQuatreQuinteDimNeufBemol = \markup \fret-diag "miSeptSusQuatreQuinteDimNeufBemol" "E7sus4b5b9" "x;7-3;7-4;3-1;3-1;x;"
+miSeptSusQuatreQuinteDimNeufBemol = \markup \fret-diag-harmonic "miSeptSusQuatreQuinteDimNeufBemol" "E7sus4b5b9" #'(
+  (place-fret 5 7 2)
+  (place-fret 4 8 3)
+  (place-fret 3 9 4)
+  (place-fret 2 6 1)
+  (mute 1)
+)
 miSeptNeufBemolAddTreize    = \markup \fret-diag "miSeptNeufBemolAddTreize" "E7b9add13" "2-2;x;o;1-1;2-3;1-1;"
 miBemolAddNeufNapolitaineSixQuatreSurMi = \markup \fret-diag "miBemolAddNeufNapolitaineSixQuatreSurMi" "Eb(add9)/Bb/E" "x;1-1;5-4;3-2;4-3;1-1;"
 laSeptSusQuatre             = \markup \fret-diag "laSeptSusQuatre" "A7sus4" "x;o;5-3;x;3-1;o;"
@@ -320,12 +364,12 @@ sequence = {
   | <<
     {
       \voiceOne
-      <g' bes' f''>1 )(
-      | e''2.. )( d''8 )(
+      <a' bes' f''>1 )(
+      | e''2. )( d''4 )(
     }
     \new Voice {
       \voiceTwo
-      ees''2( d''2~)
+      e''2( d''2)
       \voiceThree
       | d''2_( cis'')
     }
@@ -361,7 +405,7 @@ sequenceBasse = {
   | << \tag #'score { f1_\faQuinteAugmBis } \tag #'midi { f'1 } >>
   | bes1_\siSeptMajQuinteAugm
   \break
-  | << \tag #'score { bes2._\miBemolAddNeufNapolitaineSixQuatreSurMi \melisma e4 \melismaEnd} \tag #'midi { bes2. e4} >>
+  | << \tag #'score { e2._\miSeptSusQuatreQuinteDimNeufBemol \melisma e4 \melismaEnd} \tag #'midi { e'2. e4} >>
   | a1
   \break
   | as1_\laBemolNeufOnze
@@ -395,7 +439,7 @@ sequenceChordNames = \chordmode {
   | c:7.9+.13-
   | f:7+.5+.9
   | bes:7+.5+
-  | ees:3.5.9/bes
+  | e:7sus4.5-.9-
   | a2:7sus4     a:7
   | aes1:7.9.11+
   | g4.:9         c'2:9sus4 s8
