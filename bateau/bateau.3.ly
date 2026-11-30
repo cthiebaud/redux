@@ -205,6 +205,7 @@ siSeptMajQuinteAugm         = \markup \fret-diag "siSeptMajQuinteAugm" "Bb7#5" "
 miMinSeptQuinteDimNeufBemol = \markup \fret-diag "miMinSeptQuinteDimNeufBemol" "Em7b5b9" "2-3;1-2;o;o;3-4;1-1;"
 miSeptSusQuatreQuinteDimNeufBemol = \markup \fret-diag "miSeptSusQuatreQuinteDimNeufBemol" "E7sus4b5b9" "x;7-3;7-4;3-1;3-1;x;"
 miSeptNeufBemolAddTreize    = \markup \fret-diag "miSeptNeufBemolAddTreize" "E7b9add13" "2-2;x;o;1-1;2-3;1-1;"
+miBemolAddNeufNapolitaineSixQuatreSurMi = \markup \fret-diag "miBemolAddNeufNapolitaineSixQuatreSurMi" "Eb(add9)/Bb/E" "x;1-1;5-4;3-2;4-3;1-1;"
 laSeptSusQuatre             = \markup \fret-diag "laSeptSusQuatre" "A7sus4" "x;o;5-3;x;3-1;o;"
 laSept                      = \markup \fret-diag "laSept" "A7" "x;o;5-3;6-4;3-1;o;"
 laBemolNeufOnze             = \markup \fret-diag "laBemolNeufOnze" "Ab7,9,#11" "6-4;3-1-(;4-2;3-1;3-1-);x;"
@@ -296,7 +297,7 @@ vampRiff = {
   r4 c''8-. [d'16 c''16-.~] c''16 d'16 c''8-. c''16 (d''16) d''8 |
   r4 c''8-. [d'16 c''16-.~] c''16 b'16 a'8 g'16 \acciaccatura f'16 fis'16 d'8 |
   r4 c''8-. [d'16 c''16-.~] c''16 d'16 c''8-. c''16 (d''16) d''8 |
-  r16 f''8.  d''16 c''16 a'16 gis'16 g'16 f'16 d'16 c'16 a16 f8.
+  r8 f''     d''16 c''16 a'16 gis'16 g'16 f'16 d'16 c'16 a16 f8.
 }
 
 % sequence
@@ -316,7 +317,7 @@ sequence = {
   | <e'    bes'  dis''    aes'' >  )(
   | <e'    a'    cis''    g''   >  )(
   | <      a'    d''      fis'' >  )(
-  | <e' a' bes'  d''      f''   >  )(  
+  | <g'    bes'  ees''    f''>  )(  
   | <<
     {
       \voiceOne
@@ -357,7 +358,7 @@ sequenceBasse = {
   | << \tag #'score { f1_\faQuinteAugmBis } \tag #'midi { f'1 } >>
   | bes1_\siSeptMajQuinteAugm
   \break
-  | << \tag #'score { e1_\miSeptSusQuatreQuinteDimNeufBemol } \tag #'midi { e'1 } >>
+  | << \tag #'score { bes1_\miBemolAddNeufNapolitaineSixQuatreSurMi } \tag #'midi { bes1 } >>
   | a1
   \break
   | as1_\laBemolNeufOnze
@@ -391,7 +392,7 @@ sequenceChordNames = \chordmode {
   | c:7.9+.13-
   | f:7+.5+.9
   | bes:7+.5+
-  | e:7sus4.5-.9-
+  | ees:3.5.9/bes
   | a2:7sus4     a:7
   | aes1:7.9.11+
   | g2:9         c:9sus4
