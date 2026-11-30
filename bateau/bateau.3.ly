@@ -317,23 +317,26 @@ sequence = {
   | <e'    bes'  dis''    aes'' >  )(
   | <e'    a'    cis''    g''   >  )(
   | <      a'    d''      fis'' >  )(
-  | <g'    bes'  ees''    f''>  )(  
   | <<
     {
       \voiceOne
-      e''2.. )( d''8 )(
-    }
-    \new Voice {
-      \voiceThree
-      d''2_( cis'')
+      <g' bes' f''>1 )(
+      | e''2.. )( d''8 )(
     }
     \new Voice {
       \voiceTwo
-      <g' a'>1
+      ees''2( d''2~)
+      \voiceThree
+      | d''2_( cis'')
+    }
+    \new Voice {
+      \voiceTwo
+      s1
+      | <g' a'>1
     }
   >>
   | <c' ges' bes' d'' >1 )(
-  | <b  f'   a'   d'' >2 )( <f' bes' d'' >2 )
+  | <b  f'   a'   d'' >4. )( <f' bes' d'' >8~ q2 )
 }
 
 % sequence
@@ -358,11 +361,11 @@ sequenceBasse = {
   | << \tag #'score { f1_\faQuinteAugmBis } \tag #'midi { f'1 } >>
   | bes1_\siSeptMajQuinteAugm
   \break
-  | << \tag #'score { bes1_\miBemolAddNeufNapolitaineSixQuatreSurMi } \tag #'midi { bes1 } >>
+  | << \tag #'score { bes2._\miBemolAddNeufNapolitaineSixQuatreSurMi \melisma e4 \melismaEnd} \tag #'midi { bes2. e4} >>
   | a1
   \break
   | as1_\laBemolNeufOnze
-  | g2_\solNeuf   c'2_\doSusQuatreNeufReBasse
+  | g4._\solNeuf   c'8_\doSusQuatreNeufReBasse ~ c'2
 }
 
 % Silent voice, separate from basseI, carrying the second fret-diagram
@@ -395,7 +398,7 @@ sequenceChordNames = \chordmode {
   | ees:3.5.9/bes
   | a2:7sus4     a:7
   | aes1:7.9.11+
-  | g2:9         c:9sus4
+  | g4.:9         c'2:9sus4 s8
 }
 
 % climax
