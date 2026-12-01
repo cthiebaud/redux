@@ -213,6 +213,44 @@ chExceptions = #(append
   )
 )
 
+% One-off for a chord whose dropped-D string (6) is played as a natural
+% harmonic (7th-fret) rather than fretted or muted -- \fret-diagram-terse
+% has no dot-shape option, so that dot is a \polygon diamond, drawn
+% separately and \combine-d with a \fret-diagram-verbose for the rest
+% (string 6 omitted from marking-list, left blank for the overlay).
+% \combine doesn't share \fret-diagram-verbose's internal alignment
+% shift, so the diamond's offset was found by rendering a reference dot
+% at the same spot and matching pixel position against it -- it isn't
+% derived from the fret-diagram-details below and will need re-matching
+% if those details (size, finger-code, dot-position) ever change.
+#(define-markup-command
+  (fret-diag-harmonic layout props key name marking-list)
+  (string? markup? pair?) (
+    let* ((measured (assoc-ref fret-diagram-offsets key))
+          (push
+           (or measured
+               (+ 10 (interval-length
+                      (ly:stencil-extent
+                       (interpret-markup layout props
+                         (markup #:override '(font-size . 1.5) name))
+                       X))))))
+      (interpret-markup layout props #{
+        \markup {
+          \hspace #push
+          \translate #(cons 0 -1.5)
+          \override #'(fret-diagram-details . ((number-type . roman-lower) (finger-code . in-dot) (barre-type . straight))) {
+            \combine
+            \fret-diagram-verbose #marking-list
+            \translate #(cons -2 -1.525)
+            \override #'(filled . #f)
+            \override #'(thickness . 1.2)
+            \polygon #'((0 . 0.425) (0.425 . 0) (0 . -0.425) (-0.425 . 0))
+          }
+        }
+      #})
+  )
+)
+
 reSept                      = \markup \fret-diag "reSept" "D7" "o;x;4-2;5-4;3-1;x;"
 solSeptReBasse              = \markup \fret-diag "solSeptReBasse" "G7/D" "o;x;3-1;4-4;3-2;x;"
 doNeufReBasse               = \markup \fret-diag "doNeufReBasse" "C7/D" "o;x;2-1;3-3;3-4;x;"
@@ -231,8 +269,15 @@ doSeptNeufDiezeQuinteAugm   = \markup \fret-diag "doSeptNeufDiezeQuinteAugm" "C7
 faQuinteAugmBis             = \markup \fret-diag "faQuinteAugmBis" "F7#5,9" "3-2;x;2-1-(;2-1;2-1-);3-3;"
 siSeptMajQuinteAugm         = \markup \fret-diag "siSeptMajQuinteAugm" "Bb7#5" "x;1-1;x;2-2;3-4;2-3;"
 miMinSeptQuinteDimNeufBemol = \markup \fret-diag "miMinSeptQuinteDimNeufBemol" "Em7b5b9" "2-3;1-2;o;o;3-4;1-1;"
-miSeptSusQuatreQuinteDimNeufBemol = \markup \fret-diag "miSeptSusQuatreQuinteDimNeufBemol" "E7sus4b5b9" "x;7-3;7-4;3-1;3-1;x;"
+miSeptSusQuatreQuinteDimNeufBemol = \markup \fret-diag-harmonic "miSeptSusQuatreQuinteDimNeufBemol" "E7sus4b5b9" #'(
+  (place-fret 5 7 2)
+  (place-fret 4 8 3)
+  (place-fret 3 9 4)
+  (place-fret 2 6 1)
+  (mute 1)
+)
 miSeptNeufBemolAddTreize    = \markup \fret-diag "miSeptNeufBemolAddTreize" "E7b9add13" "2-2;x;o;1-1;2-3;1-1;"
+miBemolAddNeufNapolitaineSixQuatreSurMi = \markup \fret-diag "miBemolAddNeufNapolitaineSixQuatreSurMi" "Eb(add9)/Bb/E" "x;1-1;5-4;3-2;4-3;1-1;"
 laSeptSusQuatre             = \markup \fret-diag "laSeptSusQuatre" "A7sus4" "x;o;5-3;x;3-1;o;"
 laSept                      = \markup \fret-diag "laSept" "A7" "x;o;5-3;6-4;3-1;o;"
 laBemolNeufOnze             = \markup \fret-diag "laBemolNeufOnze" "Ab7,9,#11" "6-4;3-1-(;4-2;3-1;3-1-);x;"
@@ -384,7 +429,7 @@ vampRiff = {
   r4 c''8-. [d'16 c''16-.~] c''16 d'16 c''8-. c''16 (d''16) d''8 |
   r4 c''8-. [d'16 c''16-.~] c''16 b'16 a'8 g'16 \acciaccatura f'16 fis'16 d'8 |
   r4 c''8-. [d'16 c''16-.~] c''16 d'16 c''8-. c''16 (d''16) d''8 |
-  r16 f''8.  d''16 c''16 a'16 gis'16 g'16 f'16 d'16 c'16 a16 f8.
+  r8 f''     d''16 c''16 a'16 gis'16 g'16 f'16 d'16 c'16 a16 f8.
 }
 
 % sequence
@@ -404,23 +449,26 @@ sequence = {
   | <e'    bes'  dis''    aes'' >  )(
   | <e'    a'    cis''    g''   >  )(
   | <      a'    d''      fis'' >  )(
-  | <e' a' bes'  d''      f''   >  )(  
   | <<
     {
       \voiceOne
-      e''2.. )( d''8 )(
-    }
-    \new Voice {
-      \voiceThree
-      d''2_( cis'')
+      <a' bes' f''>1 )(
+      | e''2. )( d''4 )(
     }
     \new Voice {
       \voiceTwo
-      <g' a'>1
+      e''2( d''2)
+      \voiceThree
+      | d''2_( cis'')
+    }
+    \new Voice {
+      \voiceTwo
+      s1
+      | <g' a'>1
     }
   >>
   | <c' ges' bes' d'' >1 )(
-  | <b  f'   a'   d'' >2 )( <f' bes' d'' >2 )
+  | <b  f'   a'   d'' >4. )( <f' bes' d'' >8~ q2 )
 }
 
 % sequence
@@ -445,11 +493,11 @@ sequenceBasse = {
   | << \tag #'score { f1_\faQuinteAugmBis } \tag #'midi { f'1 } >>
   | bes1_\siSeptMajQuinteAugm
   \break
-  | << \tag #'score { e1_\miSeptSusQuatreQuinteDimNeufBemol } \tag #'midi { e'1 } >>
+  | << \tag #'score { e2._\miSeptSusQuatreQuinteDimNeufBemol \melisma e4 \melismaEnd} \tag #'midi { e'2. e4} >>
   | a1
   \break
   | as1_\laBemolNeufOnze
-  | g2_\solNeuf   c'2_\doSusQuatreNeufReBasse
+  | g4._\solNeuf   c'8_\doSusQuatreNeufReBasse ~ c'2
 }
 
 % Silent voice, separate from basseI, carrying the second fret-diagram
@@ -482,7 +530,7 @@ sequenceChordNames = \chordmode {
   | e:7sus4.5-.9-
   | a2:7sus4     a:7
   | aes1:7.9.11+
-  | g2:9         c:9sus4
+  | g4.:9         c'2:9sus4 s8
 }
 
 % climax
