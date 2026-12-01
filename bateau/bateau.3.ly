@@ -23,7 +23,13 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
   property-defaults.fonts.typewriter = "Nimbus Mono PS"
 
   page-breaking = #ly:minimal-breaking
-  system-system-spacing.padding = #1.8
+  % Was 1.8; nudged down to fit the Outro back onto page 3 instead of
+  % spilling to a near-empty page 4 after the Sequence section grew by
+  % a bar (the chord-substitution-then-revert edits). 1.5 keeps a
+  % safety margin below the ~1.6 threshold found on the Docker-built
+  % engine (page-breaking = ly:minimal-breaking is known to be
+  % sensitive to small height changes -- see build-web-svg.sh).
+  system-system-spacing.padding = #1.5
   % Ragged for the web build, else system spacing stretches to fill
   % the oversized page. Details: bateau.claude.md "web-svg".
   ragged-bottom = #f % #(if web-svg #t #f)
