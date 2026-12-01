@@ -122,6 +122,19 @@ verseNumber = #(define-markup-command (verseNumber layout props symbol) (markup?
         \translate #(cons verse-number-hang-offset 0) #symbol
     #}))
 
+% ChordName's own default after-line-breaking callback (the one we call
+% first, below, to preserve its begin-of-line-visible/suicide behavior)
+% was renamed between 2.26 and the 2.27 development series: 2.26 has
+% ly:chord-name::after-line-breaking; 2.27+ folded that logic into the
+% generic item::enforce-musical-break-visibility instead (see
+% scm/lily/define-grobs.scm's ChordName entry in each version). Picked
+% at load time so this file works on both. Details: bateau.claude.md
+% "chordNameBelow".
+#(define chord-name-after-line-breaking
+   (if (defined? 'ly:chord-name::after-line-breaking)
+       ly:chord-name::after-line-breaking
+       item::enforce-musical-break-visibility))
+
 % Positions the chord-name row below the staff (alignBelowContext, set
 % at context creation) and nudges it with nonstaff-relatedstaff-spacing,
 % X-offset and extra-offset. Details: bateau.claude.md "chordNameBelow".
@@ -132,7 +145,7 @@ chordNameBelow = #(define-music-function () ()
     \override ChordName.X-offset = #4.8
     \override ChordName.after-line-breaking =
       #(lambda (grob)
-         (ly:chord-name::after-line-breaking grob)
+         (chord-name-after-line-breaking grob)
          (let* ((text   (ly:text-interface::print grob))
                 (y-ext  (ly:stencil-extent text Y))
                 (height (- (cdr y-ext) (car y-ext)))
