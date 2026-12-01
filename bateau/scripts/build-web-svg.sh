@@ -40,7 +40,11 @@ cat > "$WRAPPER" <<EOF
 \\include "$NAME.ly"
 EOF
 
-lilypond -dbackend=svg -dno-point-and-click -o "$DIST_DIR/$NAME-web" "$WRAPPER" \
+# Absolute input path, container-side (lilypond-docker mounts this
+# directory at /scores): lilypond's Linux binary changes its own cwd to
+# the -o directory before resolving the input filename, so a relative
+# one (found fine by native macOS lilypond) fails to resolve here.
+scripts/lilypond-docker -dbackend=svg -dno-point-and-click -o "$DIST_DIR/$NAME-web" "/scores/$WRAPPER" \
   2>&1 | grep -v "^Processing\|^Parsing\|^Interpreting\|^Preprocessing\|^Calculating\|^MIDI output\|unsupported formats"
 
 PAGES=$(ls "$DIST_DIR/$NAME-web"*.svg 2>/dev/null | wc -l | tr -d ' ')
