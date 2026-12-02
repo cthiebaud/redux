@@ -16,7 +16,16 @@ FROM debian:bookworm-slim
 
 ARG LILYPOND_VERSION=2.27.5
 
+# apt-get upgrade pulls in whatever security patches Debian has
+# already released for packages baked into this base layer (checked
+# via `trivy image`: ~6 fewer high-severity CVEs). It doesn't reach
+# zero -- some, e.g. zlib1g's CVE-2023-45853, have no fix in Debian 12
+# yet (upstream "will_not_fix") -- but this container only ever runs
+# as a local, ad-hoc CLI against your own .ly files, not a network
+# service parsing untrusted input, so the residual OS-level CVEs here
+# aren't a meaningful exposure for that use.
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends \
       ca-certificates curl ghostscript fontconfig \
  && rm -rf /var/lib/apt/lists/* \
