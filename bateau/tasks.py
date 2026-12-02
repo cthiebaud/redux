@@ -15,7 +15,7 @@ Pipeline:
 
     bateau.3.ly + the above -----> websvg     -> dist/bateau.3.web.svg
                                 -> score      -> dist/bateau.3.pdf / .midi / -1.midi
-                                -> standalone -> bateau.3.standalone.ly
+                                -> standalone -> dist/bateau.3.standalone.ly
 
 All LilyPond compilation goes through the Dockerized lilypond:2.27.5
 image (see ~/docker/lilypond/Dockerfile on this machine, not checked
@@ -34,7 +34,7 @@ SCRIPTS = HERE / "scripts"
 BUILD = HERE / "build"
 DIST = HERE / "dist"
 SCORE_LY = HERE / "bateau.3.ly"
-STANDALONE_LY = HERE / "bateau.3.standalone.ly"
+STANDALONE_LY = DIST / "bateau.3.standalone.ly"
 
 LILYPOND_IMAGE = "lilypond:2.27.5"
 
@@ -184,8 +184,8 @@ def _strip_generated_header(text: str) -> str:
 
 @task(pre=[lyrics, offsets])
 def standalone(c, force=False):
-    """bateau.3.standalone.ly -- a self-contained copy of bateau.3.ly with
-    no \\include and no runtime file reads, for sharing/compiling on its
+    """dist/bateau.3.standalone.ly -- a self-contained copy of bateau.3.ly
+    with no \\include and no runtime file reads, for sharing/compiling on its
     own (e.g. sending to a third party, or a fresh environment with no
     build/ directory). Inlines both lyrics .ily files and
     fret_diagram_offsets.scm's data literally in place of the \\include
@@ -228,6 +228,7 @@ def standalone(c, force=False):
     )
     out = out[: match.start()] + new_block + out[match.end():]
 
+    DIST.mkdir(exist_ok=True)
     STANDALONE_LY.write_text(out, encoding="utf-8")
     print(f"Wrote {STANDALONE_LY}")
 
