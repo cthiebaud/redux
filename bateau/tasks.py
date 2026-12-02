@@ -18,10 +18,10 @@ Pipeline:
                                 -> standalone -> dist/bateau.3.standalone.ly
 
 All LilyPond compilation goes through the Dockerized lilypond:2.27.5
-image (see ~/docker/lilypond/Dockerfile on this machine, not checked
-into this repo) -- not whatever `lilypond` happens to be on the host
-PATH -- so the committed PDF/SVG and their "LilyPond vX.Y.Z" tagline
-consistently reflect one engine.
+image (build it from docker/Dockerfile -- see that file's header) --
+not whatever `lilypond` happens to be on the host PATH -- so the
+committed PDF/SVG and their "LilyPond vX.Y.Z" tagline consistently
+reflect one engine.
 """
 
 import re
