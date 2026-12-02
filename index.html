@@ -72,6 +72,11 @@
       color: var(--bs-secondary-color);
     }
 
+    .track-style {
+      font-weight: normal;
+      color: var(--bs-secondary-color);
+    }
+
     .track-vote-link {
       display: none !important; /* temporarily hidden, restore the style collapse instead */
     }
@@ -822,6 +827,7 @@
             "voice": "m",
             "code": "brouillard-fr",
             "label": "FR",
+            "style": "𝘎𝘳𝘶𝘯𝘨𝘦",
             "suno": "https://suno.com/s/NmvZBTFB1X8zdbJq",
             "rateable": false,
             "downloadable": false,
@@ -840,6 +846,7 @@
             "voice": "m",
             "code": "lezard-fr",
             "label": "FR",
+            "style": "𝘎𝘳𝘶𝘯𝘨𝘦",
             "suno": "https://suno.com/s/8tqUSIC650g4fJDt",
             "rateable": false,
             "downloadable": false,
@@ -852,12 +859,31 @@
             }
       },
       {
+            "key": "matsubaba-grunge",
+            "badge": null,
+            "src": "matsubaba/matsubaba-grunge.mp3",
+            "voice": "mf",
+            "code": "matsubaba-fr",
+            "label": "FR",
+            "style": "𝘎𝘳𝘶𝘯𝘨𝘦",
+            "rateable": false,
+            "downloadable": false,
+            "titles": {
+                  "en": "Matsubaba",
+                  "fr": "Matsubaba",
+                  "it": "Matsubaba",
+                  "de": "Matsubaba",
+                  "es": "Matsubaba"
+            }
+      },
+      {
             "key": "matsubaba-suno",
             "badge": null,
             "src": "matsubaba/matsubaba-suno.mp3",
             "voice": "mf",
             "code": "matsubaba-es",
             "label": "ES",
+            "style": "𝘓𝘢𝘵𝘪𝘯 𝘱𝘰𝘱",
             "suno": "https://suno.com/s/lGn054JDCf5G1yUj",
             "rateable": false,
             "downloadable": false,
@@ -876,6 +902,7 @@
             "voice": "mf",
             "code": "nous-partirons-fr",
             "label": "FR",
+            "style": "𝘔𝘢𝘨𝘩𝘳𝘦𝘣 𝘳𝘢𝘪̈-𝘤𝘩𝘢𝘢𝘣𝘪",
             "suno": "https://suno.com/s/6ognU0fiuNdtdzxf",
             "rateable": false,
             "downloadable": false,
@@ -893,6 +920,7 @@
             "src": "sensation/sensation9-128-12.mp3",
             "code": "sensation-fr",
             "label": "FR",
+            "style": "𝘗𝘳𝘰𝘨𝘳𝘦𝘴𝘴𝘪𝘷𝘦 𝘩𝘰𝘶𝘴𝘦",
             "rateable": false,
             "downloadable": false,
             "titles": {
@@ -911,6 +939,7 @@
             "code": "bateau-fr",
             "lyricsUrl": "bateau/bateau.3.html",
             "label": "FR",
+            "style": "𝘚𝘸𝘢𝘮𝘱 𝘣𝘭𝘶𝘦𝘴 𝘳𝘢𝘱",
             "suno": "https://suno.com/s/QEtB3AbmPKMkLzyA",
             "rateable": false,
             "downloadable": false,
@@ -1434,11 +1463,8 @@
         if (t) {
           const h2 = track.querySelector('h2');
           const base = t.titles[lang] || t.titles.fr;
-          if (t.key === 'sensation') {
-            h2.innerHTML = `${base} ♂♀`;
-          } else {
-            h2.textContent = base;
-          }
+          const styleSuffix = t.style ? ` <span class="track-style">– ${t.style}</span>` : '';
+          h2.innerHTML = t.key === 'sensation' ? `${base} ♂♀${styleSuffix}` : `${base}${styleSuffix}`;
         }
         updateTrackVoteButton(track);
       });

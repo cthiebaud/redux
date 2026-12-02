@@ -15,37 +15,8 @@ Matsubaba
 c'est le nom de leur idole  
 Matsubaba  
 c'est pour lui qu'on vous immole  
-Matsubaba  
-c'est le nom de leur idole  
-Matsubaba  
-c'est pour lui qu'on vous immole
 
 [Verse 2]  
-Et quand ils attrapent  
-un explorateur  
-ils le font bouillir  
-dans une grande marmite  
-avis à tous les  
-chasseurs de trésor  
-n'allez pas sur le  
-territoire Baba
-
-[Chorus]  
-Matsubaba  
-c'est le nom de leur idole  
-Matsubaba  
-c'est pour lui qu'on vous immole  
-Matsubaba  
-c'est le nom de leur idole  
-Matsubaba  
-c'est pour lui qu'on vous immole
-
-[Bridge]  
-Ooh, oh-ooh, ooh / Ooh, oh-ooh  
-Ooh, oh-ooh, ooh / Ooh, oh-ooh  
-Ooh, oh-ooh, ooh / Ooh, oh-ooh
-
-[Verse 3]  
 Les indiens Baba  
 sont très primitifs  
 ils en sont restés  
@@ -63,7 +34,28 @@ c'est pour lui qu'on vous immole
 Matsubaba  
 c'est le nom de leur idole  
 Matsubaba  
-c'est pour lui qu'ils vous immole
+c'est pour lui qu'on vous immole
+
+[Bridge]  
+Ooh, oh-ooh, ooh / Ooh, oh-ooh  
+Ooh, oh-ooh, ooh / Ooh, oh-ooh  
+Ooh, oh-ooh, ooh / Ooh, oh-ooh
+
+[Verse 3]  
+Et quand ils attrapent  
+un explorateur  
+ils le font bouillir  
+dans une grande marmite  
+avis à tous les  
+chasseurs de trésor  
+n'allez pas sur le  
+territoire Baba
+
+[Chorus]  
+Matsubaba  
+c'est le nom de leur idole  
+Matsubaba  
+c'est pour lui qu'on vous immole  
 
 [Verse 4]  
 Quand dans la forêt  
@@ -80,14 +72,8 @@ Matsubaba
 c'est le nom de leur idole  
 Matsubaba  
 c'est pour lui qu'on vous immole  
-Matsubaba  
-c'est le nom de leur idole  
-Matsubaba  
-c'est pour lui qu'on vous immole  
-Matsubaba  
-c'est le nom de leur idole  
-Matsubaba  
-c'est pour lui qu'on vous immole
+
+etc.
 
 ---
 
