@@ -185,24 +185,24 @@ chExceptions = #(append
      ("doSeptNeufDieze" . 15.2347)
      ("faQuinteAugm" . 15.0990)
      ("siSeptMaj" . 11.7384)
-     ("miMinSeptQuinteDimNeufDieze" . 18.7889)
-     ("laSeptNeufBemol" . 15.1018)
-     ("laBemolSeptQuinteDim" . 16.1775)
+     ("miMinSeptQuinteDimNeufDieze" . 18.7943)
+     ("laSeptNeufBemol" . 15.1072)
+     ("laBemolSeptQuinteDim" . 16.2683)
      ("solSept" . 13.0653)
      ("solMinNeuf" . 15.2338)
-     ("doSeptNeufDiezeQuinteAugm" . 21.6508)
+     ("doSeptNeufDiezeQuinteAugm" . 21.6562)
      ("faQuinteAugmBis" . 16.6176)
-     ("siSeptMajQuinteAugm" . 16.3448)
-     ("miMinSeptQuinteDimNeufBemol" . 19.6046)
-     ("miSeptSusQuatreQuinteDimNeufBemol" . 21.8460)
-     ("miSeptNeufBemolAddTreize" . 20.7023)
+     ("siSeptMajQuinteAugm" . 16.4302)
+     ("miMinSeptQuinteDimNeufBemol" . 19.6153)
+     ("miSeptSusQuatreQuinteDimNeufBemol" . 21.8567)
+     ("miSeptNeufBemolAddTreize" . 20.7077)
      ("laSeptSusQuatre" . 17.1775)
      ("laSept" . 12.7675)
-     ("laBemolNeufOnze" . 17.2034)
+     ("laBemolNeufOnze" . 17.2888)
      ("solNeuf" . 13.0653)
      ("doSusQuatreNeufReBasse" . 17.3050)
      ("reMajeur" . 11.8817)
-     ("siBemolFaBasse" . 15.1343)
+     ("siBemolFaBasse" . 15.2198)
      ("siMineur" . 13.9143)
      ("laMajeur" . 11.7384)
    ))
@@ -849,8 +849,7 @@ pieceMusic = \transpose c' c {
   }
 }
 
-% Inlined below from build/bateau_poem_continuation.ily so this file is
-% self-contained.
+% Inlined below from build/bateau_poem_continuation.ily so this file is self-contained.
 
 \markup \column {
   \sectionLineMarkup "Sequence"

@@ -103,14 +103,22 @@ def pdf_path_for_index(base, i):
     return base.with_name(f"{base.name}.pdf") if i == 0 else base.with_name(f"{base.name}-{i}.pdf")
 
 
+LILYPOND_IMAGE = "lilypond:2.27.5"
+
+
 def render(chords, tmp):
     ly_path = tmp / "measure.ly"
     books = "\n".join(BOOK_TEMPLATE.replace("__CHORD__", chord) for _key, chord in chords)
     ly_path.write_text(LY_HEADER + books, encoding="utf-8")
 
     base = tmp / "measure"
+    # Via the Dockerized LilyPond (not whatever's on the host PATH), so
+    # these measurements come from the same engine as the rest of the
+    # build -- mirrors tasks.py's lilypond() helper, but this script
+    # runs standalone (not through invoke) so it shells out directly.
     result = subprocess.run(
-        ["lilypond", "-dno-point-and-click", "-o", str(base), str(ly_path)],
+        ["docker", "run", "--rm", "-v", f"{tmp}:/scores", LILYPOND_IMAGE,
+         "-dno-point-and-click", "-o", f"/scores/{base.name}", f"/scores/{ly_path.name}"],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
