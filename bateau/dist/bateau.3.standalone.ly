@@ -2,6 +2,10 @@
 
 #(set-global-staff-size 16)
 
+% Not autoloaded in LilyPond's Guile sandbox; needed below by os-tag's
+% /etc/os-release read (tagline, in \header).
+#(use-modules (ice-9 rdelim))
+
 % Set by build-web-svg.sh to render one continuous page for the web
 % instead of paginated PDF. Details: bateau.claude.md "web-svg".
 #(define web-svg (if (defined? 'web-svg) web-svg #f))
@@ -12,6 +16,39 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
 % quatrain by quatrain): one speaks the even verses, the other the odd.
 #(define oddVoiceColor  (rgb-color 0.0 0.439 0.722)) % Spanish blue
 #(define evenVoiceColor (rgb-color 0.133 0.545 0.133)) % Forest Green
+
+% Extends the default tagline ("LilyPond vX.Y.Z") with the OS actually
+% running it, read live from /etc/os-release at compile time rather
+% than hardcoded -- so it's automatically right for whatever image
+% built this (currently docker/Dockerfile's Debian 13/trixie) without
+% needing to stay in sync by hand, and just falls back to the plain
+% LilyPond-only tagline on any other OS (e.g. native macOS) where that
+% file doesn't exist. Details: bateau.claude.md "tagline".
+#(define (os-release-field key)
+   (define (line-value line)
+     (let ((prefix (string-append key "=")))
+       (and (>= (string-length line) (string-length prefix))
+            (string=? (substring line 0 (string-length prefix)) prefix)
+            (let* ((raw (substring line (string-length prefix)))
+                   (len (string-length raw)))
+              (if (and (> len 1)
+                       (char=? (string-ref raw 0) #\")
+                       (char=? (string-ref raw (- len 1)) #\"))
+                  (substring raw 1 (- len 1))
+                  raw)))))
+   (and (file-exists? "/etc/os-release")
+        (call-with-input-file "/etc/os-release"
+          (lambda (port)
+            (let loop ()
+              (let ((line (read-line port)))
+                (if (eof-object? line)
+                    #f
+                    (or (line-value line) (loop)))))))))
+
+#(define (os-tag)
+   (let ((version  (os-release-field "DEBIAN_VERSION_FULL"))
+         (codename (os-release-field "VERSION_CODENAME")))
+     (and version codename (format #f "Debian ~a (~a)" version codename))))
 
 \paper {
   paper-height = #(if web-svg (* web-svg-height mm) (* 280 mm))
@@ -55,6 +92,15 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
       "Déposé à la SACEM · ISWC T-305.593.089-3"
     }
   }
+  % Same look as LilyPond's own default tagline (ly/titling-init.ly),
+  % just with the OS appended when os-tag finds one.
+  tagline = \markup
+    \pad-to-box #'(0 . 0) #'(0 . 3)
+    \with-url "https://lilypond.org"
+    #(let ((os (os-tag)))
+       (if os
+           (format #f "LilyPond v~a on ~a" (lilypond-version) os)
+           (format #f "LilyPond v~a" (lilypond-version))))
 }
 
 % Shared look for every section header: used by both the sung score

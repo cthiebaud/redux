@@ -8244,14 +8244,14 @@ c-11 -38 -30 -74 -63 -96c-53 -35 -111 -48 -183 -48c-50 0 -90 22 -90 77c0 18 5 37
 <tspan>Déposé à la SACEM · ISWC T-305.593.089-3</tspan>
 </text>
 </g>
-<g transform="translate(66.5794, 1420.8778)">
+<g transform="translate(55.4615, 1420.8778)">
 <a xlink:href="https://lilypond.org">
-<rect x="0.0000" y="-0.4796" width="16.2181" height="2.0834" fill="none" stroke="none" stroke-width="0.0"/>
+<rect x="0.0000" y="-0.4796" width="38.4539" height="2.0834" fill="none" stroke="none" stroke-width="0.0"/>
 </a>
 </g>
-<g transform="translate(66.5794, 1420.8778)">
+<g transform="translate(55.4615, 1420.8778)">
 <text font-family="Nimbus Sans" font-size="2.2001" text-anchor="start" fill="currentColor">
-<tspan>LilyPond v2.27.5</tspan>
+<tspan>LilyPond v2.27.5 on Debian 13.8 (trixie)</tspan>
 </text>
 </g>
 </svg>
