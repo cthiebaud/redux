@@ -12,18 +12,24 @@
 # 2.27.5 is the current unstable/development series (odd minor number,
 # per LilyPond's even=stable/odd=development versioning) -- latest per
 # https://gitlab.com/lilypond/lilypond/-/releases as of this writing.
-FROM debian:bookworm-slim
+#
+# trixie (Debian 13, current stable) over bookworm (12, oldstable):
+# trivy on the full built image went from 115 HIGH + 1 CRITICAL to 66
+# HIGH + 0 CRITICAL. Confirmed no layout change from the base-image
+# swap (bar-numbers-aligned pixel comparison against a bookworm build
+# of the same score, both identical LilyPond version) -- the remaining
+# pixel differences are font-hinting/antialiasing noise from
+# fontconfig/freetype's version bump, not a real shift.
+FROM debian:trixie-slim
 
 ARG LILYPOND_VERSION=2.27.5
 
 # apt-get upgrade pulls in whatever security patches Debian has
-# already released for packages baked into this base layer (checked
-# via `trivy image`: ~6 fewer high-severity CVEs). It doesn't reach
-# zero -- some, e.g. zlib1g's CVE-2023-45853, have no fix in Debian 12
-# yet (upstream "will_not_fix") -- but this container only ever runs
-# as a local, ad-hoc CLI against your own .ly files, not a network
-# service parsing untrusted input, so the residual OS-level CVEs here
-# aren't a meaningful exposure for that use.
+# already released for packages baked into this base layer. Doesn't
+# reach zero -- this container only ever runs as a local, ad-hoc CLI
+# against your own .ly files, not a network service parsing untrusted
+# input, so residual OS-level CVEs here aren't a meaningful exposure
+# for that use -- but it's close to free, so keep doing it.
 RUN apt-get update \
  && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends \
