@@ -1138,7 +1138,7 @@ pieceMusic = \transpose c' c {
     }
     \fill-line {
       \line { \with-color #oddVoiceColor "Ni traverser l’orgueil des drapeaux et des flammes," }
-      \line { \with-color #evenVoiceColor "Ni nager sous les yeux horribles des pontons" }
+      \null
     }
   }
 }
@@ -1161,8 +1161,8 @@ outroMusic = {
       \set Score.currentBarNumber =#104
       \clef "treble_8"
       \key g \major
-      \partial 2
-      r16 a16 d'16 a'16 g'16 f'16 d'16 c'16
+      r2 r16 a16 d'16 a'16 g'16 f'16 d'16 c'16
+      \bar "||"
       \outroLeadGuitar
       \bar "|."
     }
@@ -1173,8 +1173,8 @@ outroMusic = {
       \set Staff.midiInstrument = "vibraphone"
       \clef "treble_8"
       \key g \major
-      \partial 2
-      r2
+      r1
+      \bar "||"
       \outroEcho
       \bar "|."
     }
@@ -1187,24 +1187,38 @@ outroMusic = {
           alignAboveContext = "outroMain"
         } {
           \chordmode {
-            \partial 2
-            s2
+            s1
             d1:sus4+ s1 s1 s1
           }
         }
         \new Voice = "outroBasseVoice" {
           \key g \major
-          \section \sectionLine "Outro"
-          \partial 2
-          r2
-          \noBreak
           \voiceTwo
+          % Same as vampBasse's 2nd bar (no fret diagram there either).
+          % The poem's very last verse (moved here from the end of the
+          % poem continuation, see generate_lyrics.py's last_strophe
+          % special-case) sits below this note, left-aligned to the
+          % same common margin as the odd verses -- same mechanism as
+          % \offsetLeft, just for a TextScript instead of a LyricText.
+          \once \override Voice.TextScript.after-line-breaking =
+            #(lambda (grob)
+               (let* ((sys  (ly:grob-system grob))
+                      (left (car (ly:grob-extent grob sys X))))
+                 (ly:grob-translate-axis! grob (- 0 left) X)))
+          d,1_\markup {
+            \override #'(font-name . "URW Bookman, URW Bookman L") \fontsize #0.5
+            \with-color #evenVoiceColor
+            "Ni nager sous les yeux horribles des pontons"
+          }
+          \noBreak
+          \section \sectionLine "Outro"
           \outroBasse
         }
         \new Voice = "outroAccordsVoice" {
-          \partial 2
-          s2
           \voiceOne
+          % Same as vamp's 2nd bar, one octave lower to match \outro's
+          % own register (gis/d') instead of vamp's (higher up).
+          <f   b  d'~>2 <e  bes  d'>2
           \outro
         }
       >>

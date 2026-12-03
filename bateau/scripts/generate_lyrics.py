@@ -136,6 +136,8 @@ def render_continuation(by_number, order):
     # columns (line 1 left / line 2 right, then line 3 left / line 4
     # right), echoing how the sung quatrains 1-9 split across two bars
     # per system in bateau_lyrics.ily.
+    last_strophe = max(by_number)
+
     blocks = []
     for section_name, numbers in order:
         if not numbers or numbers[0] < 10:
@@ -153,13 +155,29 @@ def render_continuation(by_number, order):
                     return numbered(sym(by_number, n), vers[0], as_markup=False)
                 return f'"{vers[row]}"'
 
-            rows = "\n".join(
-                f'    \\fill-line {{\n'
-                f'      \\line {{ \\with-color #oddVoiceColor {left_column(row)} }}\n'
-                f'      \\line {{ \\with-color #evenVoiceColor "{vers[row + 1]}" }}\n'
-                f'    }}'
-                for row in (0, 2)
-            )
+            def row_markup(row):
+                # The poem's very last line sits under the Outro's bar
+                # 104 instead (see bateau.3.ly's outroBasseVoice) -- so
+                # the right column of the last quatrain's last row is
+                # omitted here, not duplicated.
+                if row == 2 and n == last_strophe:
+                    # \null as the 2nd item keeps \fill-line's normal
+                    # stretch-between-two-items behaviour -- with only
+                    # one real item it centers instead of left-aligning.
+                    return (
+                        f'    \\fill-line {{\n'
+                        f'      \\line {{ \\with-color #oddVoiceColor {left_column(row)} }}\n'
+                        f'      \\null\n'
+                        f'    }}'
+                    )
+                return (
+                    f'    \\fill-line {{\n'
+                    f'      \\line {{ \\with-color #oddVoiceColor {left_column(row)} }}\n'
+                    f'      \\line {{ \\with-color #evenVoiceColor "{vers[row + 1]}" }}\n'
+                    f'    }}'
+                )
+
+            rows = "\n".join(row_markup(row) for row in (0, 2))
             header = (
                 f'  \\sectionLineMarkup "{section_name}"\n  \\vspace #0.5\n'
                 if i == 0
