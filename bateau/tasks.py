@@ -351,22 +351,32 @@ def _trim_track(track, keep_before: int):
     return new_track
 
 
-def _splice_track(track, shift_by: int):
+def _splice_track(track, shift_by: int, channel_map: dict):
     """One outro track, shifted to start at shift_by -- right where the
-    main piece's trimmed last bar used to be. Keeps its own
-    program_change/instrument_name: the Outro's \\score assigns MIDI
-    channels independently from the main piece's (LilyPond numbers them
-    from 0 within each \\score), so e.g. its Basse voice ends up on a
+    main piece's trimmed last bar used to be -- with its channel
+    remapped per channel_map. Keeps its own program_change/
+    instrument_name: the Outro's \\score assigns MIDI channels
+    independently from the main piece's (LilyPond numbers them from 0
+    within each \\score), so e.g. its Basse voice ends up on a
     different channel than the main piece's Basse -- without these
     messages, its notes would silently inherit whatever instrument
     already happens to be set up on that channel number in the merged
-    file instead of their own.
+    file instead of their own. The remap exists for the same reason,
+    one level up: with both halves renumbered from 0, channel N can
+    easily mean two different instruments depending on which half is
+    playing. It's silent only as long as the two halves' uses of that
+    channel never overlap in time -- true today (the Outro's channels
+    all start at shift_by, after the main piece's own notes on those
+    channels have ended) but not guaranteed by anything, so every
+    Outro channel is moved to one the main piece never uses at all.
     """
     t = 0
     kept = []
     for msg in track:
         t += msg.time
         if msg.type != "end_of_track":
+            if hasattr(msg, "channel") and msg.channel in channel_map:
+                msg = msg.copy(channel=channel_map[msg.channel])
             kept.append((t + shift_by, msg))
 
     new_track = mido.MidiTrack()
@@ -411,9 +421,18 @@ def midi(c, force=False):
     main_length = max(_track_length(t) for t in mid_main.tracks)
     splice_point = main_length - bar_ticks
 
+    main_channels = {m.channel for t in mid_main.tracks for m in t if hasattr(m, "channel")}
+    outro_channels = sorted({m.channel for t in mid_outro.tracks for m in t if hasattr(m, "channel")})
+    free_channels = [ch for ch in range(16) if ch != 9 and ch not in main_channels]
+    if len(free_channels) < len(outro_channels):
+        raise RuntimeError("not enough free MIDI channels to remap the Outro without collisions")
+    channel_map = dict(zip(outro_channels, free_channels))
+
     merged = mido.MidiFile(ticks_per_beat=mid_main.ticks_per_beat, type=1)
     merged.tracks.extend(_trim_track(t, splice_point) for t in mid_main.tracks)
-    merged.tracks.extend(_splice_track(t, splice_point) for t in mid_outro.tracks)
+    merged.tracks.extend(
+        _splice_track(t, splice_point, channel_map) for t in mid_outro.tracks
+    )
     merged.save(out)
     print(f"Wrote {out}")
 
