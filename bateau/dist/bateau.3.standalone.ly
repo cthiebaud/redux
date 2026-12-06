@@ -18,6 +18,14 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
 #(define evenVoiceColor (rgb-color 0.133 0.545 0.133)) % Forest Green
 #(define footnoteColor  (rgb-color 0.5 0.5 0.5)) % grey
 
+% The sustained/moving top-note thread running through accordsI and
+% outroAccordsVoice (a high-D pedal in Intro/Vamp/Outro that becomes a
+% real melodic line in Sequence/Climax) -- colored since most of it is
+% whole/half notes, which have no stem to otherwise set it apart from
+% the rest of the chord. Details: bateau.claude.md "accordsI top/inner
+% split".
+#(define melodyVoiceColor (rgb-color 0.6 0.1 0.1)) % dark red / maroon
+
 % Extends the default tagline ("LilyPond vX.Y.Z") with the OS actually
 % running it, read live from /etc/os-release at compile time rather
 % than hardcoded -- so it's automatically right for whatever image
@@ -451,6 +459,11 @@ introBasse = {
   | g4.  c'8~c'2
 }
 
+% Split in two (Top = the sustained high-D pedal that runs through the
+% whole piece as its own thread; Inner = the remaining chord tones)
+% rather than one flat chord, so that thread is visible in the score,
+% not just inferred from stacked noteheads. Details: bateau.claude.md
+% "accordsI top/inner split".
 intro = {
   \voiceOne
   | <fis' c'' d''>4. <fis' c'' d''>8~<fis' c'' d''>2
@@ -515,27 +528,43 @@ vampRiff = {
 
 % sequence
 
-sequence = {
+sequenceTop = {
   \voiceOne
-  | <f'    bes'  d''            >1 ( 
-  | <e'    bes'  dis''          >  )(
-  | <a'    cis'' e''            >  )(
-  | <a'    d''   f''            >  )(
-  | <bes'  d''   fis''          >  )(
-  | <bes'  cis'' g''            >  )(
-  | <ges'  c''   eeses'' aes''  >  )(
-  | <f'    b'    d''      a''   >  )
-  % 
-  | <d'    bes'  f''      a''   >1 ( 
-  | <e'    bes'  dis''    aes'' >  )(
-  | <e'    a'    cis''    g''   >  )(
-  | <      a'    d''      fis'' >  )(
+  | d''1    (
+  | dis''      )(
+  | e''        )(
+  | f''        )(
+  | fis''      )(
+  | g''        )(
+  | aes''      )(
+  | a''        )
+  %
+  | a''1    (
+  | aes''      )(
+  | g''        )(
+  | fis''      )(
+  | f''1       )(
+  | e''2.      )( d''4 )(
+  | d''1       )(
+  | d''4.      )( d''8~ d''2 )
+}
+
+sequenceInner = {
+  \voiceThree
+  | <f'    bes'           >1
+  | <e'    bes'           >
+  | <a'    cis''          >
+  | <a'    d''            >
+  | <bes'  d''            >
+  | <bes'  cis''          >
+  | <ges'  c''   eeses''  >
+  | <f'    b'    d''      >
+  %
+  | <d'    bes'  f''      >1
+  | <e'    bes'  dis''    >
+  | <e'    a'    cis''    >
+  | <a'    d''            >
   | <<
-    {
-      \voiceOne
-      <a' bes' f''>1 )(
-      | e''2. )( d''4 )(
-    }
     \new Voice {
       \voiceTwo
       e''2( d''2)
@@ -548,8 +577,8 @@ sequence = {
       | <g' a'>1
     }
   >>
-  | <c' ges' bes' d'' >1 )(
-  | <b  f'   a'   d'' >4. )( <f' bes' d'' >8~ q2 )
+  | <c'    ges'  bes'     >1
+  | <b     f'    a'       >4. <f' bes'>8~ q2
 }
 
 % sequence
@@ -643,16 +672,28 @@ climaxChordNames = \chordmode {
   | s
 }
 
-climax = {
+climaxTop = {
   \voiceOne
   \repeat volta 2 {
-    | <d' fis' a'   d''>1
-    | <d' f'   bes' d''>
+    | d''1
+    | d''
   }
-  | <fis' b'    d''   >
-  | <a'   cis'' e''   >
-  | <a'   d''   fis'' >
-  | <a'   d''   fis'' >
+  | d''
+  | e''
+  | fis''
+  | fis''
+}
+
+climaxInner = {
+  \voiceThree
+  \repeat volta 2 {
+    | <d' fis' a'  >1
+    | <d' f'   bes'>
+  }
+  | <fis' b'   >
+  | <a'   cis''>
+  | <a'   d''  >
+  | <a'   d''  >
 }
 
 % outro
@@ -811,15 +852,39 @@ pieceMusic = \transpose c' c {
       }
       \new Voice = "accordsI" {
         \set midiInstrument = "acoustic guitar (nylon)"
-
         \partial 2
         s2
         \voiceOne
         \intro
 
         \repeat volta 2 \vamp
-        \sequence
-        \climax
+        % Only Sequence+Climax split into melody/inner voices: elsewhere
+        % the chords' top note is just a static D pedal, not a moving
+        % line, so there's nothing there worth calling out separately.
+        % Details: bateau.claude.md "accordsI top/inner split".
+        <<
+          {
+            \voiceOne
+            \override NoteHead.color = #melodyVoiceColor
+            \override Stem.color = #melodyVoiceColor
+            \override Accidental.color = #melodyVoiceColor
+            \override Tie.color = #melodyVoiceColor
+            \override Slur.color = #melodyVoiceColor
+            \sequenceTop
+            \climaxTop
+            \revert NoteHead.color
+            \revert Stem.color
+            \revert Accidental.color
+            \revert Tie.color
+            \revert Slur.color
+          }
+          \new Voice = "accordsIInner" {
+            \set midiInstrument = "acoustic guitar (nylon)"
+            \voiceThree
+            \sequenceInner
+            \climaxInner
+          }
+        >>
         \vampRiff
         \repeat volta 2 \vamp
       }
@@ -1208,6 +1273,7 @@ outroMusic = {
           }
         }
         \new Voice = "outroBasseVoice" {
+          \set midiInstrument = "acoustic bass"
           \key g \major
           \voiceTwo
           % Same as vampBasse's 2nd bar (no fret diagram there either).

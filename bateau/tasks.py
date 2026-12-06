@@ -301,19 +301,62 @@ def _track_length(track) -> int:
     return sum(msg.time for msg in track)
 
 
-def _splice_track(track, drop_before: int, shift_by: int):
-    """One outro track, with its first bar (the one duplicating the main
-    piece's last bar) dropped and the rest shifted to start right where
-    the main piece ends. Keeps only plain note events -- the outro's own
-    program_change/instrument_name/etc. are redundant, since the main
-    piece already set up the same channels.
+def _trim_track(track, keep_before: int):
+    """One main-piece track, with its last bar dropped so the Outro's own
+    bar 1 can take its place. A note's fate is decided by its note_on
+    time: keep the whole note -- even if its note_off technically lands
+    at or after keep_before -- if it started earlier; drop a note (and
+    any other message) that starts at/after keep_before. Deciding by
+    note_on rather than a flat time cutoff matters here: several notes
+    in the last bar before this one end exactly *at* keep_before, and a
+    flat cutoff would chop off those note_offs and leave them stuck on.
+    """
+    t = 0
+    open_at = {}  # (channel, note) -> note_on time, for notes kept so far
+    kept = []
+    for msg in track:
+        t += msg.time
+        if msg.type == "end_of_track":
+            continue
+        if msg.type == "note_on" and msg.velocity > 0:
+            if t >= keep_before:
+                continue
+            open_at[(msg.channel, msg.note)] = t
+        elif msg.type == "note_off" or (msg.type == "note_on" and msg.velocity == 0):
+            key = (msg.channel, msg.note)
+            if key not in open_at:
+                continue  # its note_on was dropped
+            del open_at[key]
+        elif t >= keep_before:
+            continue
+        kept.append((t, msg))
+
+    new_track = mido.MidiTrack()
+    prev = 0
+    for t, msg in kept:
+        new_track.append(msg.copy(time=t - prev))
+        prev = t
+    new_track.append(mido.MetaMessage("end_of_track", time=0))
+    return new_track
+
+
+def _splice_track(track, shift_by: int):
+    """One outro track, shifted to start at shift_by -- right where the
+    main piece's trimmed last bar used to be. Keeps its own
+    program_change/instrument_name: the Outro's \\score assigns MIDI
+    channels independently from the main piece's (LilyPond numbers them
+    from 0 within each \\score), so e.g. its Basse voice ends up on a
+    different channel than the main piece's Basse -- without these
+    messages, its notes would silently inherit whatever instrument
+    already happens to be set up on that channel number in the merged
+    file instead of their own.
     """
     t = 0
     kept = []
     for msg in track:
         t += msg.time
-        if msg.type in ("note_on", "note_off") and t >= drop_before:
-            kept.append((t - drop_before + shift_by, msg))
+        if msg.type != "end_of_track":
+            kept.append((t + shift_by, msg))
 
     new_track = mido.MidiTrack()
     prev = 0
@@ -334,8 +377,8 @@ def midi(c, force=False):
     piece's last bar (so the Outro can be its own \\score with its own
     bar numbering -- see bateau.3.ly "Independent piece, own timing from
     bar 1"). Splicing them end to end would therefore play that bar
-    twice; this drops the Outro's duplicate bar 1 and shifts everything
-    after it to start exactly where bateau.3.midi ends.
+    twice; this drops bateau.3.midi's last bar and lets the Outro's own
+    bar 1 take its place, continuing from there unchanged.
     """
     main = DIST / "bateau.3.midi"
     outro = DIST / "bateau.3-1.midi"
@@ -354,12 +397,11 @@ def midi(c, force=False):
     )
     bar_ticks = mid_outro.ticks_per_beat * time_sig.numerator * 4 // time_sig.denominator
     main_length = max(_track_length(t) for t in mid_main.tracks)
+    splice_point = main_length - bar_ticks
 
     merged = mido.MidiFile(ticks_per_beat=mid_main.ticks_per_beat, type=1)
-    merged.tracks.extend(mid_main.tracks)
-    merged.tracks.extend(
-        _splice_track(t, bar_ticks, main_length) for t in mid_outro.tracks
-    )
+    merged.tracks.extend(_trim_track(t, splice_point) for t in mid_main.tracks)
+    merged.tracks.extend(_splice_track(t, splice_point) for t in mid_outro.tracks)
     merged.save(out)
     print(f"Wrote {out}")
 
