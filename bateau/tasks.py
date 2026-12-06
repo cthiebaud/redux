@@ -1,7 +1,8 @@
 """Invoke tasks for the bateau build pipeline.
 
 Install once:
-    pip install invoke pyyaml
+    pip install invoke pyyaml playwright
+    playwright install chromium
 
 Usage (run from anywhere -- all paths below are absolute):
     invoke            # full pipeline: lyrics, offsets, web svg, pdf/midi, standalone
@@ -30,6 +31,7 @@ import time
 from pathlib import Path
 
 from invoke import task
+from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 SCRIPTS = HERE / "scripts"
@@ -91,6 +93,104 @@ def lilypond(c, *args, hide=False):
     return c.run(f'docker run --rm -v "{HERE}":/scores {LILYPOND_IMAGE} {joined}', hide=hide)
 
 
+_FONT_FACE_RE = re.compile(r"@font-face\s*\{[^}]*\}", re.DOTALL)
+
+# Ported from bateau.3.html's former load-time script. Finds the footer
+# (footnote + copyright + tagline) by its own footnote separator line --
+# a plain horizontal rule starting at x=0 -- climbs from that line up to
+# whichever ancestor is a direct child of <svg> (so it still works no
+# matter how many \with-color/\override groups wrap the line in
+# bateau.3.ly), then pulls the whole footer up to sit right after the
+# real content and crops to what's left via getBBox().
+_CROP_JS = r"""
+() => {
+  const svg = document.querySelector('#score svg');
+  const desiredGap = 6;
+  let footerStart = null;
+  for (const line of svg.querySelectorAll('line')) {
+    if (
+      parseFloat(line.getAttribute('x1')) === 0 &&
+      parseFloat(line.getAttribute('y1')) === 0 &&
+      parseFloat(line.getAttribute('y2')) === 0
+    ) {
+      const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
+        line.parentElement.getAttribute('transform') || ''
+      );
+      if (m) {
+        let top = line.parentElement;
+        while (top.parentElement !== svg) top = top.parentElement;
+        footerStart = top; // last match wins
+      }
+    }
+  }
+
+  if (footerStart) {
+    const footerNodes = [];
+    for (let n = footerStart; n; n = n.nextElementSibling) footerNodes.push(n);
+    const contentNodes = Array.from(svg.children).filter(
+      n => !footerNodes.includes(n)
+    );
+
+    footerNodes.forEach(n => (n.style.display = 'none'));
+    const contentBox = svg.getBBox();
+    footerNodes.forEach(n => (n.style.display = ''));
+
+    contentNodes.forEach(n => (n.style.display = 'none'));
+    const footerBox = svg.getBBox();
+    contentNodes.forEach(n => (n.style.display = ''));
+
+    const shift = footerBox.y - (contentBox.y + contentBox.height) - desiredGap;
+    if (shift > 0) {
+      const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      wrapper.setAttribute('transform', `translate(0, ${-shift})`);
+      footerNodes.forEach(n => wrapper.appendChild(n));
+      svg.appendChild(wrapper);
+    }
+  }
+
+  const pad = 2;
+  const box = svg.getBBox();
+  svg.setAttribute(
+    'viewBox',
+    `${box.x - pad} ${box.y - pad} ${box.width + 2 * pad} ${box.height + 2 * pad}`
+  );
+  svg.removeAttribute('width');
+  svg.removeAttribute('height');
+  svg.classList.add('img-fluid', 'd-block', 'mx-auto');
+
+  return svg.outerHTML;
+}
+"""
+
+
+def crop_web_svg(raw_svg: str) -> str:
+    """Shift the footer up against the real content and crop to it (see
+    _CROP_JS above), at build time instead of in every visitor's browser.
+    Renders through Playwright/Chromium so text metrics -- and therefore
+    the measured bounding boxes -- match bateau.3.html's own fonts
+    (@font-face rules copied from there, not duplicated by hand).
+    """
+    font_faces = "\n".join(_FONT_FACE_RE.findall((HERE / "bateau.3.html").read_text(encoding="utf-8")))
+    harness = HERE / "_web_crop_harness.html"
+    harness.write_text(
+        "<!DOCTYPE html><html><head><meta charset='utf-8'><style>"
+        "html, body { margin: 0; background: #fff; }\n" + font_faces + "</style></head>"
+        f"<body><div id='score'>{raw_svg}</div></body></html>",
+        encoding="utf-8",
+    )
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.goto(harness.as_uri())
+            page.evaluate("() => document.fonts.ready")
+            cropped = page.evaluate(_CROP_JS)
+            browser.close()
+        return cropped
+    finally:
+        harness.unlink(missing_ok=True)
+
+
 @task
 def lyrics(c, force=False):
     """build/bateau_lyrics.ily + build/bateau_poem_continuation.ily, from bateau_ivre.yaml."""
@@ -128,14 +228,12 @@ def websvg(c, force=False):
 
     Builds a single, continuous-page SVG -- everything LilyPond would
     normally paginate across several A4 pages (including the copyright,
-    footnote, and LilyPond tagline) on one deliberately oversized page.
-    bateau.3.html does the real fitting at load time: it finds the
-    footer (always the last two top-level groups LilyPond draws), pulls
-    it up to sit right after the real content -- closing the gap
-    LilyPond leaves between them, since it glues the footer to the
-    bottom margin of whatever height it's given, not to where the
-    content ends -- and then crops to the result via the browser's own
-    SVG getBBox().
+    footnote, and LilyPond tagline) on one deliberately oversized page --
+    then crops it down via crop_web_svg(): LilyPond glues the footer to
+    the bottom margin of whatever height it's given, not to where the
+    content ends, so crop_web_svg() finds it, pulls it up to sit right
+    after the real content, and crops to what's left. The committed SVG
+    is the final, already-cropped artifact; bateau.3.html just inlines it.
 
     page_height_mm must stay clear of a LilyPond quirk where, if the
     page height is too close to the real content height, its
@@ -175,16 +273,14 @@ def websvg(c, force=False):
                 f"Expected 1 page at {page_height_mm}mm but got {len(pages)} "
                 "-- raise page_height_mm."
             )
-        pages[0].rename(out)
+        raw_svg = pages[0].read_text(encoding="utf-8")
+        out.write_text(crop_web_svg(raw_svg), encoding="utf-8")
     finally:
         wrapper.unlink(missing_ok=True)
         for leftover in [*DIST.glob("bateau.3-web*.midi"), *DIST.glob("bateau.3-web*.svg")]:
             leftover.unlink(missing_ok=True)
 
-    print(
-        f"Wrote {out} (uncropped, {page_height_mm}mm tall -- bateau.3.html "
-        "closes the footer gap and crops at load time)"
-    )
+    print(f"Wrote {out} (cropped)")
 
 
 @task(pre=[lyrics, offsets])

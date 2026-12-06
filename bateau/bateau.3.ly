@@ -16,7 +16,7 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
 % quatrain by quatrain): one speaks the even verses, the other the odd.
 #(define oddVoiceColor  (rgb-color 0.0 0.439 0.722)) % Spanish blue
 #(define evenVoiceColor (rgb-color 0.133 0.545 0.133)) % Forest Green
-#(define footnoteColor  (rgb-color 0.3 0.3 0.3)) % dark grey
+#(define footnoteColor  (rgb-color 0.5 0.5 0.5)) % grey
 
 % Extends the default tagline ("LilyPond vX.Y.Z") with the OS actually
 % running it, read live from /etc/os-release at compile time rather
@@ -60,9 +60,19 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
   property-defaults.fonts.sans       = "Nimbus Sans"
   property-defaults.fonts.typewriter = "Nimbus Mono PS"
 
-  % No rule above the footnotes ([1], [2]) -- their superscript marker
-  % is cue enough, and it keeps the page sparer.
-  footnote-separator-markup = \markup \null
+  % No rule above the footnotes ([1], [2]) in print -- their
+  % superscript marker is cue enough, so \null draws nothing at all.
+  % The web-SVG build (web-svg, defined above) is the one exception:
+  % tasks.py's crop_web_svg() locates the footer at build time by
+  % finding this exact line (a plain horizontal rule starting at
+  % x=0), so that build still needs it -- drawn with alpha 0 so it's
+  % invisible regardless of the page's background. (Not used for
+  % print: the PostScript/PDF backend's setcolor silently drops alpha
+  % and would render this fully opaque black -- see scm/lily/output-ps.scm.)
+  footnote-separator-markup = #(if web-svg
+    #{ \markup \with-color #(rgb-color 0 0 0 0)
+         \fill-line { \override #'(span-factor . 1/2) \draw-hline } #}
+    #{ \markup \null #})
 
   page-breaking = #ly:minimal-breaking
   % Was 1.8; nudged down to fit the Outro back onto page 3 instead of
@@ -630,7 +640,7 @@ pieceMusic = \transpose c' c {
       r2
     }
     \new Staff = "main" \with {
-      instrumentName = \markup \concat { "Guitare" \super "[1]" " et Basse" }
+      instrumentName = \markup \concat { "Guitare" \super \with-color #footnoteColor "[1]" " et Basse" }
     } {
 
     \set Staff.midiInstrument = "acoustic guitar (nylon)"
@@ -696,7 +706,7 @@ pieceMusic = \transpose c' c {
           "[2]" "La" "section" "Climax" "cite" "les" "accords" "de" "conclusion" "de" "Richard" "Strauss,"
           \italic "Vier letzte Lieder,"
           "n°" "4," "«" "Im" "Abendrot" "»" "(tonalité" "originale" ":" "mi" "bémol" "majeur" ";" "transposée" "en" "ré)."
-        } \sectionLine \markup \concat { "Climax" \super "[2]" }
+        } \sectionLine \markup \concat { "Climax" \super \with-color #footnoteColor "[2]" }
         \climaxBasse
         \once \overrideProperty Score.NonMusicalPaperColumn.line-break-system-details
           #'((extra-offset . (0 . 1)))

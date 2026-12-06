@@ -80,75 +80,13 @@
 <body>
   <div class="container py-5" id="score"></div>
   <script>
+    // dist/bateau.3.web.svg ships already cropped to size -- the
+    // oversized-page + footer-gap trick happens once at build time
+    // (tasks.py's crop_web_svg()), not on every page load. Just inline it.
     fetch('dist/bateau.3.web.svg')
       .then(r => r.text())
       .then(svgText => {
-        const container = document.getElementById('score');
-        container.innerHTML = svgText;
-        const svg = container.querySelector('svg');
-
-        // bateau.3.web.svg is built on a deliberately oversized page
-        // (see build-web-svg.sh): LilyPond glues the footer
-        // (footnote + copyright + tagline) to the bottom margin of
-        // whatever height it's given, not to where the content ends,
-        // leaving a big gap in between. Find the footer by its own
-        // footnote separator rule -- a plain horizontal line starting
-        // exactly at x=0 -- then pull everything from there to the
-        // end of the document up to sit right after the real content,
-        // and crop to what's left via getBBox().
-        const desiredGap = 6;
-        let footerStart = null;
-        for (const line of svg.querySelectorAll('line')) {
-          if (
-            parseFloat(line.getAttribute('x1')) === 0 &&
-            parseFloat(line.getAttribute('y1')) === 0 &&
-            parseFloat(line.getAttribute('y2')) === 0
-          ) {
-            const m = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
-              line.parentElement.getAttribute('transform') || ''
-            );
-            if (m) footerStart = line.parentElement; // last match wins
-          }
-        }
-
-        if (footerStart) {
-          const footerNodes = [];
-          for (let n = footerStart; n; n = n.nextElementSibling) footerNodes.push(n);
-          const contentNodes = Array.from(svg.children).filter(
-            n => !footerNodes.includes(n)
-          );
-
-          // getBBox() excludes an element's own transform attribute, so
-          // measuring each footerNode directly would drop its real
-          // position. Measuring from the root instead -- hiding the
-          // other side each time -- picks up every descendant's
-          // transform correctly.
-          footerNodes.forEach(n => (n.style.display = 'none'));
-          const contentBox = svg.getBBox();
-          footerNodes.forEach(n => (n.style.display = ''));
-
-          contentNodes.forEach(n => (n.style.display = 'none'));
-          const footerBox = svg.getBBox();
-          contentNodes.forEach(n => (n.style.display = ''));
-
-          const shift = footerBox.y - (contentBox.y + contentBox.height) - desiredGap;
-          if (shift > 0) {
-            const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            wrapper.setAttribute('transform', `translate(0, ${-shift})`);
-            footerNodes.forEach(n => wrapper.appendChild(n));
-            svg.appendChild(wrapper);
-          }
-        }
-
-        const pad = 2;
-        const box = svg.getBBox();
-        svg.setAttribute(
-          'viewBox',
-          `${box.x - pad} ${box.y - pad} ${box.width + 2 * pad} ${box.height + 2 * pad}`
-        );
-        svg.removeAttribute('width');
-        svg.removeAttribute('height');
-        svg.classList.add('img-fluid', 'd-block', 'mx-auto');
+        document.getElementById('score').innerHTML = svgText;
 
         // --- Temporary diagnostic: chord-name distance from its staff's
         // bottom line. Chord-root glyphs (ChordName's font-size, 2.6162
