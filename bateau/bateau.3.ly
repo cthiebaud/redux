@@ -59,6 +59,10 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
   property-defaults.fonts.sans       = "Nimbus Sans"
   property-defaults.fonts.typewriter = "Nimbus Mono PS"
 
+  % No rule above the footnotes ([1], [2]) -- their superscript marker
+  % is cue enough, and it keeps the page sparer.
+  footnote-separator-markup = \markup \null
+
   page-breaking = #ly:minimal-breaking
   % Was 1.8; nudged down to fit the Outro back onto page 3 instead of
   % spilling to a near-empty page 4 after the Sequence section grew by

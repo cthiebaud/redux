@@ -8110,9 +8110,6 @@ c-11 -38 -30 -74 -63 -96c-53 -35 -111 -48 -183 -48c-50 0 -90 22 -90 77c0 18 5 37
 <g transform="translate(64.9212, 512.2160)">
 <rect x="-0.0757" y="-0.3286" width="0.1514" height="3.5035" ry="0.0500" fill="currentColor"/>
 </g>
-<g transform="translate(42.6791, 1404.5418)">
-<line stroke-linejoin="round" stroke-linecap="round" stroke-width="0.1164" stroke="currentColor" x1="0" y1="0" x2="64.0187" y2="0"/>
-</g>
 <g transform="translate(10.6698, 1406.6206)">
 <text font-family="Nimbus Sans" font-size="2.2499" text-anchor="start" fill="currentColor">
 <tspan>[1]</tspan>
