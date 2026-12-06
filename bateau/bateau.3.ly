@@ -782,6 +782,7 @@ pieceMusic = \transpose c' c {
             \override Accidental.color = #melodyVoiceColor
             \override Tie.color = #melodyVoiceColor
             \override Slur.color = #melodyVoiceColor
+            \set midiInstrument = "celesta"
             \sequenceTop
             \climaxTop
             \revert NoteHead.color
@@ -789,6 +790,7 @@ pieceMusic = \transpose c' c {
             \revert Accidental.color
             \revert Tie.color
             \revert Slur.color
+            \set midiInstrument = "acoustic guitar (nylon)"
           }
           \new Voice = "accordsIInner" {
             \set midiInstrument = "acoustic guitar (nylon)"
