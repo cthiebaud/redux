@@ -546,7 +546,7 @@ sequenceTop = {
   | f''1       )(
   | e''2.      )( d''4 )(
   | d''1       )(
-  | d''4.      )( d''8~ d''2 )
+  | d''2       )( d''2 )
 }
 
 sequenceInner = {
@@ -562,23 +562,23 @@ sequenceInner = {
   %
   | <d'    bes'  f''      >1
   | <e'    bes'  dis''    >
-  | <e'    a'    cis''    >
+  | <e''    a'    cis''    >
   | <a'    d''            >
   | <<
     \new Voice {
       \voiceTwo
-      e''2( d''2)
+      d''1
       \voiceThree
       | d''2_( cis'')
     }
     \new Voice {
       \voiceTwo
-      s1
+       <a' bes'>1
       | <g' a'>1
     }
   >>
   | <c'    ges'  bes'     >1
-  | <b     f'    a'       >4. <f' bes'>8~ q2
+  | <b     f'    a'       >2 <f' bes'> 
 }
 
 % sequence
@@ -607,7 +607,7 @@ sequenceBasse = {
   | a1
   \break
   | as1_\laBemolNeufOnze
-  | g4._\solNeuf   c'8_\doSusQuatreNeufReBasse ~ c'2
+  | g2_\solNeuf   c'_\doSusQuatreNeufReBasse
 }
 
 % Silent voice, separate from basseI, carrying the second fret-diagram
@@ -640,7 +640,7 @@ sequenceChordNames = \chordmode {
   | e:7sus4.5-.9-
   | a2:7sus4     a:7
   | aes1:7.9.11+
-  | g4.:9         c'2:9sus4 s8
+  | g2:9         c'2:9sus4
 }
 
 % climax
