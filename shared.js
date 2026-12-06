@@ -74,11 +74,11 @@ const ALERTE_AUTHOR_BY_LANG = {
 
 // Update by hand whenever a substantive change is made to the page.
 const ALERTE_LAST_UPDATED_BY_LANG = {
-  en: 'Last updated: November 9, 2026.',
-  fr: 'Dernière mise à jour : 9 novembre 2026.',
-  it: 'Ultimo aggiornamento: 9 novembre 2026.',
-  de: 'Letzte Aktualisierung: 9. November 2026.',
-  es: 'Última actualización: 9 de noviembre de 2026.'
+  en: 'Last updated: December 7, 2026.',
+  fr: 'Dernière mise à jour : 7 décembre 2026.',
+  it: 'Ultimo aggiornamento: 7 dicembre 2026.',
+  de: 'Letzte Aktualisierung: 7. Dezember 2026.',
+  es: 'Última actualización: 7 de diciembre de 2026.'
 };
 
 const ALERTE_ABOUT_LABELS = {

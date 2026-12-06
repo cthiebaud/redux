@@ -3,6 +3,9 @@
 Musical settings of poems. Deployed at https://redux.cthiebaud.com via
 GitHub Pages, serving `main` directly — no build step.
 
+Install once per clone: `git config core.hooksPath .githooks` — keeps
+index.html's "last updated" date (shared.js) current on every commit.
+
 ## Pieces
 
 - alerte

@@ -49,6 +49,11 @@
       height: 14px;
     }
 
+    .midi-link svg {
+      width: 35px;
+      height: 16px;
+    }
+
     .stars {
       display: flex;
       gap: 0.1rem;
@@ -214,6 +219,14 @@
                 <span class="track-voice text-body-secondary" style="font-size: 0.8rem;"></span>
               </div>
               <div class="d-flex align-items-center gap-2">
+                <a class="download-btn midi-link track-midi-link" href="#" role="button" title="Écouter le MIDI" aria-label="Écouter le MIDI">
+                  <svg viewBox="0 0 1000 455" fill="currentColor">
+                    <path d="M137,96h233c19.6,0,31,16.9,31,37v229h-65V163h-38v199h-59V163h-37v199h-65V96z"/>
+                    <rect x="433" y="96" width="65" height="266"/>
+                    <path d="M529,96h193c19.6,0,31,16.9,31,37v196c0,24.9-10.4,33-33,33H529V193h66v104h93V156H529V96z"/>
+                    <rect x="783" y="96" width="66" height="266"/>
+                  </svg>
+                </a>
                 <a class="lyrics-link d-inline-flex align-items-center gap-1 small text-decoration-none track-lyrics-link"
                   target="alerte-paroles">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -306,6 +319,18 @@
     </div>
   </div>
 
+  <div class="modal fade" id="midiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-body">
+          <midi-player id="midiModalPlayer" sound-font style="width: 100%;"></midi-player>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/combine/npm/tone@14.7.58,npm/@magenta/music@1.23.1/es6/core.js,npm/focus-visible@5,npm/html-midi-player@1.5.0"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
   <script src="shared.js"></script>
   <script>
@@ -938,6 +963,7 @@
             "voice": "m",
             "code": "bateau-fr",
             "lyricsUrl": "bateau/bateau.3.html",
+            "midiUrl": "bateau/dist/bateau.3.midi",
             "label": "FR",
             "style": "𝘚𝘸𝘢𝘮𝘱 𝘣𝘭𝘶𝘦𝘴 𝘳𝘢𝘱",
             "suno": "https://suno.com/s/QEtB3AbmPKMkLzyA",
@@ -1152,6 +1178,17 @@
           node.querySelector('.track-original-badge').classList.remove('d-none');
         }
 
+        const midiLink = node.querySelector('.track-midi-link');
+        if (t.midiUrl) {
+          midiLink.addEventListener('click', e => {
+            e.preventDefault();
+            document.getElementById('midiModalPlayer').src = t.midiUrl;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('midiModal')).show();
+          });
+        } else {
+          midiLink.remove();
+        }
+
         const link = node.querySelector('.track-lyrics-link');
         if (t.code) {
           link.href = t.lyricsUrl || ('paroles.html#' + t.code);
@@ -1179,6 +1216,10 @@
         [cols[i], cols[j]] = [cols[j], cols[i]];
       }
       cols.forEach(col => row.appendChild(col));
+    });
+
+    document.getElementById('midiModal').addEventListener('hide.bs.modal', () => {
+      document.getElementById('midiModalPlayer').stop();
     });
 
     document.getElementById('pageNavLink').addEventListener('click', e => {
