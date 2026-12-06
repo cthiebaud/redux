@@ -72,14 +72,27 @@ const ALERTE_AUTHOR_BY_LANG = {
   }
 };
 
-// Update by hand whenever a substantive change is made to the page.
-const ALERTE_LAST_UPDATED_BY_LANG = {
-  en: 'Last updated: December 7, 2026.',
-  fr: 'Dernière mise à jour : 7 décembre 2026.',
-  it: 'Ultimo aggiornamento: 7 dicembre 2026.',
-  de: 'Letzte Aktualisierung: 7. Dezember 2026.',
-  es: 'Última actualización: 7 de diciembre de 2026.'
+// The date itself comes from last-updated.json (stamped by
+// .githooks/pre-commit on every commit) and is formatted per language
+// by formatLastUpdated() below -- these are just the static prefixes.
+const ALERTE_LAST_UPDATED_PREFIX_BY_LANG = {
+  en: 'Last updated: ',
+  fr: 'Dernière mise à jour : ',
+  it: 'Ultimo aggiornamento: ',
+  de: 'Letzte Aktualisierung: ',
+  es: 'Última actualización: '
 };
+
+// isoDate: a "YYYY-MM-DD" string. Parsed into Y/M/D components rather
+// than `new Date(isoDate)` to construct a local-time date -- the
+// shorthand parses as UTC midnight, which can display as the previous
+// day for viewers west of UTC.
+function formatLastUpdated(lang, isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const formatted = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(date);
+  return ALERTE_LAST_UPDATED_PREFIX_BY_LANG[lang] + formatted + '.';
+}
 
 const ALERTE_ABOUT_LABELS = {
   en: { trigger: 'About', title: 'About "Alerte"', then: '1984', now: 'Now' },

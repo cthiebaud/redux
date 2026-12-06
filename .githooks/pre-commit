@@ -1,7 +1,8 @@
 #!/bin/sh
-# Keeps shared.js's "last updated" date current on every commit, so the
-# site never shows a stale date without anyone remembering to bump it by
-# hand. See update_last_updated.py.
+# Keeps the site's "last updated" date current on every commit, so it
+# never goes stale without anyone remembering to bump it by hand. Data
+# only (last-updated.json), not shared.js -- so routine commits don't
+# carry an unrelated JS diff. See update_last_updated.py.
 repo_root=$(git rev-parse --show-toplevel)
 python3 "$repo_root/.githooks/update_last_updated.py" || exit 1
-git add "$repo_root/shared.js"
+git add "$repo_root/last-updated.json"

@@ -1354,6 +1354,14 @@
     const clearAllBtn = document.getElementById('clearAll');
     const ratings = {};
     let currentLang = 'en';
+    let lastUpdatedIso = null;
+    fetch('last-updated.json')
+      .then(r => r.json())
+      .then(data => {
+        lastUpdatedIso = data.date;
+        setLang(currentLang);
+      })
+      .catch(() => {}); // leave the placeholder text in the markup
 
     function storageKey(key) {
       return 'alerte-rating-' + key;
@@ -1480,7 +1488,9 @@
       document.getElementById('authorCreditThiebaud').textContent = ALERTE_AUTHOR_BY_LANG[lang].thiebaud;
       document.getElementById('authorCreditPiscopo').textContent = ALERTE_AUTHOR_BY_LANG[lang].piscopo;
       document.getElementById('authorCreditRimbaud').textContent = ALERTE_AUTHOR_BY_LANG[lang].rimbaud;
-      document.getElementById('lastUpdated').textContent = ALERTE_LAST_UPDATED_BY_LANG[lang];
+      if (lastUpdatedIso) {
+        document.getElementById('lastUpdated').textContent = formatLastUpdated(lang, lastUpdatedIso);
+      }
       document.getElementById('aboutTriggerBtn').title = ALERTE_ABOUT_LABELS[lang].trigger;
       document.getElementById('aboutTriggerBtn').setAttribute('aria-label', ALERTE_ABOUT_LABELS[lang].trigger);
       document.querySelectorAll('.about-then-label').forEach(el => el.textContent = ALERTE_ABOUT_LABELS[lang].then);
