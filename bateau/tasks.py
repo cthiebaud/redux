@@ -1,7 +1,7 @@
 """Invoke tasks for the bateau build pipeline.
 
 Install once:
-    pip install invoke pyyaml playwright
+    pip install invoke pyyaml playwright mido
     playwright install chromium
 
 Usage (run from anywhere -- all paths below are absolute):
@@ -16,6 +16,7 @@ Pipeline:
 
     bateau.3.ly + the above -----> websvg     -> dist/bateau.3.web.svg
                                 -> score      -> dist/bateau.3.pdf / .midi / -1.midi
+                                -> midi       -> dist/bateau.3-full.midi
                                 -> standalone -> dist/bateau.3.standalone.ly
 
 All LilyPond compilation goes through the Dockerized lilypond:2.27.5
@@ -30,6 +31,7 @@ import re
 import time
 from pathlib import Path
 
+import mido
 from invoke import task
 from playwright.sync_api import sync_playwright
 
@@ -295,6 +297,73 @@ def score(c, force=False):
         print(f"up to date: {out}")
 
 
+def _track_length(track) -> int:
+    return sum(msg.time for msg in track)
+
+
+def _splice_track(track, drop_before: int, shift_by: int):
+    """One outro track, with its first bar (the one duplicating the main
+    piece's last bar) dropped and the rest shifted to start right where
+    the main piece ends. Keeps only plain note events -- the outro's own
+    program_change/instrument_name/etc. are redundant, since the main
+    piece already set up the same channels.
+    """
+    t = 0
+    kept = []
+    for msg in track:
+        t += msg.time
+        if msg.type in ("note_on", "note_off") and t >= drop_before:
+            kept.append((t - drop_before + shift_by, msg))
+
+    new_track = mido.MidiTrack()
+    prev = 0
+    for t, msg in kept:
+        new_track.append(msg.copy(time=t - prev))
+        prev = t
+    new_track.append(mido.MetaMessage("end_of_track", time=0))
+    return new_track
+
+
+@task(pre=[score])
+def midi(c, force=False):
+    """dist/bateau.3-full.midi -- bateau.3.midi (the main piece) and
+    bateau.3-1.midi (the Outro, its own independent \\score) spliced into
+    one continuous performance.
+
+    The Outro's bar 1 is, deliberately, a literal repeat of the main
+    piece's last bar (so the Outro can be its own \\score with its own
+    bar numbering -- see bateau.3.ly "Independent piece, own timing from
+    bar 1"). Splicing them end to end would therefore play that bar
+    twice; this drops the Outro's duplicate bar 1 and shifts everything
+    after it to start exactly where bateau.3.midi ends.
+    """
+    main = DIST / "bateau.3.midi"
+    outro = DIST / "bateau.3-1.midi"
+    out = DIST / "bateau.3-full.midi"
+    if not (force or stale(out, main, outro)):
+        print(f"up to date: {out}")
+        return
+
+    mid_main = mido.MidiFile(main)
+    mid_outro = mido.MidiFile(outro)
+    if mid_main.ticks_per_beat != mid_outro.ticks_per_beat:
+        raise RuntimeError("ticks_per_beat differs between the two MIDI files")
+
+    time_sig = next(
+        msg for msg in mid_outro.tracks[0] if msg.type == "time_signature"
+    )
+    bar_ticks = mid_outro.ticks_per_beat * time_sig.numerator * 4 // time_sig.denominator
+    main_length = max(_track_length(t) for t in mid_main.tracks)
+
+    merged = mido.MidiFile(ticks_per_beat=mid_main.ticks_per_beat, type=1)
+    merged.tracks.extend(mid_main.tracks)
+    merged.tracks.extend(
+        _splice_track(t, bar_ticks, main_length) for t in mid_outro.tracks
+    )
+    merged.save(out)
+    print(f"Wrote {out}")
+
+
 _INCLUDE_RE = re.compile(r'\\include "build/([\w.]+)\.ily"')
 _FRET_OFFSETS_BLOCK_RE = re.compile(
     r'#\(define fret-diagram-offsets\n   \(if \(file-exists\?.*?\'\(\)\)\)\n',
@@ -360,7 +429,7 @@ def standalone(c, force=False):
     print(f"Wrote {STANDALONE_LY}")
 
 
-@task(pre=[websvg, score, standalone], default=True)
+@task(pre=[websvg, score, midi, standalone], default=True)
 def build(c):
     """Full pipeline: lyrics, offsets, web svg, pdf/midi, standalone."""
 
