@@ -15,8 +15,9 @@ Pipeline:
     fret_diagram_chords.yaml --> offsets -> build/fret_diagram_offsets.scm
 
     bateau.3.ly + the above -----> websvg     -> dist/bateau.3.web.svg
-                                -> score      -> dist/bateau.3.pdf / .midi / -1.midi
-                                -> midi       -> dist/bateau.3-full.midi
+                                -> score      -> dist/bateau.3.pdf
+                                                 build/bateau.3.midi / -1.midi (raw, per \\score)
+                                -> midi       -> dist/bateau.3.midi (the two spliced together)
                                 -> standalone -> dist/bateau.3.standalone.ly
 
 All LilyPond compilation goes through the Dockerized lilypond:2.27.5
@@ -28,6 +29,7 @@ reflect one engine.
 
 import platform
 import re
+import shutil
 import time
 from pathlib import Path
 
@@ -84,7 +86,7 @@ def ensure_docker_running(c):
 def lilypond(c, *args, hide=False):
     """Run LilyPond inside the Dockerized lilypond:2.27.5 image, with this
     directory mounted at /scores (its WORKDIR). Pass an output directory
-    as a /scores-relative path (e.g. "dist/bateau.3") and the input file
+    as a /scores-relative path (e.g. "build/bateau.3") and the input file
     as an *absolute* /scores/... path: the official Linux binary changes
     its own cwd to the -o directory before resolving the input filename,
     so a relative one (which native macOS lilypond resolves fine) fails
@@ -287,12 +289,21 @@ def websvg(c, force=False):
 
 @task(pre=[lyrics, offsets])
 def score(c, force=False):
-    """dist/bateau.3.pdf + .midi + -1.midi, compiled from bateau.3.ly."""
+    """dist/bateau.3.pdf, compiled from bateau.3.ly. Also leaves
+    build/bateau.3.midi and build/bateau.3-1.midi -- the raw MIDI
+    LilyPond writes per \\score block -- for midi() to splice into the
+    single dist/bateau.3.midi. Writing those to build/ rather than
+    dist/ matters: dist/bateau.3.midi is a genuinely separate path from
+    its own inputs, so midi()'s staleness check actually works, instead
+    of comparing a file against itself.
+    """
     out = DIST / "bateau.3.pdf"
     if force or stale(out, *_score_sources()):
+        BUILD.mkdir(exist_ok=True)
         DIST.mkdir(exist_ok=True)
-        lilypond(c, "-dno-point-and-click", "-o dist/bateau.3", "/scores/bateau.3.ly")
-        print(f"Wrote {out}, {DIST / 'bateau.3.midi'}, {DIST / 'bateau.3-1.midi'}")
+        lilypond(c, "-dno-point-and-click", "-o build/bateau.3", "/scores/bateau.3.ly")
+        shutil.copyfile(BUILD / "bateau.3.pdf", out)
+        print(f"Wrote {out}")
     else:
         print(f"up to date: {out}")
 
@@ -369,20 +380,21 @@ def _splice_track(track, shift_by: int):
 
 @task(pre=[score])
 def midi(c, force=False):
-    """dist/bateau.3-full.midi -- bateau.3.midi (the main piece) and
-    bateau.3-1.midi (the Outro, its own independent \\score) spliced into
-    one continuous performance.
+    """dist/bateau.3.midi -- build/bateau.3.midi (the main piece) and
+    build/bateau.3-1.midi (the Outro, its own independent \\score)
+    spliced into one continuous performance. Those two raw per-\\score
+    files are build-only intermediates, not useful on their own.
 
     The Outro's bar 1 is, deliberately, a literal repeat of the main
     piece's last bar (so the Outro can be its own \\score with its own
     bar numbering -- see bateau.3.ly "Independent piece, own timing from
     bar 1"). Splicing them end to end would therefore play that bar
-    twice; this drops bateau.3.midi's last bar and lets the Outro's own
+    twice; this drops the main piece's last bar and lets the Outro's own
     bar 1 take its place, continuing from there unchanged.
     """
-    main = DIST / "bateau.3.midi"
-    outro = DIST / "bateau.3-1.midi"
-    out = DIST / "bateau.3-full.midi"
+    main = BUILD / "bateau.3.midi"
+    outro = BUILD / "bateau.3-1.midi"
+    out = DIST / "bateau.3.midi"
     if not (force or stale(out, main, outro)):
         print(f"up to date: {out}")
         return

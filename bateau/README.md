@@ -11,8 +11,10 @@ Score, lyrics, and build pipeline for "Le Bateau Ivre".
 - `build/` — generated intermediates, read back by `bateau.3.ly` at compile
   time. Gitignored; regenerated on demand.
 - `dist/` — final outputs: `bateau.3.web.svg` (fetched by `bateau.3.html`),
-  `bateau.3.pdf`, `bateau.3.midi`, `bateau.3-1.midi`. Committed to git, since
-  this site deploys straight from the `main` branch with no build step.
+  `bateau.3.pdf`, `bateau.3.midi` (the main piece and the Outro's own
+  independent `\score` spliced into one continuous performance -- see
+  `tasks.py`'s `midi` task). Committed to git, since this site deploys
+  straight from the `main` branch with no build step.
 - `fonts/`, `og-image.jpg` — static assets.
 - `*-paroles*.md` — lyrics sheets, not part of the build.
 - `LogicPro/`, `Suno/` — Logic Pro projects and raw Suno generations. Fully gitignored.
