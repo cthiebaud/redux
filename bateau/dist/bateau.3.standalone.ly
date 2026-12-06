@@ -16,6 +16,7 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
 % quatrain by quatrain): one speaks the even verses, the other the odd.
 #(define oddVoiceColor  (rgb-color 0.0 0.439 0.722)) % Spanish blue
 #(define evenVoiceColor (rgb-color 0.133 0.545 0.133)) % Forest Green
+#(define footnoteColor  (rgb-color 0.3 0.3 0.3)) % dark grey
 
 % Extends the default tagline ("LilyPond vX.Y.Z") with the OS actually
 % running it, read live from /etc/os-release at compile time rather
@@ -752,7 +753,7 @@ pieceMusic = \transpose c' c {
         \key g \major
 
         \section
-        \footnote \markup \null #'(0 . 0) \markup \abs-fontsize #9
+        \footnote \markup \null #'(0 . 0) \markup \with-color #footnoteColor \abs-fontsize #9
           \override #'(word-space . 0.3) \wordwrap {
           "[1]" "6ème" "corde" "accordée" "en" "ré" "(drop" "D)."
         } \sectionLine "Intro"
@@ -778,7 +779,7 @@ pieceMusic = \transpose c' c {
 
         \key d \major
         \section
-        \footnote \markup \null #'(0 . 0) \markup \abs-fontsize #9
+        \footnote \markup \null #'(0 . 0) \markup \with-color #footnoteColor \abs-fontsize #9
           \override #'(word-space . 0.3) \wordwrap {
           "[2]" "La" "section" "Climax" "cite" "les" "accords" "de" "conclusion" "de" "Richard" "Strauss,"
           \italic "Vier letzte Lieder,"

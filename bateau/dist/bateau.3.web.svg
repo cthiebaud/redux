@@ -8110,6 +8110,7 @@ c-11 -38 -30 -74 -63 -96c-53 -35 -111 -48 -183 -48c-50 0 -90 22 -90 77c0 18 5 37
 <g transform="translate(64.9212, 512.2160)">
 <rect x="-0.0757" y="-0.3286" width="0.1514" height="3.5035" ry="0.0500" fill="currentColor"/>
 </g>
+<g color="rgba(30.0000%, 30.0000%, 30.0000%, 100.0000%)">
 <g transform="translate(10.6698, 1406.6206)">
 <text font-family="Nimbus Sans" font-size="2.2499" text-anchor="start" fill="currentColor">
 <tspan>[1]</tspan>
@@ -8150,6 +8151,8 @@ c-11 -38 -30 -74 -63 -96c-53 -35 -111 -48 -183 -48c-50 0 -90 22 -90 77c0 18 5 37
 <tspan>D).</tspan>
 </text>
 </g>
+</g>
+<g color="rgba(30.0000%, 30.0000%, 30.0000%, 100.0000%)">
 <g transform="translate(10.6698, 1409.1339)">
 <text font-family="Nimbus Sans" font-size="2.2499" text-anchor="start" fill="currentColor">
 <tspan>[2]</tspan>
@@ -8294,6 +8297,7 @@ c-11 -38 -30 -74 -63 -96c-53 -35 -111 -48 -183 -48c-50 0 -90 22 -90 77c0 18 5 37
 <text font-family="Nimbus Sans" font-size="2.2499" text-anchor="start" fill="currentColor">
 <tspan>ré).</tspan>
 </text>
+</g>
 </g>
 <g transform="translate(52.3246, 1414.5028)">
 <text font-family="Nimbus Sans" font-size="1.9604" text-anchor="start" fill="currentColor">
