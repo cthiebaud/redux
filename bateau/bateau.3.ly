@@ -659,6 +659,7 @@ pieceMusic = \transpose c' c {
       \consists "Timing_translator"
       instrumentName = "Guitare solo"
     } {
+      \set Staff.midiInstrument = "acoustic guitar (nylon)"
       \clef "treble_8"
       \key g \major
       \partial 2
@@ -907,6 +908,7 @@ outroMusic = {
       \RemoveEmptyStaves
       instrumentName = "Guitare solo"
     } {
+      \set Staff.midiInstrument = "acoustic guitar (nylon)"
       \set Score.currentBarNumber =#104
       \clef "treble_8"
       \key g \major
