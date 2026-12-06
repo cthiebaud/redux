@@ -93,8 +93,9 @@ webPageBreak = #(if web-svg #{ #} #{ \pageBreak #})
     }
   }
   % Same look as LilyPond's own default tagline (ly/titling-init.ly),
-  % just with the OS appended when os-tag finds one.
-  tagline = \markup
+  % just with the OS appended when os-tag finds one and sized to match
+  % the copyright block's \small above it.
+  tagline = \markup \small
     \pad-to-box #'(0 . 0) #'(0 . 3)
     \with-url "https://lilypond.org"
     #(let ((os (os-tag)))

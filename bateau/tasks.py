@@ -24,7 +24,9 @@ committed PDF/SVG and their "LilyPond vX.Y.Z" tagline consistently
 reflect one engine.
 """
 
+import platform
 import re
+import time
 from pathlib import Path
 
 from invoke import task
@@ -37,6 +39,7 @@ SCORE_LY = HERE / "bateau.3.ly"
 STANDALONE_LY = DIST / "bateau.3.standalone.ly"
 
 LILYPOND_IMAGE = "lilypond:2.27.5"
+DOCKER_START_TIMEOUT = 60  # seconds
 
 
 def stale(output: Path, *sources: Path) -> bool:
@@ -45,6 +48,33 @@ def stale(output: Path, *sources: Path) -> bool:
         return True
     out_mtime = output.stat().st_mtime
     return any(s.stat().st_mtime > out_mtime for s in sources)
+
+
+def ensure_docker_running(c):
+    """Start Docker Desktop if the daemon isn't responding, and wait for it
+    to come up. macOS-only (`open -a Docker`) -- on other platforms this is
+    a no-op and the docker run below surfaces its own error if the daemon
+    is down.
+    """
+    if c.run("docker info", hide=True, warn=True).ok:
+        return
+    if platform.system() != "Darwin":
+        return
+
+    print("Docker daemon not responding -- starting Docker Desktop...")
+    c.run("open -a Docker", hide=True)
+
+    deadline = time.monotonic() + DOCKER_START_TIMEOUT
+    while time.monotonic() < deadline:
+        if c.run("docker info", hide=True, warn=True).ok:
+            print("Docker is up.")
+            return
+        time.sleep(2)
+
+    raise RuntimeError(
+        f"Docker Desktop didn't come up within {DOCKER_START_TIMEOUT}s -- "
+        "start it manually and retry."
+    )
 
 
 def lilypond(c, *args, hide=False):
@@ -56,6 +86,7 @@ def lilypond(c, *args, hide=False):
     so a relative one (which native macOS lilypond resolves fine) fails
     to resolve here.
     """
+    ensure_docker_running(c)
     joined = " ".join(args)
     return c.run(f'docker run --rm -v "{HERE}":/scores {LILYPOND_IMAGE} {joined}', hide=hide)
 
