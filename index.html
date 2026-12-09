@@ -54,6 +54,11 @@
       height: 16px;
     }
 
+    .karaoke-link svg {
+      width: 16px;
+      height: 16px;
+    }
+
     .stars {
       display: flex;
       gap: 0.1rem;
@@ -219,6 +224,11 @@
                 <span class="track-voice text-body-secondary" style="font-size: 0.8rem;"></span>
               </div>
               <div class="d-flex align-items-center gap-2">
+                <a class="download-btn karaoke-link track-karaoke-link" target="_blank" rel="noopener" title="Karaoké" aria-label="Karaoké">
+                  <svg viewBox="0 0 15 15" fill="currentColor">
+                    <path d="M12.1,2.952A2.988,2.988,0,0,0,6.99,4.917l3.142,3.142A2.988,2.988,0,0,0,12.1,2.952Zm-7.428,5.3L2.55,10.377a1,1,0,0,0,0,1.414l.707.707a1,1,0,0,0,1.414,0l2.121-2.121L8.914,8.255,6.793,6.134Zm.741,2.087-.707-.707L6.793,7.548l.707.707Z"/>
+                  </svg>
+                </a>
                 <a class="download-btn midi-link track-midi-link" href="#" role="button" title="Écouter le MIDI" aria-label="Écouter le MIDI">
                   <svg viewBox="0 0 1000 455" fill="currentColor">
                     <path d="M137,96h233c19.6,0,31,16.9,31,37v229h-65V163h-38v199h-59V163h-37v199h-65V96z"/>
@@ -964,6 +974,7 @@
             "code": "bateau-fr",
             "lyricsUrl": "bateau/bateau.3.html",
             "midiUrl": "bateau/dist/bateau.3.midi",
+            "karaokeUrl": "bateau/karaoke/",
             "label": "FR",
             "style": "𝘚𝘸𝘢𝘮𝘱 𝘣𝘭𝘶𝘦𝘴 𝘳𝘢𝘱",
             "suno": "https://suno.com/s/QEtB3AbmPKMkLzyA",
@@ -1176,6 +1187,13 @@
         } else {
           sunoLink.remove();
           node.querySelector('.track-original-badge').classList.remove('d-none');
+        }
+
+        const karaokeLink = node.querySelector('.track-karaoke-link');
+        if (t.karaokeUrl) {
+          karaokeLink.href = t.karaokeUrl;
+        } else {
+          karaokeLink.remove();
         }
 
         const midiLink = node.querySelector('.track-midi-link');
