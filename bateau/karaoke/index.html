@@ -35,7 +35,10 @@
     position: fixed;
     top: 1.5rem;
     left: 1.75rem;
-    font-size: 0.7rem;
+    z-index: 10; /* always above .tracks (and everything in it), which
+      otherwise ties with this at the same effective stacking level and
+      wins on DOM order (it comes after .credit/.readout in the markup) */
+    font-size: 1.25rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--parchment-dim);
@@ -52,6 +55,7 @@
     position: fixed;
     top: 1.5rem;
     right: 1.75rem;
+    z-index: 10; /* see .credit */
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
@@ -62,6 +66,129 @@
 
   .readout .phase { color: var(--parchment); font-style: italic; text-transform: none; letter-spacing: 0.02em; }
 
+  .tracks {
+    position: relative;
+    z-index: 0; /* an explicit value (even 0), not auto, is what makes
+      this establish its OWN stacking context -- without it, .track-row's
+      z-index:1 is compared directly against the page's root stacking
+      order and paints over the fixed-position header, which has no
+      z-index of its own (equivalent to 0 there). */
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0 1.75rem 0;
+    /* top padding set from JS (layoutHeaderClearance()): measured from
+       the fixed header's actual rendered height, not a guessed value,
+       so this keeps clearing it if that content ever changes. */
+  }
+
+  .track-row {
+    position: relative;
+    z-index: 1; /* above .timeline-map, which sits at z-index 0 */
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    pointer-events: none; /* the row itself must not catch clicks meant
+      for #timelineMap underneath -- .waveform being none isn't enough,
+      since .track-row (its parent) still occupies the same screen area
+      and would catch the hit otherwise. .solo-btn opts back in below. */
+  }
+
+  .timeline-map {
+    position: absolute;
+    bottom: 0;
+    z-index: 0;
+    border-radius: 2px;
+    cursor: pointer;
+    touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
+    /* top/left/width/background set from JS: one horizontal section map
+       (intro/vamp/sequence/climax/outro, each its own page bg color)
+       spanning the full height of .tracks -- both rows and the gap --
+       aligned to the waveform area's actual position (same calc as
+       .playhead). Shared by both tracks, not per-row. */
+  }
+
+  .solo-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 7rem; /* fixed, equal for both buttons despite "Instrumental"
+      vs "Voice" differing in length -- so both rows' waveform areas start
+      at the same x; the shared timeline-map/playhead are calibrated from
+      only one row's geometry (see waveformAreaRect()) and would misalign
+      with the other row otherwise. */
+    pointer-events: auto; /* opts back in, against .track-row's none */
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--parchment) 25%, transparent);
+    color: var(--parchment-dim);
+    font-family: 'Spectral', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.6rem;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .solo-btn[aria-pressed="true"] {
+    color: var(--phosphor);
+    border-color: var(--phosphor);
+  }
+
+  .solo-icon {
+    display: inline-flex;
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+  }
+
+  .solo-icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .waveform {
+    position: relative;
+    flex: 1 1 auto;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 2px;
+    pointer-events: none; /* clicks/drags pass through to #timelineMap
+      (z-index 0, behind it) -- the whole waveform container is one
+      shared click-and-drag seek target, not per-row. */
+    /* no background of its own -- transparent, so .timeline-map (behind
+       it, z-index 0) shows through wherever the waveform image itself
+       is transparent. */
+  }
+
+  .waveform img {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    /* left/width set from JS: each track's real duration/offset as a
+       percentage of the instrumental's total duration, so the two
+       waveforms line up with their actual musical alignment. */
+  }
+
+  .playhead {
+    position: absolute;
+    bottom: 0;
+    width: 2px;
+    background: #c7c7c7;
+    left: 0;
+    pointer-events: none;
+    /* A direct child of .tracks (not of either .waveform), so
+       top/bottom spans the full height of .tracks -- both rows and
+       the gap between them -- instead of stopping at each row's own
+       height. top (JS-set, matching .tracks' padding-top) and left
+       (JS-set, in pixels) both have to line up with real layout --
+       header clearance and the waveform area's actual position --
+       neither of which is a fixed fraction of .tracks' own box. */
+  }
+
   main {
     flex: 1;
     display: grid;
@@ -69,9 +196,8 @@
     padding: 2rem;
     min-height: 0;
     perspective: var(--persp, 4200px);
-    pointer-events: none; /* purely decorative; the rotating 3D facets
-      can geometrically extend over the footer (esp. in landscape) and
-      steal taps meant for its buttons otherwise */
+    touch-action: none; /* so a vertical swipe here scrubs instead of
+      the browser treating it as an (inert, overflow:hidden) page scroll */
     /* origin deliberately left at the default center: an off-center
        origin makes position-dependent distortion WORSE the further a
        point sits from it (confirmed - it produced "upright at the start
@@ -107,6 +233,11 @@
     justify-content: flex-start;
     padding-left: 7vw;
     backface-visibility: hidden;
+    pointer-events: none; /* purely decorative; the rotating 3D facets
+      can geometrically extend over the footer (esp. in landscape) and
+      would steal taps meant for its buttons otherwise -- scoped here
+      rather than on <main> so <main> itself can still receive the
+      wheel/swipe gestures that scrub the playhead. */
     transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease, background-color 0.6s ease;
     will-change: transform, opacity, filter;
     /* a faint panel tint + seams, so the drum's structure (and the fact
@@ -193,6 +324,19 @@
   <span class="phase" id="phaseLabel">—</span>
 </div>
 
+<div class="tracks">
+  <div class="timeline-map" id="timelineMap"></div>
+  <div class="track-row">
+    <button class="solo-btn" id="soloInstrumental" aria-pressed="true" title="Solo instrumental"><span class="solo-icon"></span>Instrumental</button>
+    <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
+  </div>
+  <div class="track-row">
+    <button class="solo-btn" id="soloVocal" aria-pressed="false" title="Solo vocals"><span class="solo-icon"></span>Voice</button>
+    <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
+  </div>
+  <div class="playhead" id="playhead"></div>
+</div>
+
 <main>
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
@@ -200,6 +344,7 @@
 </main>
 
 <audio id="audio" src="bateau.mp3" preload="auto"></audio>
+<audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
   <div class="transport">
     <button class="ctrl" id="prevBtn">◀ bar</button>
@@ -515,17 +660,174 @@
   let playing = false;
   let followHandle = null;
 
+  // ---- vocal track: a separate stem, not sample-aligned to bateau.mp3
+  // at t=0 (it's a standalone Suno export with its own leading
+  // silence). VOCAL_OFFSET is the Logic Pro project position (SMPTE
+  // 00:00:17:23.39 @ 25fps = 17 + 23.39/25) where the stem's own t=0
+  // lines up with the instrumental's timeline - confirmed against the
+  // stem's measured content start (~16.3s in) landing right at bar 9's
+  // start (~33.7s), where the first sung line begins. ----
+  const VOCAL_OFFSET = 17.9356;
+  const VOCAL_DRIFT_TOLERANCE = 0.15; // seconds; independent <audio> elements can drift
+  const vocalAudio = document.getElementById('vocalAudio');
+
+  function syncVocal(forceSeek) {
+    const t = audio.currentTime - VOCAL_OFFSET;
+    if (t < 0 || (vocalAudio.duration && t >= vocalAudio.duration)) {
+      if (!vocalAudio.paused) vocalAudio.pause();
+      return;
+    }
+    if (forceSeek || Math.abs(vocalAudio.currentTime - t) > VOCAL_DRIFT_TOLERANCE) {
+      vocalAudio.currentTime = t;
+    }
+    if (playing && vocalAudio.paused) vocalAudio.play();
+    if (!playing && !vocalAudio.paused) vocalAudio.pause();
+  }
+
+  // ---- solo buttons: mutually exclusive: soloing one always un-solos
+  // the other; soloing the active one again (or anything, when nothing
+  // else is soloed) returns to "both audible". Initial state: only the
+  // instrumental. ----
+  let soloTrack = 'instrumental';
+  const soloInstrumentalBtn = document.getElementById('soloInstrumental');
+  const soloVocalBtn = document.getElementById('soloVocal');
+
+  // Speaker-on / speaker-muted icons: hint at the solo effect (what you
+  // will actually hear) without spelling out the word "solo" anywhere.
+  const ICON_AUDIBLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5a3 3 0 0 1 0 5"/><path d="M12.5 3.5a6 6 0 0 1 0 9"/></svg>';
+  const ICON_MUTED = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/></svg>';
+
+  function applySolo() {
+    audio.muted = soloTrack === 'vocal';
+    vocalAudio.muted = soloTrack === 'instrumental';
+    soloInstrumentalBtn.setAttribute('aria-pressed', String(soloTrack === 'instrumental'));
+    soloVocalBtn.setAttribute('aria-pressed', String(soloTrack === 'vocal'));
+    soloInstrumentalBtn.querySelector('.solo-icon').innerHTML = audio.muted ? ICON_MUTED : ICON_AUDIBLE;
+    soloVocalBtn.querySelector('.solo-icon').innerHTML = vocalAudio.muted ? ICON_MUTED : ICON_AUDIBLE;
+  }
+
+  function toggleSolo(track) {
+    soloTrack = soloTrack === track ? null : track;
+    applySolo();
+  }
+
+  soloInstrumentalBtn.addEventListener('click', () => toggleSolo('instrumental'));
+  soloVocalBtn.addEventListener('click', () => toggleSolo('vocal'));
+  applySolo();
+
+  // ---- waveform layout: position each track's waveform image as a
+  // percentage of the instrumental's total duration, so the two rows
+  // visually reflect their actual musical alignment (the vocal row
+  // starts ~17.9s in and is noticeably shorter). ----
+  function layoutWaveforms() {
+    const total = audio.duration;
+    if (!total) return;
+    document.getElementById('instrumentalWaveformImg').style.cssText = 'left:0%; width:100%;';
+    if (vocalAudio.duration) {
+      const left = (VOCAL_OFFSET / total) * 100;
+      const width = (vocalAudio.duration / total) * 100;
+      document.getElementById('vocalWaveformImg').style.cssText = `left:${left}%; width:${width}%;`;
+    }
+  }
+  audio.addEventListener('loadedmetadata', layoutWaveforms);
+  vocalAudio.addEventListener('loadedmetadata', layoutWaveforms);
+  audio.addEventListener('loadedmetadata', layoutTimelineMap);
+
+  const tracksEl = document.querySelector('.tracks');
+  const playheadEl = document.getElementById('playhead');
+
+  // Pixel position/width of the waveform area relative to .tracks: not
+  // a fixed %, since it starts after the solo button, not at .tracks'
+  // own left edge. Shared by the playhead and the timeline map below.
+  function waveformAreaRect() {
+    const waveformEl = document.getElementById('instrumentalWaveformImg').parentElement;
+    const tracksRect = tracksEl.getBoundingClientRect();
+    const waveRect = waveformEl.getBoundingClientRect();
+    return { left: waveRect.left - tracksRect.left, width: waveRect.width };
+  }
+
+  function updatePlayhead() {
+    if (!audio.duration) return;
+    const pct = audio.currentTime / audio.duration;
+    const area = waveformAreaRect();
+    playheadEl.style.left = (area.left + pct * area.width) + 'px';
+  }
+
+  // ---- timeline map: a static, horizontal section map (one color per
+  // phase, each spanning its own real time range) behind both waveform
+  // rows -- unlike the page/body background, this doesn't change as
+  // playback progresses; it shows the whole song's structure at a
+  // glance. The trailing tail after the last bar inherits that bar's
+  // (outro) phase, same as barInfo() already does for bar >= OUTRO_START. ----
+  function buildTimelineGradient() {
+    const total = audio.duration;
+    if (!total) return null;
+    const segments = [];
+    let segStart = 0;
+    let segPhase = phaseToVar(barInfo(0).phase);
+    for (let bar = 1; bar <= TOTAL_BARS; bar++) {
+      const t = barStartTime(bar);
+      const phase = phaseToVar(barInfo(bar).phase);
+      if (phase !== segPhase) {
+        segments.push({ start: segStart, end: t, phase: segPhase });
+        segStart = t;
+        segPhase = phase;
+      }
+    }
+    segments.push({ start: segStart, end: total, phase: segPhase });
+    const stops = [];
+    segments.forEach(seg => {
+      const color = `var(--${seg.phase})`;
+      stops.push(`${color} ${(seg.start / total * 100).toFixed(3)}%`, `${color} ${(seg.end / total * 100).toFixed(3)}%`);
+    });
+    return `linear-gradient(to right, ${stops.join(', ')})`;
+  }
+
+  // The fixed-position header (.credit top-left, .readout top-right)
+  // isn't in normal flow, so .tracks doesn't naturally clear it -- measure
+  // its actual rendered height (not a guessed padding value) and keep
+  // .tracks starting right after it, however tall that header turns out
+  // to be (e.g. .readout is already two lines of text).
+  function layoutHeaderClearance() {
+    const headerBottom = Math.max(
+      document.querySelector('.credit').getBoundingClientRect().bottom,
+      document.querySelector('.readout').getBoundingClientRect().bottom
+    );
+    const clearance = (headerBottom - tracksEl.getBoundingClientRect().top) + 16;
+    tracksEl.style.paddingTop = clearance + 'px';
+    // .timeline-map/.playhead are position:absolute children of .tracks,
+    // so "top" is relative to .tracks' own padding edge -- padding-top
+    // alone doesn't push them down (they override it with their own
+    // top), so they need the same clearance set explicitly too.
+    document.getElementById('timelineMap').style.top = clearance + 'px';
+    document.getElementById('playhead').style.top = clearance + 'px';
+  }
+
+  function layoutTimelineMap() {
+    const gradient = buildTimelineGradient();
+    if (!gradient) return;
+    const area = waveformAreaRect();
+    const mapEl = document.getElementById('timelineMap');
+    mapEl.style.left = area.left + 'px';
+    mapEl.style.width = area.width + 'px';
+    mapEl.style.background = gradient;
+  }
+
   function stepTo(bar) {
     bar = Math.max(1, Math.min(TOTAL_BARS, bar));
     // bar 1 means "the true start of the file", not the measured bar-1
     // offset - the count-in/pickup before it should still be heard.
     audio.currentTime = bar <= 1 ? 0 : barStartTime(bar);
     render(bar);
+    syncVocal(true);
+    updatePlayhead();
   }
 
   function followAudio() {
     const bar = barAtTime(audio.currentTime);
     if (bar !== currentBar) render(bar);
+    syncVocal(false);
+    updatePlayhead();
     // Let the real file play all the way to its own natural end (there's
     // a trailing tail after bar 112 ends) - don't cut it off at the bar
     // grid's own math.
@@ -544,6 +846,7 @@
     // step, handled by followAudio exactly like every other transition,
     // firing at the real audio timestamp rather than at click-time.
     audio.play();
+    syncVocal(true);
     followHandle = requestAnimationFrame(followAudio);
   }
 
@@ -551,18 +854,139 @@
     playing = false;
     playBtn.textContent = '▶ play';
     audio.pause();
+    vocalAudio.pause();
     cancelAnimationFrame(followHandle);
   }
 
-  document.getElementById('prevBtn').addEventListener('click', () => { pause(); stepTo(currentBar - 1); });
-  document.getElementById('nextBtn').addEventListener('click', () => { pause(); stepTo(currentBar + 1); });
   playBtn.addEventListener('click', () => { playing ? pause() : play(); });
-  scrub.addEventListener('input', () => { pause(); stepTo(Number(scrub.value)); });
-  window.addEventListener('resize', () => { computeUniformFontSize(); render(currentBar); });
+
+  // ---- scrubbing the playhead (bar buttons, scrub bar, cylinder, and
+  // waveform click/drag below) always pauses first, but should resume
+  // playback afterward if it was playing before -- not on every
+  // intermediate step during a drag (which would just stutter play/pause),
+  // only once the whole gesture ends. beginScrub()/endScrub() bookend a
+  // gesture; a discrete action (a button click, a single wheel tick) is
+  // just both calls back to back. ----
+  let resumeAfterScrub = false;
+  function beginScrub() {
+    if (playing) resumeAfterScrub = true;
+    pause();
+  }
+  function endScrub() {
+    if (resumeAfterScrub) {
+      resumeAfterScrub = false;
+      play();
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => { beginScrub(); stepTo(currentBar - 1); endScrub(); });
+  document.getElementById('nextBtn').addEventListener('click', () => { beginScrub(); stepTo(currentBar + 1); endScrub(); });
+
+  // The native range input fires 'input' continuously while dragging its
+  // thumb (pointer-tracked below) but also for a single keyboard press or
+  // track click (no preceding pointerdown) -- scrubDragging tells the two
+  // apart, so the keyboard/click case still gets its own begin+end pair.
+  let scrubDragging = false;
+  scrub.addEventListener('pointerdown', () => { scrubDragging = true; beginScrub(); });
+  scrub.addEventListener('input', () => {
+    if (!scrubDragging) beginScrub();
+    stepTo(Number(scrub.value));
+    if (!scrubDragging) endScrub();
+  });
+  scrub.addEventListener('pointerup', () => { scrubDragging = false; endScrub(); });
+  scrub.addEventListener('pointercancel', () => { scrubDragging = false; endScrub(); });
+
+  // ---- extra ways to move the playhead, alongside the bar controls
+  // above (unchanged): the cylinder (swipe on touch, wheel elsewhere),
+  // and the waveform container (click/drag anywhere in it). ----
+
+  // Cylinder: accumulate raw gesture pixels and only actually step once
+  // they cross a per-bar threshold, so a trackpad's stream of tiny wheel
+  // events (or a slow swipe) doesn't fire a bar-step per event.
+  const mainEl = document.querySelector('main');
+  const GESTURE_PX_PER_BAR = 40;
+  let gestureAccum = 0;
+  function applyGestureDelta(deltaPx) {
+    gestureAccum += deltaPx;
+    while (Math.abs(gestureAccum) >= GESTURE_PX_PER_BAR) {
+      const step = gestureAccum > 0 ? 1 : -1;
+      stepTo(currentBar + step);
+      gestureAccum -= step * GESTURE_PX_PER_BAR;
+    }
+  }
+
+  // A trackpad/wheel gesture is a burst of many events with no native
+  // "end" event - debounce: begin on the first event of a burst, end once
+  // no further event arrives for a short while.
+  let wheelEndTimer = null;
+  mainEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (wheelEndTimer === null) beginScrub();
+    else clearTimeout(wheelEndTimer);
+    applyGestureDelta(e.deltaY);
+    wheelEndTimer = setTimeout(() => { wheelEndTimer = null; endScrub(); }, 200);
+  }, { passive: false });
+
+  let swipeLastY = null;
+  mainEl.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return; // touch swipe only; wheel covers mouse/trackpad
+    swipeLastY = e.clientY;
+    mainEl.setPointerCapture(e.pointerId);
+    beginScrub();
+  });
+  mainEl.addEventListener('pointermove', e => {
+    if (swipeLastY === null) return;
+    // Dragging UP feels like "pulling the drum forward" (same direction
+    // as a wheel scroll down) - invert dy to match that convention.
+    applyGestureDelta(-(e.clientY - swipeLastY));
+    swipeLastY = e.clientY;
+  });
+  const endSwipe = () => {
+    if (swipeLastY === null) return;
+    swipeLastY = null;
+    gestureAccum = 0;
+    endScrub();
+  };
+  mainEl.addEventListener('pointerup', endSwipe);
+  mainEl.addEventListener('pointercancel', endSwipe);
+
+  // Waveform container: click or drag anywhere in the shared timeline
+  // map seeks to that position - one global target, not per-row (the
+  // waveform images and playhead line are pointer-events:none so this
+  // is the only thing that catches the click/drag).
+  const timelineMapEl = document.getElementById('timelineMap');
+  function seekFromClientX(clientX) {
+    const rect = timelineMapEl.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    stepTo(barAtTime(frac * audio.duration));
+  }
+  timelineMapEl.addEventListener('pointerdown', e => {
+    timelineMapEl.setPointerCapture(e.pointerId);
+    beginScrub();
+    seekFromClientX(e.clientX);
+  });
+  timelineMapEl.addEventListener('pointermove', e => {
+    if (e.buttons === 0) return; // only while actively dragging
+    seekFromClientX(e.clientX);
+  });
+  timelineMapEl.addEventListener('pointerup', endScrub);
+  timelineMapEl.addEventListener('pointercancel', endScrub);
+  window.addEventListener('resize', () => {
+    computeUniformFontSize();
+    render(currentBar);
+    layoutHeaderClearance();
+    layoutWaveforms();
+    layoutTimelineMap();
+    updatePlayhead();
+  });
 
   computeUniformFontSize();
   // Plain, instant initial paint at bar 0 (held, silent - nothing has
   // started yet). The real 0->1 rotation happens later, inside
   // followAudio, exactly when playback reaches that timestamp.
   render(0);
+  layoutHeaderClearance();
+  layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
+  layoutTimelineMap();
+  updatePlayhead();
 </script>
