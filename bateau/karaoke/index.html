@@ -13,6 +13,18 @@
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
+
+    /* Light tints of the section backgrounds above, for Section-column
+       text that reads against that same dark background (body's bg
+       tracks the current phase too -- see render()). Each keeps its
+       source color's hue (via relative color syntax) but at a fixed
+       light/pastel lightness+saturation -- mixing the dark bg hex
+       straight with white instead washes out almost all of its hue,
+       since it's so close to black to begin with. */
+    --ink-light: hsl(from var(--ink) h 45% 82%);
+    --vamp-light: hsl(from var(--vamp) h 45% 82%);
+    --sequence-light: hsl(from var(--sequence) h 45% 82%);
+    --climax-light: hsl(from var(--climax) h 45% 82%);
   }
 
   * { box-sizing: border-box; }
@@ -84,7 +96,36 @@
       nothing to flash before that check runs. */
   }
 
-  .readout .phase { color: var(--parchment); font-style: italic; letter-spacing: 0.02em; }
+  .phase-table {
+    border-collapse: collapse;
+    border: none;
+    margin-left: auto; /* right-aligned within .readout, like the old plain label */
+    letter-spacing: 0.02em;
+    table-layout: fixed;
+    width: 13rem; /* = sum of column widths below -- pinning it explicitly
+      keeps columns truly fixed-width; without it, a table with auto
+      width still grows a column to fit its content despite table-layout:
+      fixed, as soon as a cell's text doesn't fit the declared width. */
+  }
+
+  .phase-table th, .phase-table td {
+    border: none;
+    padding: 0 0.6em 0.15em 0; /* right-side gutter between columns */
+    font-weight: normal;
+  }
+
+  .phase-table .col-section { padding-right: 0; } /* last column, no trailing gutter */
+
+  .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
+  .phase-table td { color: var(--parchment); }
+
+  /* Quatrain, Verse: numeric, right-aligned. Section: text, left-aligned.
+     Fixed widths (not content-based) so the column layout never shifts
+     between bars -- just the digits/word inside it change. */
+  .phase-table col.col-quatrain, .phase-table col.col-verse { width: 4rem; }
+  .phase-table col.col-section { width: 5rem; }
+  .phase-table .col-quatrain, .phase-table .col-verse { text-align: right; }
+  .phase-table .col-section { text-align: left; }
 
 
   .tracks {
@@ -363,7 +404,13 @@
     </svg>
   </a>
 </div>
-<div class="readout"><span class="phase" id="phaseLabel">—</span></div>
+<div class="readout">
+  <table class="phase-table" id="phaseLabel">
+    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-section"></colgroup>
+    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Verse</th><th class="col-section">Section</th></tr>
+    <tr><td class="col-quatrain" id="quatrainCell">—</td><td class="col-verse" id="verseCell">—</td><td class="col-section" id="sectionCell">Intro</td></tr>
+  </table>
+</div>
 
 <div class="tracks">
   <div class="timeline-map" id="timelineMap"></div>
@@ -500,22 +547,10 @@
     "Ni nager sous les yeux horribles des pontons.",
   ]; // 100 lines, 25 quatrains x 4
 
-  // Alongside each quatrain's phase, also track which numbered
-  // occurrence of that phase it is - vamp/sequence/climax each recur
-  // (4, 3, and 3 times) through the piece, so the readout can say
-  // "Vamp 2" rather than just "Vamp" again with no way to tell which
-  // one. One counter bump per assign() call (a contiguous run of
-  // quatrains), not per quatrain.
   const QUATRAIN_PHASE = {};
-  const QUATRAIN_PHASE_OCCURRENCE = {};
   (() => {
-    const counts = {};
     const assign = (from, to, phase) => {
-      counts[phase] = (counts[phase] || 0) + 1;
-      for (let q = from; q <= to; q++) {
-        QUATRAIN_PHASE[q] = phase;
-        QUATRAIN_PHASE_OCCURRENCE[q] = counts[phase];
-      }
+      for (let q = from; q <= to; q++) QUATRAIN_PHASE[q] = phase;
     };
     assign(1, 1, 'vamp');
     assign(2, 5, 'sequence');
@@ -529,20 +564,26 @@
     assign(24, 25, 'vamp');
   })();
 
-  // A readable position readout, not a code-like "sequence · q2 v3":
-  // phase names in title case, numbered for the phases that recur
-  // (never for intro/outro, which only happen once each), and the
-  // quatrain/verse spelled out as words -- an em dash too, echoing the
-  // poem's own punctuation (its text uses em dashes for asides, e.g.
-  // "— Des écumes de fleurs...").
-  const PHASE_LABELS = { intro: 'Intro', vamp: 'Vamp', sequence: 'Sequence', climax: 'Climax', outro: 'Outro' };
-  const VERSE_ORDINALS = ['first', 'second', 'third', 'fourth'];
-  function describePhase(info) {
-    const label = PHASE_LABELS[info.phase] || info.phase;
-    const numbered = info.phaseOccurrence ? `${label} ${info.phaseOccurrence}` : label;
-    if (!info.quatrain) return numbered;
-    const verse = VERSE_ORDINALS[info.verseInQuatrain - 1] || info.verseInQuatrain;
-    return `${numbered} — quatrain ${info.quatrain}, ${verse} verse`;
+  // The position readout (#phaseLabel) is static markup -- a fixed
+  // quatrain/verse/section table -- updated in place by setting these
+  // three cells' text, not by rebuilding any HTML.
+  const SECTION_LABELS = { intro: 'Intro', vamp: 'Vamp', sequence: 'Sequence', climax: 'Climax', outro: 'Outro' };
+
+  // The overall verse number, counting straight through the poem (not
+  // reset per quatrain) -- quatrain 15's 4th verse is verse 60 (14 full
+  // quatrains before it, times 4, plus 4).
+  function verseNumber(info) {
+    return (info.quatrain - 1) * 4 + info.verseInQuatrain;
+  }
+
+  function renderPhaseLabel(info) {
+    quatrainCellEl.textContent = info.quatrain ? info.quatrain : '—';
+    verseCellEl.textContent = info.quatrain ? verseNumber(info) : '—';
+    sectionCellEl.textContent = SECTION_LABELS[info.phase] || info.phase;
+    // A light tint of the phase's own background color (body's bg
+    // tracks the same phase -- see render()), so the word itself echoes
+    // the section's color while staying readable against it.
+    sectionCellEl.style.color = `var(--${phaseToVar(info.phase)}-light)`;
   }
 
   const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
@@ -571,14 +612,13 @@
   function barInfo(bar) {
     if (bar <= INTRO_BARS) return { phase: 'intro', text: '' };
     if (bar >= OUTRO_START) return { phase: 'outro', text: '' };
-    // q1's vamp, before its own text starts - still its 1st occurrence.
-    if (bar < TEXT_START_BAR) return { phase: 'vamp', text: '', phaseOccurrence: QUATRAIN_PHASE_OCCURRENCE[1] };
+    // q1's vamp, before its own text starts.
+    if (bar < TEXT_START_BAR) return { phase: 'vamp', text: '' };
     const lineIndex = bar - TEXT_START_BAR; // 0-based into LINES
     const quatrain = Math.floor(lineIndex / 4) + 1;
     const verseInQuatrain = (lineIndex % 4) + 1;
     return {
       phase: QUATRAIN_PHASE[quatrain],
-      phaseOccurrence: QUATRAIN_PHASE_OCCURRENCE[quatrain],
       text: LINES[lineIndex],
       quatrain,
       verseInQuatrain,
@@ -611,22 +651,10 @@
   BAR_TO_STEP[0] = BAR_TO_STEP[1] - 1;
   const TOTAL_STEPS = STEPS.length;
 
-  // Worst-case phase label text, used to decide the title-clash hide in
-  // layoutHeaderClearance() -- that decision must depend only on viewport
-  // size (checked on load/resize), not on whatever label happens to be
-  // showing, or it would flip hidden/visible mid-playback as the text
-  // changes length.
-  const LONGEST_PHASE_LABEL = (() => {
-    let longest = '';
-    for (let bar = 0; bar <= TOTAL_BARS; bar++) {
-      const text = describePhase(barInfo(bar));
-      if (text.length > longest.length) longest = text;
-    }
-    return longest;
-  })();
-
   const barNumEl = document.getElementById('barNum');
-  const phaseLabelEl = document.getElementById('phaseLabel');
+  const quatrainCellEl = document.getElementById('quatrainCell');
+  const verseCellEl = document.getElementById('verseCell');
+  const sectionCellEl = document.getElementById('sectionCell');
   const scrub = document.getElementById('scrub');
   const playBtn = document.getElementById('playBtn');
   const cylinderEl = document.getElementById('cylinder');
@@ -754,7 +782,7 @@
     const bgVar = `var(--${phaseToVar(info.phase)})`;
     document.body.style.backgroundColor = bgVar;
     barNumEl.textContent = bar === 0 ? '—' : bar; // 0 isn't a counted bar (see stepTo)
-    phaseLabelEl.textContent = describePhase(info);
+    renderPhaseLabel(info);
     scrub.value = bar;
 
     // Crossing a quatrain boundary advances by 2 steps (the inserted
@@ -904,19 +932,17 @@
     const creditEl = document.querySelector('.credit');
     const readoutEl = document.querySelector('.readout');
 
-    // On narrow viewports .credit (title) and .readout (phase label)
-    // share a row and can run into each other -- drop the phase label
-    // rather than let it overlap the title. Measured against the longest
-    // label that will ever appear (not whatever's showing right now), so
-    // this is purely a function of viewport size: it's decided here, on
-    // load/resize, and never flips mid-playback as the real label changes.
-    const actualText = phaseLabelEl.textContent;
-    phaseLabelEl.textContent = LONGEST_PHASE_LABEL;
+    // On narrow viewports .credit (title) and .readout (the quatrain/
+    // verse/section table) share a row and can run into each other --
+    // drop the table rather than let it overlap the title. #phaseLabel
+    // is static, fixed-width markup (only its cells' text ever changes),
+    // so a single measurement is representative regardless of what's
+    // currently showing -- this is purely a function of viewport size,
+    // decided here on load/resize.
     readoutEl.style.display = 'block'; // reveal to measure (CSS default is none)
     const creditRect = creditEl.getBoundingClientRect();
     const readoutRect = readoutEl.getBoundingClientRect();
     const clash = creditRect.right + 16 > readoutRect.left;
-    phaseLabelEl.textContent = actualText;
     readoutEl.style.display = clash ? 'none' : 'block';
 
     const headerBottom = clash
