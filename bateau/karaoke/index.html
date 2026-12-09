@@ -616,8 +616,26 @@
 
   scrub.max = TOTAL_BARS;
 
-  // ---- uniform font size: computed ONCE from the longest of all 100
-  // lines, so every facet uses the exact same size (never per-line). ----
+  // ---- the N-sided (tunable) drum ----
+  const N = 12;              // number of facets around the cylinder - tunable
+  const UNIT = 360 / N;      // degrees between adjacent facets
+  const HALF = N / 2;
+  const PERSPECTIVE = 4200;  // keep in sync with the CSS `perspective` on main - large, to keep the inherent scale/shear side-effects of translateZ gentle
+  document.documentElement.style.setProperty('--persp', PERSPECTIVE + 'px');
+
+  // FACET_H (the vertical slot each facet occupies - i.e. the spacing
+  // between consecutive verses) and RADIUS (the drum's apothem, derived
+  // from it) both start as placeholders; updateCylinderGeometry() below
+  // sets their real values before anything reads them.
+  let FACET_H = 150;
+  let RADIUS = FACET_H / (2 * Math.tan(Math.PI / N));
+  const FACET_H_RATIO = 3.2; // facet slot height as a multiple of the computed font size
+
+  // ---- uniform font size: computed from the longest of all 100 lines,
+  // so every facet uses the exact same size (never per-line) - and FACET_H
+  // with it, so the vertical rhythm between verses stays proportional to
+  // that size instead of a fixed px value that only looked right at
+  // whatever viewport width it was tuned against. ----
   function computeUniformFontSize() {
     const probe = document.createElement('div');
     probe.style.position = 'absolute';
@@ -639,25 +657,31 @@
     // measurement - compensate, or the front line overflows the frame.
     const frontScale = PERSPECTIVE / (PERSPECTIVE - RADIUS);
     const available = window.innerWidth * 0.84;
-    const size = (100 * (available / maxWidth)) / frontScale;
-    document.documentElement.style.setProperty('--uniform-size', size + 'px');
+    return (100 * (available / maxWidth)) / frontScale;
   }
 
-  // ---- the N-sided (tunable) drum ----
-  const N = 12;              // number of facets around the cylinder - tunable
-  const FACET_H = 150;       // px, vertical slot each facet occupies
-  const UNIT = 360 / N;      // degrees between adjacent facets
-  const HALF = N / 2;
-  const RADIUS = FACET_H / (2 * Math.tan(Math.PI / N)); // regular N-gon apothem
-  const PERSPECTIVE = 4200;  // keep in sync with the CSS `perspective` on main - large, to keep the inherent scale/shear side-effects of translateZ gentle
-  document.documentElement.style.setProperty('--persp', PERSPECTIVE + 'px');
+  // Font size and FACET_H/RADIUS are mutually dependent (font size is
+  // compensated using RADIUS; FACET_H, and so RADIUS, should track font
+  // size) - a couple of fixed-point passes converge it (PERSPECTIVE is
+  // far bigger than RADIUS, so each pass only nudges the other slightly).
+  function updateCylinderGeometry() {
+    let size;
+    for (let i = 0; i < 3; i++) {
+      size = computeUniformFontSize();
+      FACET_H = size * FACET_H_RATIO;
+      RADIUS = FACET_H / (2 * Math.tan(Math.PI / N));
+    }
+    document.documentElement.style.setProperty('--uniform-size', size + 'px');
+    facets.forEach(f => {
+      f.el.style.height = FACET_H + 'px';
+      f.el.style.marginTop = (-FACET_H / 2) + 'px';
+    });
+  }
 
   const facets = [];
   for (let slot = 0; slot < N; slot++) {
     const el = document.createElement('div');
     el.className = 'facet';
-    el.style.height = FACET_H + 'px';
-    el.style.marginTop = (-FACET_H / 2) + 'px';
     const text = document.createElement('div');
     text.className = 'text';
     el.appendChild(text);
@@ -1050,7 +1074,7 @@
   timelineMapEl.addEventListener('pointerup', endScrub);
   timelineMapEl.addEventListener('pointercancel', endScrub);
   window.addEventListener('resize', () => {
-    computeUniformFontSize();
+    updateCylinderGeometry();
     render(currentBar);
     layoutHeaderClearance();
     layoutWaveforms();
@@ -1058,7 +1082,7 @@
     updatePlayhead();
   });
 
-  computeUniformFontSize();
+  updateCylinderGeometry();
   // Plain, instant initial paint at bar 0 (held, silent - nothing has
   // started yet). The real 0->1 rotation happens later, inside
   // followAudio, exactly when playback reaches that timestamp.
