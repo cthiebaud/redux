@@ -194,9 +194,14 @@
     position: absolute;
     top: 0;
     height: 100%;
+    transition: opacity 0.2s ease;
     /* left/width set from JS: each track's real duration/offset as a
        percentage of the instrumental's total duration, so the two
        waveforms line up with their actual musical alignment. */
+  }
+
+  .waveform img.muted {
+    opacity: 0.3;
   }
 
   .playhead {
@@ -768,6 +773,8 @@
     soloVocalBtn.querySelector('.solo-icon').innerHTML = vocalAudio.muted ? ICON_MUTED : ICON_AUDIBLE;
     soloInstrumentalBtn.classList.toggle('muted', audio.muted);
     soloVocalBtn.classList.toggle('muted', vocalAudio.muted);
+    document.getElementById('instrumentalWaveformImg').classList.toggle('muted', audio.muted);
+    document.getElementById('vocalWaveformImg').classList.toggle('muted', vocalAudio.muted);
   }
 
   function toggleSolo(track) {
