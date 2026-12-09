@@ -475,6 +475,19 @@
     return phases;
   })();
 
+  // A readable position readout, not a code-like "sequence · q2 v3":
+  // phase names in title case, and the quatrain/verse spelled out as
+  // words -- an em dash too, echoing the poem's own punctuation (its
+  // text uses em dashes for asides, e.g. "— Des écumes de fleurs...").
+  const PHASE_LABELS = { intro: 'Intro', vamp: 'Vamp', sequence: 'Sequence', climax: 'Climax', outro: 'Outro' };
+  const VERSE_ORDINALS = ['first', 'second', 'third', 'fourth'];
+  function describePhase(info) {
+    const label = PHASE_LABELS[info.phase] || info.phase;
+    if (!info.quatrain) return label;
+    const verse = VERSE_ORDINALS[info.verseInQuatrain - 1] || info.verseInQuatrain;
+    return `${label} — quatrain ${info.quatrain}, ${verse} verse`;
+  }
+
   const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
   const TEXT_START_BAR = 9;   // bars 5-8: still textless, but already "vamp" (part of q1's 8-bar vamp), not intro
   const OUTRO_START = TEXT_START_BAR + LINES.length; // 109
@@ -645,7 +658,7 @@
     const bgVar = `var(--${phaseToVar(info.phase)})`;
     document.body.style.backgroundColor = bgVar;
     barNumEl.textContent = bar;
-    phaseLabelEl.textContent = info.phase + (info.quatrain ? ` · q${info.quatrain} v${info.verseInQuatrain}` : '');
+    phaseLabelEl.textContent = describePhase(info);
     barLabelEl.textContent = `bar ${bar}`;
     scrub.value = bar;
 
