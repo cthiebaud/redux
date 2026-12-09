@@ -1,0 +1,563 @@
+<title>Le Bateau ivre - Karaoke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
+
+<style>
+  :root {
+    --ink: #0a0e16;      /* intro / outro */
+    --vamp: #140f1e;     /* vamp: held, violet-dark */
+    --sequence: #0a1b1c; /* sequence: moving, teal-dark */
+    --climax: #1c0d0c;   /* climax: peak, ember-dark */
+    --parchment: #e8dfc8;
+    --parchment-dim: #8c836a;
+    --phosphor: #8fe3cf;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: 'Spectral', Georgia, serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    transition: background-color 0.7s ease;
+  }
+
+  .credit {
+    position: fixed;
+    top: 1.5rem;
+    left: 1.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--parchment-dim);
+    font-style: italic;
+  }
+
+  .credit b {
+    font-style: normal;
+    color: var(--parchment);
+    font-weight: 600;
+  }
+
+  .readout {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.75rem;
+    text-align: right;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--parchment-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .readout .phase { color: var(--parchment); font-style: italic; text-transform: none; letter-spacing: 0.02em; }
+
+  main {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    min-height: 0;
+    perspective: var(--persp, 4200px);
+    /* origin deliberately left at the default center: an off-center
+       origin makes position-dependent distortion WORSE the further a
+       point sits from it (confirmed - it produced "upright at the start
+       of a line, skewed by the end" on a single line of text, which a
+       real horizontal-axis cylinder would never do). Taming the overall
+       distortion is done via a larger perspective distance instead - see
+       PERSPECTIVE in the script. */
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    /* perspective only reaches grandchildren if every ancestor in the
+       chain keeps 3D context alive - this was the missing link. */
+    transform-style: preserve-3d;
+  }
+
+  .cylinder {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+
+  .facet {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-left: 7vw;
+    backface-visibility: hidden;
+    transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease, background-color 0.6s ease;
+    will-change: transform, opacity, filter;
+    /* a faint panel tint + seams, so the drum's structure (and the fact
+       it's turning) stays visible even on a blank facet */
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb, var(--parchment) 5%, transparent) 50%,
+      transparent 100%
+    );
+    border-top: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
+  }
+
+  .facet.is-front {
+    background: none;
+    border-color: transparent;
+  }
+
+  .facet .text {
+    font-family: 'Bodoni Moda', 'Didot', Georgia, serif;
+    font-optical-sizing: auto;
+    font-weight: 500;
+    color: var(--parchment);
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    font-size: var(--uniform-size, 3rem);
+  }
+
+  .facet.is-front .text { color: var(--parchment); }
+
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem 1.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent);
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  button.ctrl {
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--parchment) 25%, transparent);
+    color: var(--parchment);
+    font-family: 'Spectral', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    padding: 0.4rem 0.8rem;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  button.ctrl:hover { border-color: var(--phosphor); }
+  button.ctrl:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--phosphor);
+  }
+
+  .bar-label {
+    min-width: 5.5rem;
+    text-align: right;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--parchment-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body, .facet { transition: none; }
+  }
+</style>
+
+<div class="credit"><b>Le Bateau ivre</b></div>
+<div class="readout">
+  bar <span id="barNum">—</span> / 112<br>
+  <span class="phase" id="phaseLabel">—</span>
+</div>
+
+<main>
+  <div class="stage">
+    <div class="cylinder" id="cylinder"></div>
+  </div>
+</main>
+
+<audio id="audio" src="bateau.mp3" preload="auto"></audio>
+<footer>
+  <div class="transport">
+    <button class="ctrl" id="prevBtn">◀ bar</button>
+    <button class="ctrl" id="playBtn">▶ play</button>
+    <button class="ctrl" id="nextBtn">bar ▶</button>
+  </div>
+  <input type="range" id="scrub" min="1" max="112" value="1" />
+  <div class="bar-label" id="barLabel">bar 1</div>
+</footer>
+
+<script>
+  const LINES = [
+    "Comme je descendais des Fleuves impassibles,",
+    "Je ne me sentis plus guidé par les haleurs :",
+    "Des Peaux-Rouges criards les avaient pris pour cibles",
+    "Les ayant cloués nus aux poteaux de couleurs.",
+    "J'étais insoucieux de tous les équipages,",
+    "Porteur de blés flamands ou de cotons anglais",
+    "Quand avec mes haleurs ont fini ces tapages,",
+    "Les Fleuves m'ont laissé descendre où je voulais.",
+    "Dans les clapotements furieux des marées",
+    "Moi l'autre hiver plus sourd que les cerveaux d'enfants,",
+    "Je courus ! Et les Péninsules démarrées",
+    "N'ont pas subi tohu-bohus plus triomphants",
+    "La tempête a béni mes éveils maritimes",
+    "Plus léger qu'un bouchon j'ai dansé sur les flots",
+    "Qu'on appelle rouleurs éternels de victimes,",
+    "Dix nuits, sans regretter l'œil niais des falots !",
+    "Plus douce qu'aux enfants la chair des pommes sures",
+    "L'eau verte pénétra ma coque de sapin",
+    "Et des taches de vins bleus et des vomissures",
+    "Me lava, dispersant gouvernail et grappin.",
+    "Et dès lors, je me suis baigné dans le Poème",
+    "De la Mer, infusé d'astres, et lactescent,",
+    "Dévorant les azurs verts ; où, flottaison blême",
+    "Et ravie, un noyé pensif parfois descend ;",
+    "Où, teignant tout à coup les bleuités, délires",
+    "Et rhythmes lents sous les rutilements du jour,",
+    "Plus fortes que l'alcool, plus vastes que nos lyres,",
+    "Fermentent les rousseurs amères de l'amour !",
+    "Je sais les cieux crevant en éclairs, et les trombes",
+    "Et les ressacs et les courants : je sais le soir,",
+    "L'Aube exaltée ainsi qu'un peuple de colombes,",
+    "Et j'ai vu quelquefois ce que l'homme a cru voir !",
+    "J'ai vu le soleil bas, taché d'horreurs mystiques,",
+    "Illuminant de longs figements violets,",
+    "Pareils à des acteurs de drames très-antiques",
+    "Les flots roulant au loin leurs frissons de volets !",
+    "J'ai rêvé la nuit verte aux neiges éblouies",
+    "Baiser montant aux yeux des mers avec lenteurs,",
+    "La circulation des sèves inouïes,",
+    "Et l'éveil jaune et bleu des phosphores chanteurs !",
+    "J'ai suivi, des mois pleins, pareille aux vacheries",
+    "Hystériques, la houle à l'assaut des récifs,",
+    "Sans songer que les pieds lumineux des Maries",
+    "Pussent forcer le mufle aux Océans poussifs !",
+    "J'ai heurté, savez-vous, d'incroyables Florides",
+    "Mêlant aux fleurs des yeux de panthères à peaux",
+    "D'hommes ! Des arcs-en-ciel tendus comme des brides",
+    "Sous l'horizon des mers, à de glauques troupeaux !",
+    "J'ai vu fermenter les marais énormes, nasses",
+    "Où pourrit dans les joncs tout un Léviathan !",
+    "Des écroulements d'eaux au milieu des bonaces",
+    "Et les lointains vers les gouffres cataractant !",
+    "Glaciers, soleils d'argent, flots nacreux, cieux de braises !",
+    "Échouages hideux au fond des golfes bruns",
+    "Où les serpents géants dévorés des punaises",
+    "Choient, des arbres tordus, avec de noirs parfums !",
+    "J'aurais voulu montrer aux enfants ces dorades",
+    "Du flot bleu, ces poissons d'or, ces poissons chantants.",
+    "— Des écumes de fleurs ont bercé mes dérades",
+    "Et d'ineffables vents m'ont ailé par instants.",
+    "Parfois, martyr lassé des pôles et des zones,",
+    "La mer dont le sanglot faisait mon roulis doux",
+    "Montait vers moi ses fleurs d'ombre aux ventouses jaunes",
+    "Et je restais, ainsi qu'une femme à genoux….",
+    "Presque île, ballottant sur mes bords les querelles",
+    "Et les fientes d'oiseaux clabaudeurs aux yeux blonds",
+    "Et je voguais, lorsqu'à travers mes liens frêles",
+    "Des noyés descendaient dormir, à reculons !",
+    "Or moi, bateau perdu sous les cheveux des anses,",
+    "Jeté par l'ouragan dans l'éther sans oiseau",
+    "Moi dont les Monitors et les voiliers des Hanses",
+    "N'auraient pas repêché la carcasse ivre d'eau ;",
+    "Libre, fumant, monté de brumes violettes,",
+    "Moi qui trouais le ciel rougeoyant comme un mur,",
+    "Qui porte, confiture exquise aux bons poètes,",
+    "Des lichens de soleil et des morves d'azur,",
+    "Qui courais, taché de lunules électriques,",
+    "Planche folle, escorté des hippocampes noirs,",
+    "Quand les juillets faisaient crouler à coups de triques",
+    "Les cieux ultramarins aux ardents entonnoirs ;",
+    "Moi qui tremblais, sentant geindre à cinquante lieues",
+    "Le rut des Behemots et les Maelstroms épais,",
+    "Fileur éternel des immobilités bleues,",
+    "Je regrette l'Europe aux anciens parapets !",
+    "J'ai vu des archipels sidéraux ! et des îles",
+    "Dont les cieux délirants sont ouverts au vogueur :",
+    "— Est-ce en ces nuits sans fonds que tu dors et t'exiles,",
+    "Million d'oiseaux d'or, ô future Vigueur ? —",
+    "Mais, vrai, j'ai trop pleuré ! Les Aubes sont navrantes.",
+    "Toute lune est atroce et tout soleil amer :",
+    "L'âcre amour m'a gonflé de torpeurs enivrantes",
+    "Ô que ma quille éclate ! Ô que j'aille à la mer !",
+    "Si je désire une eau d'Europe, c'est la flache",
+    "Noire et froide où vers le crépuscule embaumé",
+    "Un enfant accroupi plein de tristesses, lâche",
+    "Un bateau frêle comme un papillon de mai",
+    "Je ne puis plus, baigné de vos langueurs, ô lames,",
+    "Enlever leur sillage aux porteurs de cotons,",
+    "Ni traverser l'orgueil des drapeaux et des flammes,",
+    "Ni nager sous les yeux horribles des pontons.",
+  ]; // 100 lines, 25 quatrains x 4
+
+  const QUATRAIN_PHASE = (() => {
+    const phases = {};
+    const assign = (from, to, phase) => { for (let q = from; q <= to; q++) phases[q] = phase; };
+    assign(1, 1, 'vamp');
+    assign(2, 5, 'sequence');
+    assign(6, 7, 'climax');
+    assign(8, 9, 'vamp');
+    assign(10, 13, 'sequence');
+    assign(14, 15, 'climax');
+    assign(16, 17, 'vamp');
+    assign(18, 21, 'sequence');
+    assign(22, 23, 'climax');
+    assign(24, 25, 'vamp');
+    return phases;
+  })();
+
+  const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
+  const TEXT_START_BAR = 9;   // bars 5-8: still textless, but already "vamp" (part of q1's 8-bar vamp), not intro
+  const OUTRO_START = TEXT_START_BAR + LINES.length; // 109
+  const TOTAL_BARS = OUTRO_START + 3; // 112
+
+  // Calibrated from the real file (Bateau.142.wav), not the theoretical
+  // 70bpm value: bar 1 measured at 6.2134s, bar 112 at ~387.11s.
+  const BAR1_TIME = 6.2134;
+  const SECONDS_PER_BAR = (387.11 - BAR1_TIME) / (112 - 1);
+
+  function barStartTime(bar) {
+    return BAR1_TIME + (bar - 1) * SECONDS_PER_BAR;
+  }
+
+  function barAtTime(t) {
+    // Clamped at 0, not 1: bar 0 is a real, held state throughout the
+    // pre-roll (before BAR1_TIME), so the 0->1 transition fires exactly
+    // when the audio reaches that real timestamp - not whenever play()
+    // happened to be clicked.
+    const bar = Math.floor((t - BAR1_TIME) / SECONDS_PER_BAR) + 1;
+    return Math.max(0, Math.min(TOTAL_BARS, bar));
+  }
+
+  function barInfo(bar) {
+    if (bar <= INTRO_BARS) return { phase: 'intro', text: '' };
+    if (bar >= OUTRO_START) return { phase: 'outro', text: '' };
+    if (bar < TEXT_START_BAR) return { phase: 'vamp', text: '' }; // q1's vamp, before its text starts
+    const lineIndex = bar - TEXT_START_BAR; // 0-based into LINES
+    const quatrain = Math.floor(lineIndex / 4) + 1;
+    const verseInQuatrain = (lineIndex % 4) + 1;
+    return {
+      phase: QUATRAIN_PHASE[quatrain],
+      text: LINES[lineIndex],
+      quatrain,
+      verseInQuatrain,
+    };
+  }
+
+  // ---- step model: one step per bar, PLUS one extra blank step
+  // inserted between quatrains (an empty line / pause before each new
+  // quatrain's first verse). The drum already turns through blank
+  // steps during the intro (bars 1-8), so it lands q1's first verse
+  // exactly on bar 9 with no special-casing needed. ----
+  const STEPS = [];
+  const BAR_TO_STEP = new Array(TOTAL_BARS + 1).fill(0);
+  {
+    let step = 0;
+    for (let bar = 1; bar <= TOTAL_BARS; bar++) {
+      const info = barInfo(bar);
+      if (info.quatrain && info.verseInQuatrain === 1 && info.quatrain > 1) {
+        STEPS.push({ text: null });
+        step++;
+      }
+      BAR_TO_STEP[bar] = step;
+      STEPS.push(info);
+      step++;
+    }
+  }
+  // "Bar 0" (held throughout the pre-roll) sits one real step behind
+  // bar 1 - this is what makes 0->1 an ordinary single-step transition,
+  // not a special case.
+  BAR_TO_STEP[0] = BAR_TO_STEP[1] - 1;
+  const TOTAL_STEPS = STEPS.length;
+
+  const barNumEl = document.getElementById('barNum');
+  const phaseLabelEl = document.getElementById('phaseLabel');
+  const barLabelEl = document.getElementById('barLabel');
+  const scrub = document.getElementById('scrub');
+  const playBtn = document.getElementById('playBtn');
+  const cylinderEl = document.getElementById('cylinder');
+
+  scrub.max = TOTAL_BARS;
+
+  // ---- uniform font size: computed ONCE from the longest of all 100
+  // lines, so every facet uses the exact same size (never per-line). ----
+  function computeUniformFontSize() {
+    const probe = document.createElement('div');
+    probe.style.position = 'absolute';
+    probe.style.visibility = 'hidden';
+    probe.style.whiteSpace = 'nowrap';
+    probe.style.fontFamily = "'Bodoni Moda', Georgia, serif";
+    probe.style.fontWeight = '500';
+    probe.style.letterSpacing = '0.01em';
+    probe.style.fontSize = '100px';
+    document.body.appendChild(probe);
+    let maxWidth = 0;
+    for (const line of LINES) {
+      probe.textContent = line;
+      maxWidth = Math.max(maxWidth, probe.scrollWidth);
+    }
+    document.body.removeChild(probe);
+    // The front facet sits at translateZ(RADIUS), which under `perspective`
+    // makes it render ~frontScale times BIGGER than this flat, untransformed
+    // measurement - compensate, or the front line overflows the frame.
+    const frontScale = PERSPECTIVE / (PERSPECTIVE - RADIUS);
+    const available = window.innerWidth * 0.84;
+    const size = (100 * (available / maxWidth)) / frontScale;
+    document.documentElement.style.setProperty('--uniform-size', size + 'px');
+  }
+
+  // ---- the N-sided (tunable) drum ----
+  const N = 12;              // number of facets around the cylinder - tunable
+  const FACET_H = 150;       // px, vertical slot each facet occupies
+  const UNIT = 360 / N;      // degrees between adjacent facets
+  const HALF = N / 2;
+  const RADIUS = FACET_H / (2 * Math.tan(Math.PI / N)); // regular N-gon apothem
+  const PERSPECTIVE = 4200;  // keep in sync with the CSS `perspective` on main - large, to keep the inherent scale/shear side-effects of translateZ gentle
+  document.documentElement.style.setProperty('--persp', PERSPECTIVE + 'px');
+
+  const facets = [];
+  for (let slot = 0; slot < N; slot++) {
+    const el = document.createElement('div');
+    el.className = 'facet';
+    el.style.height = FACET_H + 'px';
+    el.style.marginTop = (-FACET_H / 2) + 'px';
+    const text = document.createElement('div');
+    text.className = 'text';
+    el.appendChild(text);
+    cylinderEl.appendChild(el);
+    facets.push({ slot, el, text, lastD: null });
+  }
+
+  let lastRenderedStep = null;
+
+  function updateCylinder(step) {
+    const stepDelta = lastRenderedStep === null ? null : step - lastRenderedStep;
+    facets.forEach((f) => {
+      const raw = ((f.slot - step) % N + N) % N;
+      const d = raw >= HALF ? raw - N : raw;
+      // A facet only needs to snap (skip its animation) if it actually
+      // crossed the back of the drum - i.e. the modular wrap kicked in.
+      // Comparing plain, unwrapped arithmetic against the real (wrapped)
+      // d tells them apart regardless of how big a step this is (1 unit
+      // normally, 2 at a quatrain boundary, or an arbitrary scrub jump).
+      const naiveD = (f.lastD === null || stepDelta === null) ? d : f.lastD - stepDelta;
+      const wrapped = f.lastD === null || naiveD !== d;
+      const targetStep = step + d;
+      const info = (targetStep >= 0 && targetStep < TOTAL_STEPS) ? STEPS[targetStep] : { text: null };
+      const absD = Math.abs(d);
+
+      if (wrapped) f.el.style.transition = 'none';
+      // negative angle: rotation reads bottom-to-top (next verse rises
+      // up from below into front; past verses continue rising above).
+      f.el.style.transform = `rotateX(${-d * UNIT}deg) translateZ(${RADIUS}px)`;
+      f.el.style.opacity = d === 0 ? 1 : Math.max(0, 1 - (absD / HALF) * 0.92);
+      f.el.style.filter = d === 0 ? 'none' : `blur(${Math.min(absD * 1.1, 4.5)}px) brightness(${Math.max(1 - absD * 0.13, 0.3)})`;
+      f.el.classList.toggle('is-front', d === 0);
+      f.text.textContent = (info && info.text) || '';
+
+      if (wrapped) {
+        void f.el.offsetWidth; // force reflow before re-enabling transition
+        requestAnimationFrame(() => { f.el.style.transition = ''; });
+      }
+      f.lastD = d;
+    });
+    lastRenderedStep = step;
+  }
+
+  let currentBar = 0;
+
+  function phaseToVar(phase) {
+    return (phase === 'intro' || phase === 'outro') ? 'ink' : phase;
+  }
+
+  function render(bar) {
+    currentBar = bar;
+    const info = barInfo(bar);
+    const bgVar = `var(--${phaseToVar(info.phase)})`;
+    document.body.style.backgroundColor = bgVar;
+    barNumEl.textContent = bar;
+    phaseLabelEl.textContent = info.phase + (info.quatrain ? ` · q${info.quatrain} v${info.verseInQuatrain}` : '');
+    barLabelEl.textContent = `bar ${bar}`;
+    scrub.value = bar;
+
+    // Crossing a quatrain boundary advances by 2 steps (the inserted
+    // blank included) instead of 1 - a normal CSS transition already
+    // covers that in the same duration as a single step, so it reads as
+    // one bigger rotation, not two separate stops.
+    updateCylinder(BAR_TO_STEP[bar]);
+  }
+
+  const audio = document.getElementById('audio');
+  let playing = false;
+  let followHandle = null;
+
+  function stepTo(bar) {
+    bar = Math.max(1, Math.min(TOTAL_BARS, bar));
+    // bar 1 means "the true start of the file", not the measured bar-1
+    // offset - the count-in/pickup before it should still be heard.
+    audio.currentTime = bar <= 1 ? 0 : barStartTime(bar);
+    render(bar);
+  }
+
+  function followAudio() {
+    const bar = barAtTime(audio.currentTime);
+    if (bar !== currentBar) render(bar);
+    // Let the real file play all the way to its own natural end (there's
+    // a trailing tail after bar 112 ends) - don't cut it off at the bar
+    // grid's own math.
+    if (audio.ended) {
+      pause();
+      return;
+    }
+    followHandle = requestAnimationFrame(followAudio);
+  }
+
+  function play() {
+    playing = true;
+    playBtn.textContent = '❚❚ pause';
+    // No special-casing needed: currentBar starts at 0 (a real, held
+    // state through the pre-roll), so 0->1 is just an ordinary single
+    // step, handled by followAudio exactly like every other transition,
+    // firing at the real audio timestamp rather than at click-time.
+    audio.play();
+    followHandle = requestAnimationFrame(followAudio);
+  }
+
+  function pause() {
+    playing = false;
+    playBtn.textContent = '▶ play';
+    audio.pause();
+    cancelAnimationFrame(followHandle);
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => { pause(); stepTo(currentBar - 1); });
+  document.getElementById('nextBtn').addEventListener('click', () => { pause(); stepTo(currentBar + 1); });
+  playBtn.addEventListener('click', () => { playing ? pause() : play(); });
+  scrub.addEventListener('input', () => { pause(); stepTo(Number(scrub.value)); });
+  window.addEventListener('resize', () => { computeUniformFontSize(); render(currentBar); });
+
+  computeUniformFontSize();
+  // Plain, instant initial paint at bar 0 (held, silent - nothing has
+  // started yet). The real 0->1 rotation happens later, inside
+  // followAudio, exactly when playback reaches that timestamp.
+  render(0);
+</script>
