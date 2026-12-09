@@ -1,3 +1,5 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le Bateau ivre - Karaoke</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
@@ -67,6 +69,9 @@
     padding: 2rem;
     min-height: 0;
     perspective: var(--persp, 4200px);
+    pointer-events: none; /* purely decorative; the rotating 3D facets
+      can geometrically extend over the footer (esp. in landscape) and
+      steal taps meant for its buttons otherwise */
     /* origin deliberately left at the default center: an off-center
        origin makes position-dependent distortion WORSE the further a
        point sits from it (confirmed - it produced "upright at the start
