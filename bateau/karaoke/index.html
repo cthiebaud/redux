@@ -102,7 +102,7 @@
     margin-left: auto; /* right-aligned within .readout, like the old plain label */
     letter-spacing: 0.02em;
     table-layout: fixed;
-    width: 13rem; /* = sum of column widths below -- pinning it explicitly
+    width: 17.5rem; /* = sum of column widths below -- pinning it explicitly
       keeps columns truly fixed-width; without it, a table with auto
       width still grows a column to fit its content despite table-layout:
       fixed, as soon as a cell's text doesn't fit the declared width. */
@@ -112,6 +112,7 @@
     border: none;
     padding: 0 0.6em 0.15em 0; /* right-side gutter between columns */
     font-weight: normal;
+    white-space: nowrap;
   }
 
   .phase-table .col-section { padding-right: 0; } /* last column, no trailing gutter */
@@ -119,12 +120,16 @@
   .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
   .phase-table td { color: var(--parchment); }
 
-  /* Quatrain, Verse: numeric, right-aligned. Section: text, left-aligned.
-     Fixed widths (not content-based) so the column layout never shifts
-     between bars -- just the digits/word inside it change. */
+  /* Quatrain, Verse, Bar: numeric, right-aligned. Section: text,
+     left-aligned. Fixed widths (not content-based) so the column layout
+     never shifts between bars -- just the digits/word inside it change. */
   .phase-table col.col-quatrain, .phase-table col.col-verse { width: 4rem; }
   .phase-table col.col-section { width: 5rem; }
-  .phase-table .col-quatrain, .phase-table .col-verse { text-align: right; }
+  .phase-table col.col-bar { width: 4.5rem; }
+  .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .phase-table .col-section { text-align: left; }
 
 
@@ -379,16 +384,6 @@
     accent-color: var(--phosphor);
   }
 
-  .bar-label {
-    min-width: 5.5rem;
-    text-align: right;
-    font-family: 'Spectral', serif; /* explicitly matching button.ctrl, not just inheriting the page default */
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    color: var(--parchment-dim);
-    font-variant-numeric: tabular-nums;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     body, .facet { transition: none; }
   }
@@ -406,9 +401,9 @@
 </div>
 <div class="readout">
   <table class="phase-table" id="phaseLabel">
-    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-section"></colgroup>
-    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Verse</th><th class="col-section">Section</th></tr>
-    <tr><td class="col-quatrain" id="quatrainCell">—</td><td class="col-verse" id="verseCell">—</td><td class="col-section" id="sectionCell">Intro</td></tr>
+    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"><col class="col-section"></colgroup>
+    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Verse</th><th class="col-bar">Bar</th><th class="col-section">Section</th></tr>
+    <tr><td class="col-quatrain" id="quatrainCell">—</td><td class="col-verse" id="verseCell">—</td><td class="col-bar" id="barCell">— / 112</td><td class="col-section" id="sectionCell">Intro</td></tr>
   </table>
 </div>
 
@@ -440,7 +435,6 @@
     <button class="ctrl" id="nextBtn">bar ▶</button>
   </div>
   <input type="range" id="scrub" min="0" max="112" value="0" />
-  <div class="bar-label" id="barLabel">bar <span id="barNum">—</span> / 112</div>
 </footer>
 
 <script>
@@ -576,7 +570,7 @@
     return (info.quatrain - 1) * 4 + info.verseInQuatrain;
   }
 
-  function renderPhaseLabel(info) {
+  function renderPhaseLabel(info, bar) {
     quatrainCellEl.textContent = info.quatrain ? info.quatrain : '—';
     verseCellEl.textContent = info.quatrain ? verseNumber(info) : '—';
     sectionCellEl.textContent = SECTION_LABELS[info.phase] || info.phase;
@@ -584,6 +578,7 @@
     // tracks the same phase -- see render()), so the word itself echoes
     // the section's color while staying readable against it.
     sectionCellEl.style.color = `var(--${phaseToVar(info.phase)}-light)`;
+    barCellEl.textContent = `${bar === 0 ? '—' : bar} / ${TOTAL_BARS}`; // 0 isn't a counted bar (see stepTo)
   }
 
   const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
@@ -651,10 +646,10 @@
   BAR_TO_STEP[0] = BAR_TO_STEP[1] - 1;
   const TOTAL_STEPS = STEPS.length;
 
-  const barNumEl = document.getElementById('barNum');
   const quatrainCellEl = document.getElementById('quatrainCell');
   const verseCellEl = document.getElementById('verseCell');
   const sectionCellEl = document.getElementById('sectionCell');
+  const barCellEl = document.getElementById('barCell');
   const scrub = document.getElementById('scrub');
   const playBtn = document.getElementById('playBtn');
   const cylinderEl = document.getElementById('cylinder');
@@ -781,8 +776,7 @@
     const info = barInfo(bar);
     const bgVar = `var(--${phaseToVar(info.phase)})`;
     document.body.style.backgroundColor = bgVar;
-    barNumEl.textContent = bar === 0 ? '—' : bar; // 0 isn't a counted bar (see stepTo)
-    renderPhaseLabel(info);
+    renderPhaseLabel(info, bar);
     scrub.value = bar;
 
     // Crossing a quatrain boundary advances by 2 steps (the inserted
