@@ -79,6 +79,9 @@
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
+    display: none; /* shown by JS (layoutHeaderClearance()) only once it's
+      confirmed not to clash with the title - default hidden so there's
+      nothing to flash before that check runs. */
   }
 
   .readout .phase { color: var(--parchment); font-style: italic; letter-spacing: 0.02em; }
@@ -608,6 +611,20 @@
   BAR_TO_STEP[0] = BAR_TO_STEP[1] - 1;
   const TOTAL_STEPS = STEPS.length;
 
+  // Worst-case phase label text, used to decide the title-clash hide in
+  // layoutHeaderClearance() -- that decision must depend only on viewport
+  // size (checked on load/resize), not on whatever label happens to be
+  // showing, or it would flip hidden/visible mid-playback as the text
+  // changes length.
+  const LONGEST_PHASE_LABEL = (() => {
+    let longest = '';
+    for (let bar = 0; bar <= TOTAL_BARS; bar++) {
+      const text = describePhase(barInfo(bar));
+      if (text.length > longest.length) longest = text;
+    }
+    return longest;
+  })();
+
   const barNumEl = document.getElementById('barNum');
   const phaseLabelEl = document.getElementById('phaseLabel');
   const scrub = document.getElementById('scrub');
@@ -884,10 +901,27 @@
   // .tracks starting right after it, however tall that header turns out
   // to be (e.g. .readout is already two lines of text).
   function layoutHeaderClearance() {
-    const headerBottom = Math.max(
-      document.querySelector('.credit').getBoundingClientRect().bottom,
-      document.querySelector('.readout').getBoundingClientRect().bottom
-    );
+    const creditEl = document.querySelector('.credit');
+    const readoutEl = document.querySelector('.readout');
+
+    // On narrow viewports .credit (title) and .readout (phase label)
+    // share a row and can run into each other -- drop the phase label
+    // rather than let it overlap the title. Measured against the longest
+    // label that will ever appear (not whatever's showing right now), so
+    // this is purely a function of viewport size: it's decided here, on
+    // load/resize, and never flips mid-playback as the real label changes.
+    const actualText = phaseLabelEl.textContent;
+    phaseLabelEl.textContent = LONGEST_PHASE_LABEL;
+    readoutEl.style.display = 'block'; // reveal to measure (CSS default is none)
+    const creditRect = creditEl.getBoundingClientRect();
+    const readoutRect = readoutEl.getBoundingClientRect();
+    const clash = creditRect.right + 16 > readoutRect.left;
+    phaseLabelEl.textContent = actualText;
+    readoutEl.style.display = clash ? 'none' : 'block';
+
+    const headerBottom = clash
+      ? creditRect.bottom
+      : Math.max(creditRect.bottom, readoutRect.bottom);
     const clearance = (headerBottom - tracksEl.getBoundingClientRect().top) + 16;
     tracksEl.style.paddingTop = clearance + 'px';
     // .timeline-map/.playhead are position:absolute children of .tracks,
@@ -1073,14 +1107,21 @@
   });
   timelineMapEl.addEventListener('pointerup', endScrub);
   timelineMapEl.addEventListener('pointercancel', endScrub);
-  window.addEventListener('resize', () => {
+  function handleResize() {
     updateCylinderGeometry();
     render(currentBar);
     layoutHeaderClearance();
     layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
-  });
+  }
+  window.addEventListener('resize', handleResize);
+  // Some mobile browsers (notably iOS Safari on rotation, or when the
+  // address bar shows/hides) change the visual viewport without firing
+  // window's own 'resize' -- visualViewport's resize catches those too.
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', handleResize);
+  }
 
   updateCylinderGeometry();
   // Plain, instant initial paint at bar 0 (held, silent - nothing has
