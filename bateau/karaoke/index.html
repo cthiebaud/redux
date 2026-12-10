@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le Bateau ivre - Karaoke</title>
+<title>Le Bateau ivre - Karaoké</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
 
@@ -110,12 +110,14 @@
 
   .phase-table th, .phase-table td {
     border: none;
-    padding: 0 0.6em 0.15em 0; /* right-side gutter between columns */
+    padding: 0 0.95rem 0.15em; /* symmetric, left and right -- matches
+      tr.values td below exactly, so headers reserve the same space as
+      the value row's hover-reveal nav buttons and the two rows stay
+      aligned within each fixed-width column, even though headers don't
+      carry any buttons of their own. */
     font-weight: normal;
     white-space: nowrap;
   }
-
-  .phase-table .col-section { padding-right: 0; } /* last column, no trailing gutter */
 
   .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
   .phase-table td { color: var(--parchment); }
@@ -141,7 +143,7 @@
      updateNavButtons(). Hidden until the cell is hovered or one of them
      is focused, so they don't visually compete with the number/word
      itself at rest. */
-  .phase-table tr.values td { position: relative; padding-left: 0.95rem; padding-right: 0.95rem; }
+  .phase-table tr.values td { position: relative; } /* anchors .nav-btn; padding already set above */
 
   .nav-btn {
     position: absolute;
@@ -230,8 +232,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    min-width: 7rem; /* fixed, equal for both buttons despite "Instrumental"
-      vs "Voice" differing in length -- so both rows' waveform areas start
+    min-width: 7rem; /* fixed, equal for both buttons despite "Musique"
+      vs "Texte" differing in length -- so both rows' waveform areas start
       at the same x; the shared timeline-map/playhead are calibrated from
       only one row's geometry (see waveformAreaRect()) and would misalign
       with the other row otherwise. */
@@ -467,27 +469,27 @@
 <div class="readout">
   <table class="phase-table" id="phaseLabel">
     <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"><col class="col-section"></colgroup>
-    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Verse</th><th class="col-bar">Bar</th><th class="col-section">Section</th></tr>
+    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th><th class="col-section">Section</th></tr>
     <tr class="values">
       <td class="col-quatrain">
-        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Previous quatrain"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
         <span id="quatrainCell">—</span>
-        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Next quatrain"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
       </td>
       <td class="col-verse">
-        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Previous verse"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
         <span id="verseCell">—</span>
-        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Next verse"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
       </td>
       <td class="col-bar">
-        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Previous bar"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
         <span id="barCell">—</span>
-        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Next bar"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
       </td>
       <td class="col-section">
-        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Previous section"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Section précédente"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
         <span id="sectionCell">Intro</span>
-        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Next section"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Section suivante"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
       </td>
     </tr>
   </table>
@@ -497,7 +499,7 @@
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
   </div>
-  <button class="play-overlay" id="playBtn" aria-label="Play">▶</button>
+  <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
 </main>
 
 <audio id="audio" src="bateau.mp3" preload="auto"></audio>
@@ -506,11 +508,11 @@
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <div class="track-row">
-      <button class="solo-btn" id="soloInstrumental" aria-pressed="false" title="Mute instrumental"><span class="solo-icon"></span>Instrumental</button>
+      <button class="solo-btn" id="soloInstrumental" aria-pressed="false" title="Couper la musique"><span class="solo-icon"></span>Musique</button>
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
     </div>
     <div class="track-row">
-      <button class="solo-btn" id="soloVocal" aria-pressed="true" title="Mute vocals"><span class="solo-icon"></span>Voice</button>
+      <button class="solo-btn" id="soloVocal" aria-pressed="true" title="Couper le texte"><span class="solo-icon"></span>Texte</button>
       <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
     </div>
     <div class="playhead" id="playhead"></div>
@@ -1122,7 +1124,7 @@
   function play() {
     playing = true;
     playBtn.textContent = '❚❚';
-    playBtn.setAttribute('aria-label', 'Pause');
+    playBtn.setAttribute('aria-label', 'Pause'); // same word in French
     // No special-casing needed: currentBar starts at 0 (a real, held
     // state through the pre-roll), so 0->1 is just an ordinary single
     // step, handled by followAudio exactly like every other transition,
@@ -1135,7 +1137,7 @@
   function pause() {
     playing = false;
     playBtn.textContent = '▶';
-    playBtn.setAttribute('aria-label', 'Play');
+    playBtn.setAttribute('aria-label', 'Lecture');
     audio.pause();
     vocalAudio.pause();
     cancelAnimationFrame(followHandle);
