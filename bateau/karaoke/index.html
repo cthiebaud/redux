@@ -91,7 +91,7 @@
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
-    display: none; /* shown by JS (layoutHeaderClearance()) only once it's
+    display: none; /* shown by JS (updateReadoutClash()) only once it's
       confirmed not to clash with the title - default hidden so there's
       nothing to flash before that check runs. */
   }
@@ -136,17 +136,16 @@
   .tracks {
     position: relative;
     z-index: 0; /* an explicit value (even 0), not auto, is what makes
-      this establish its OWN stacking context -- without it, .track-row's
-      z-index:1 is compared directly against the page's root stacking
-      order and paints over the fixed-position header, which has no
-      z-index of its own (equivalent to 0 there). */
+      this establish its OWN stacking context, so .track-row's z-index:1
+      (below) stays contained to ordering within .tracks instead of
+      comparing directly against the page's root stacking order. */
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-    padding: 0 1.75rem 0;
-    /* top padding set from JS (layoutHeaderClearance()): measured from
-       the fixed header's actual rendered height, not a guessed value,
-       so this keeps clearing it if that content ever changes. */
+    /* no padding of its own -- footer's own padding already insets it,
+       now that .tracks lives there instead of sitting directly under
+       the fixed header (which is what the old top padding, set from JS,
+       used to clear). */
   }
 
   .track-row {
@@ -163,12 +162,13 @@
 
   .timeline-map {
     position: absolute;
+    top: 0;
     bottom: 0;
     z-index: 0;
     border-radius: 2px;
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
-    /* top/left/width/background set from JS: one horizontal section map
+    /* left/width/background set from JS: one horizontal section map
        (intro/vamp/sequence/climax/outro, each its own page bg color)
        spanning the full height of .tracks -- both rows and the gap --
        aligned to the waveform area's actual position (same calc as
@@ -255,6 +255,7 @@
 
   .playhead {
     position: absolute;
+    top: 0;
     bottom: 0;
     width: 2px;
     background: #c7c7c7;
@@ -263,13 +264,13 @@
     /* A direct child of .tracks (not of either .waveform), so
        top/bottom spans the full height of .tracks -- both rows and
        the gap between them -- instead of stopping at each row's own
-       height. top (JS-set, matching .tracks' padding-top) and left
-       (JS-set, in pixels) both have to line up with real layout --
-       header clearance and the waveform area's actual position --
-       neither of which is a fixed fraction of .tracks' own box. */
+       height. left (JS-set, in pixels) has to line up with the
+       waveform area's actual position, which isn't a fixed fraction
+       of .tracks' own box. */
   }
 
   main {
+    position: relative; /* anchors .play-overlay below */
     flex: 1;
     display: grid;
     place-items: center;
@@ -286,6 +287,35 @@
        distortion is done via a larger perspective distance instead - see
        PERSPECTIVE in the script. */
   }
+
+  .play-overlay {
+    position: absolute;
+    left: 0; /* set by JS (layoutPlayButton()) -- left-aligned with the
+      Instrumental solo button below, in the footer. */
+    bottom: 0; /* set by JS likewise -- just above the footer, clear of
+      the rotating drum's text entirely (the actual reason for this
+      placement, not just visual pairing with the track label). */
+    width: clamp(3rem, 12vmin, 5rem); /* vmin, not vw -- scales with
+      whichever dimension is tighter, so a short/mobile-landscape
+      viewport shrinks it too, not just a narrow one. */
+    height: clamp(3rem, 12vmin, 5rem);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    appearance: none;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
+    border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
+    color: var(--parchment);
+    font-size: clamp(1.1rem, 4vmin, 1.8rem);
+    line-height: 1;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+
+  .play-overlay:hover { border-color: var(--phosphor); color: var(--phosphor); }
+  .play-overlay:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 3px; }
+  .play-overlay:active { transform: scale(0.94); }
 
   .stage {
     position: relative;
@@ -351,37 +381,22 @@
 
   footer {
     display: flex;
-    align-items: center;
+    flex-direction: column; /* .tracks (full-width) stacked above the
+      scrub bar (also full-width) -- not side by side, unlike the old
+      .transport+scrub row this replaced. */
     gap: 1.25rem;
     padding: 1rem 1.75rem;
     border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent);
   }
 
-  .transport {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  button.ctrl {
-    appearance: none;
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 25%, transparent);
-    color: var(--parchment);
-    font-family: 'Spectral', serif;
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    padding: 0.4rem 0.8rem;
-    border-radius: 2px;
-    cursor: pointer;
-  }
-
-  button.ctrl:hover { border-color: var(--phosphor); }
-  button.ctrl:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
-
   input[type="range"] {
-    flex: 1;
+    width: 100%;
     accent-color: var(--phosphor);
+    display: none; /* hidden, not removed -- it's still the only
+      keyboard/screen-reader-accessible way to scrub (the waveform
+      click-drag and cylinder swipe are pointer/touch-only), an
+      accessibility trade-off accepted deliberately here. Flip back to
+      e.g. "block" to restore it, no markup/JS changes needed. */
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -407,32 +422,27 @@
   </table>
 </div>
 
-<div class="tracks">
-  <div class="timeline-map" id="timelineMap"></div>
-  <div class="track-row">
-    <button class="solo-btn" id="soloInstrumental" aria-pressed="true" title="Solo instrumental"><span class="solo-icon"></span>Instrumental</button>
-    <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
-  </div>
-  <div class="track-row">
-    <button class="solo-btn" id="soloVocal" aria-pressed="false" title="Solo vocals"><span class="solo-icon"></span>Voice</button>
-    <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
-  </div>
-  <div class="playhead" id="playhead"></div>
-</div>
-
 <main>
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
   </div>
+  <button class="play-overlay" id="playBtn" aria-label="Play">▶</button>
 </main>
 
 <audio id="audio" src="bateau.mp3" preload="auto"></audio>
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
-  <div class="transport">
-    <button class="ctrl" id="prevBtn">◀ bar</button>
-    <button class="ctrl" id="playBtn">▶ play</button>
-    <button class="ctrl" id="nextBtn">bar ▶</button>
+  <div class="tracks">
+    <div class="timeline-map" id="timelineMap"></div>
+    <div class="track-row">
+      <button class="solo-btn" id="soloInstrumental" aria-pressed="true" title="Solo instrumental"><span class="solo-icon"></span>Instrumental</button>
+      <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
+    </div>
+    <div class="track-row">
+      <button class="solo-btn" id="soloVocal" aria-pressed="false" title="Solo vocals"><span class="solo-icon"></span>Voice</button>
+      <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
+    </div>
+    <div class="playhead" id="playhead"></div>
   </div>
   <input type="range" id="scrub" min="0" max="112" value="0" />
 </footer>
@@ -849,6 +859,19 @@
   soloVocalBtn.addEventListener('click', () => toggleSolo('vocal'));
   applySolo();
 
+  // The big play/pause button lives in <main> (so it overlays the stage,
+  // not the footer's own flex flow) but is positioned to sit directly
+  // above the Instrumental solo button, down in the footer -- measured
+  // from its actual rect, not guessed, since solo-btn's real width
+  // (its min-width, 7rem, is just a floor) isn't fixed at a known value.
+  function layoutPlayButton() {
+    const soloBtnRect = document.getElementById('soloInstrumental').getBoundingClientRect();
+    const mainRect = mainEl.getBoundingClientRect();
+    const footerRect = document.querySelector('footer').getBoundingClientRect();
+    playBtn.style.left = (soloBtnRect.left - mainRect.left) + 'px'; // left-aligned, not centered
+    playBtn.style.bottom = (mainRect.bottom - footerRect.top + 16) + 'px';
+  }
+
   // ---- waveform layout: position each track's waveform image as a
   // percentage of the instrumental's total duration, so the two rows
   // visually reflect their actual musical alignment (the vocal row
@@ -917,39 +940,22 @@
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // The fixed-position header (.credit top-left, .readout top-right)
-  // isn't in normal flow, so .tracks doesn't naturally clear it -- measure
-  // its actual rendered height (not a guessed padding value) and keep
-  // .tracks starting right after it, however tall that header turns out
-  // to be (e.g. .readout is already two lines of text).
-  function layoutHeaderClearance() {
+  // On narrow viewports .credit (the title) and .readout (the quatrain/
+  // verse/section table), both fixed top corners, can run into each
+  // other -- drop the table rather than let it overlap the title.
+  // #phaseLabel is static, fixed-width markup (only its cells' text ever
+  // changes), so a single measurement is representative regardless of
+  // what's currently showing -- this is purely a function of viewport
+  // size, decided here on load/resize.
+  function updateReadoutClash() {
     const creditEl = document.querySelector('.credit');
     const readoutEl = document.querySelector('.readout');
 
-    // On narrow viewports .credit (title) and .readout (the quatrain/
-    // verse/section table) share a row and can run into each other --
-    // drop the table rather than let it overlap the title. #phaseLabel
-    // is static, fixed-width markup (only its cells' text ever changes),
-    // so a single measurement is representative regardless of what's
-    // currently showing -- this is purely a function of viewport size,
-    // decided here on load/resize.
     readoutEl.style.display = 'block'; // reveal to measure (CSS default is none)
     const creditRect = creditEl.getBoundingClientRect();
     const readoutRect = readoutEl.getBoundingClientRect();
     const clash = creditRect.right + 16 > readoutRect.left;
     readoutEl.style.display = clash ? 'none' : 'block';
-
-    const headerBottom = clash
-      ? creditRect.bottom
-      : Math.max(creditRect.bottom, readoutRect.bottom);
-    const clearance = (headerBottom - tracksEl.getBoundingClientRect().top) + 16;
-    tracksEl.style.paddingTop = clearance + 'px';
-    // .timeline-map/.playhead are position:absolute children of .tracks,
-    // so "top" is relative to .tracks' own padding edge -- padding-top
-    // alone doesn't push them down (they override it with their own
-    // top), so they need the same clearance set explicitly too.
-    document.getElementById('timelineMap').style.top = clearance + 'px';
-    document.getElementById('playhead').style.top = clearance + 'px';
   }
 
   function layoutTimelineMap() {
@@ -996,7 +1002,8 @@
 
   function play() {
     playing = true;
-    playBtn.textContent = '❚❚ pause';
+    playBtn.textContent = '❚❚';
+    playBtn.setAttribute('aria-label', 'Pause');
     // No special-casing needed: currentBar starts at 0 (a real, held
     // state through the pre-roll), so 0->1 is just an ordinary single
     // step, handled by followAudio exactly like every other transition,
@@ -1008,7 +1015,8 @@
 
   function pause() {
     playing = false;
-    playBtn.textContent = '▶ play';
+    playBtn.textContent = '▶';
+    playBtn.setAttribute('aria-label', 'Play');
     audio.pause();
     vocalAudio.pause();
     cancelAnimationFrame(followHandle);
@@ -1034,9 +1042,6 @@
       play();
     }
   }
-
-  document.getElementById('prevBtn').addEventListener('click', () => { beginScrub(); stepTo(currentBar - 1); endScrub(); });
-  document.getElementById('nextBtn').addEventListener('click', () => { beginScrub(); stepTo(currentBar + 1); endScrub(); });
 
   // The native range input fires 'input' continuously while dragging its
   // thumb (pointer-tracked below) but also for a single keyboard press or
@@ -1086,6 +1091,7 @@
   let swipeLastY = null;
   mainEl.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return; // touch swipe only; wheel covers mouse/trackpad
+    if (e.target.closest('.play-overlay')) return; // let its own tap/click through, untouched by scrub
     swipeLastY = e.clientY;
     mainEl.setPointerCapture(e.pointerId);
     beginScrub();
@@ -1130,7 +1136,8 @@
   function handleResize() {
     updateCylinderGeometry();
     render(currentBar);
-    layoutHeaderClearance();
+    updateReadoutClash();
+    layoutPlayButton();
     layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
@@ -1148,7 +1155,8 @@
   // started yet). The real 0->1 rotation happens later, inside
   // followAudio, exactly when playback reaches that timestamp.
   render(0);
-  layoutHeaderClearance();
+  updateReadoutClash();
+  layoutPlayButton();
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   layoutTimelineMap();
   updatePlayhead();
