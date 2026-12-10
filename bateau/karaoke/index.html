@@ -1024,6 +1024,22 @@
 
   playBtn.addEventListener('click', () => { playing ? pause() : play(); });
 
+  // Space toggles play/pause from anywhere on the page -- a nod to the
+  // keyboard accessibility given up by hiding the scrub range input
+  // (see its CSS). Deliberately just forwards to playBtn's own click
+  // handler above rather than duplicating its logic, and backs off
+  // whenever focus is already on some other interactive control (most
+  // importantly playBtn itself, already handled natively by the browser
+  // for a focused button -- forwarding there too would double-toggle it)
+  // so Space keeps doing whatever that control's own default is.
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space') return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.matches('button, a[href], input, [tabindex]')) return;
+    e.preventDefault();
+    playBtn.click();
+  });
+
   // ---- scrubbing the playhead (bar buttons, scrub bar, cylinder, and
   // waveform click/drag below) always pauses first, but should resume
   // playback afterward if it was playing before -- not on every
@@ -1063,29 +1079,55 @@
 
   // Cylinder: accumulate raw gesture pixels and only actually step once
   // they cross a per-bar threshold, so a trackpad's stream of tiny wheel
-  // events (or a slow swipe) doesn't fire a bar-step per event.
+  // events (or a slow swipe) doesn't fire a bar-step per event. The
+  // threshold itself is much higher while playing: a stray wheel nudge
+  // or brush of a touchscreen should not be able to interrupt the music
+  // by accident. While paused there's nothing to interrupt, so it stays
+  // low/sensitive -- that's also how someone would discover this gesture
+  // exists in the first place.
   const mainEl = document.querySelector('main');
-  const GESTURE_PX_PER_BAR = 40;
+  const GESTURE_PX_PER_BAR_IDLE = 40;
+  const GESTURE_PX_PER_BAR_PLAYING = 140;
+  function gesturePxPerBar() {
+    return playing ? GESTURE_PX_PER_BAR_PLAYING : GESTURE_PX_PER_BAR_IDLE;
+  }
   let gestureAccum = 0;
+  // Pausing for a gesture is itself deferred until the gesture actually
+  // crosses the threshold below -- not on first touch/wheel-tick -- so a
+  // sub-threshold nudge (the exact case the bigger playing-threshold is
+  // for) doesn't even produce the brief pause/resume blip beginScrub()/
+  // endScrub() cause, on top of not changing the bar.
+  let gestureScrubStarted = false;
+  function ensureGestureScrubStarted() {
+    if (gestureScrubStarted) return;
+    gestureScrubStarted = true;
+    beginScrub();
+  }
+  function endGestureScrub() {
+    if (!gestureScrubStarted) return;
+    gestureScrubStarted = false;
+    endScrub();
+  }
   function applyGestureDelta(deltaPx) {
     gestureAccum += deltaPx;
-    while (Math.abs(gestureAccum) >= GESTURE_PX_PER_BAR) {
+    const threshold = gesturePxPerBar();
+    while (Math.abs(gestureAccum) >= threshold) {
+      ensureGestureScrubStarted();
       const step = gestureAccum > 0 ? 1 : -1;
       stepTo(currentBar + step);
-      gestureAccum -= step * GESTURE_PX_PER_BAR;
+      gestureAccum -= step * threshold;
     }
   }
 
   // A trackpad/wheel gesture is a burst of many events with no native
-  // "end" event - debounce: begin on the first event of a burst, end once
-  // no further event arrives for a short while.
+  // "end" event - debounce: end once no further event arrives for a
+  // short while (whether that burst ever actually paused anything or not).
   let wheelEndTimer = null;
   mainEl.addEventListener('wheel', e => {
     e.preventDefault();
-    if (wheelEndTimer === null) beginScrub();
-    else clearTimeout(wheelEndTimer);
+    clearTimeout(wheelEndTimer);
     applyGestureDelta(e.deltaY);
-    wheelEndTimer = setTimeout(() => { wheelEndTimer = null; endScrub(); }, 200);
+    wheelEndTimer = setTimeout(() => { wheelEndTimer = null; endGestureScrub(); }, 200);
   }, { passive: false });
 
   let swipeLastY = null;
@@ -1094,7 +1136,9 @@
     if (e.target.closest('.play-overlay')) return; // let its own tap/click through, untouched by scrub
     swipeLastY = e.clientY;
     mainEl.setPointerCapture(e.pointerId);
-    beginScrub();
+    // No beginScrub() here -- see ensureGestureScrubStarted() above; a
+    // brush of the screen that never crosses the step threshold should
+    // leave playback alone entirely, not just leave the bar unchanged.
   });
   mainEl.addEventListener('pointermove', e => {
     if (swipeLastY === null) return;
@@ -1107,7 +1151,7 @@
     if (swipeLastY === null) return;
     swipeLastY = null;
     gestureAccum = 0;
-    endScrub();
+    endGestureScrub();
   };
   mainEl.addEventListener('pointerup', endSwipe);
   mainEl.addEventListener('pointercancel', endSwipe);
