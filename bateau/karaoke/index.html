@@ -117,6 +117,8 @@
       carry any buttons of their own. */
     font-weight: normal;
     white-space: nowrap;
+    user-select: none; /* a readout, not copyable text -- also avoids
+      accidental text selection when clicking near the nav buttons */
   }
 
   .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
@@ -164,7 +166,7 @@
     pointer-events: none;
     transition: opacity 0.15s ease, color 0.15s ease;
   }
-  .nav-btn svg { width: 100%; height: 100%; display: block; }
+  .nav-btn svg { width: 100%; height: 100%; display: block; fill: currentColor; }
   .nav-btn.prev { left: 0.1rem; }
   .nav-btn.next { right: 0.1rem; }
 
@@ -197,6 +199,18 @@
        now that .tracks lives there instead of sitting directly under
        the fixed header (which is what the old top padding, set from JS,
        used to clear). */
+    --wave-start: calc(7rem + 0.6rem); /* .mute-btn's own min-width plus
+      .track-row's gap -- i.e. exactly where the waveform content starts,
+      counted from .tracks' own left edge (no padding of its own, see
+      above). A static constant, not a measurement: .mute-btn's rendered
+      width never exceeds that min-width floor (verified -- "Musique"/
+      "Texte" both render at exactly 112px/7rem with the real font
+      loaded), so there's nothing here that actually depends on runtime
+      layout/font-timing the way a measured value would. Used by
+      .timeline-map and .playhead below instead of JS reading
+      getBoundingClientRect() -- which was exactly the source of a nasty
+      font-load/cold-start timing race (the previous approach needed a
+      document.fonts.ready + polling dance to paper over). */
   }
 
   .track-row {
@@ -208,25 +222,26 @@
     pointer-events: none; /* the row itself must not catch clicks meant
       for #timelineMap underneath -- .waveform being none isn't enough,
       since .track-row (its parent) still occupies the same screen area
-      and would catch the hit otherwise. .solo-btn opts back in below. */
+      and would catch the hit otherwise. .mute-btn opts back in below. */
   }
 
   .timeline-map {
     position: absolute;
     top: 0;
     bottom: 0;
+    left: var(--wave-start);
+    width: calc(100% - var(--wave-start));
     z-index: 0;
     border-radius: 2px;
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
-    /* left/width/background set from JS: one horizontal section map
+    /* background (only) set from JS: one horizontal section map
        (intro/vamp/sequence/climax/outro, each its own page bg color)
-       spanning the full height of .tracks -- both rows and the gap --
-       aligned to the waveform area's actual position (same calc as
-       .playhead). Shared by both tracks, not per-row. */
+       spanning the full height of .tracks -- both rows and the gap.
+       Shared by both tracks, not per-row. */
   }
 
-  .solo-btn {
+  .mute-btn {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
@@ -234,9 +249,10 @@
     gap: 0.35rem;
     min-width: 7rem; /* fixed, equal for both buttons despite "Musique"
       vs "Texte" differing in length -- so both rows' waveform areas start
-      at the same x; the shared timeline-map/playhead are calibrated from
-      only one row's geometry (see waveformAreaRect()) and would misalign
-      with the other row otherwise. */
+      at the same x. Also the exact value baked into .tracks'
+      --wave-start, so the shared timeline-map/playhead line up with
+      both -- this is relied on to never need to grow past 7rem for
+      either label (verified: neither does, with the real font loaded). */
     pointer-events: auto; /* opts back in, against .track-row's none */
     appearance: none;
     background: none;
@@ -252,7 +268,7 @@
     transition: border-color 0.2s ease, color 0.2s ease;
   }
 
-  .solo-btn.muted {
+  .mute-btn.muted {
     color: var(--parchment-dim);
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
     text-decoration: line-through;
@@ -261,17 +277,17 @@
   /* Same hover/focus affordance as .play-overlay, muted or not -- all
      three controls (play/pause, two mutes) signal "clickable" the same
      way: phosphor on hover/focus. */
-  .solo-btn:hover { border-color: var(--phosphor); color: var(--phosphor); }
-  .solo-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
+  .mute-btn:hover { border-color: var(--phosphor); color: var(--phosphor); }
+  .mute-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
 
-  .solo-icon {
+  .mute-icon {
     display: inline-flex;
     width: 12px;
     height: 12px;
     flex: 0 0 auto;
   }
 
-  .solo-icon svg {
+  .mute-icon svg {
     width: 100%;
     height: 100%;
     display: block;
@@ -311,18 +327,19 @@
     bottom: 0;
     width: 2px;
     background: #c7c7c7;
-    left: 0;
+    left: calc(var(--wave-start) + var(--pct, 0) * (100% - var(--wave-start)));
     pointer-events: none;
-    /* A direct child of .tracks (not of either .waveform), so
-       top/bottom spans the full height of .tracks -- both rows and
-       the gap between them -- instead of stopping at each row's own
-       height. left (JS-set, in pixels) has to line up with the
-       waveform area's actual position, which isn't a fixed fraction
-       of .tracks' own box. */
+    /* A direct child of .tracks (not of either .waveform), so top/bottom
+       spans the full height of .tracks -- both rows and the gap between
+       them -- instead of stopping at each row's own height. left is pure
+       CSS now -- --wave-start (static, see .tracks) plus --pct (JS-set,
+       just currentTime/duration -- see updatePlayhead()) times the
+       remaining width. No getBoundingClientRect() involved, so no
+       render-timing race to land on a wrong position before correcting
+       itself: there's nothing here that can be "not ready yet". */
   }
 
   main {
-    position: relative; /* anchors .play-overlay below */
     flex: 1;
     display: grid;
     place-items: center;
@@ -342,11 +359,17 @@
 
   .play-overlay {
     position: absolute;
-    left: 0; /* set by JS (layoutPlayButton()) -- left-aligned with the
-      Instrumental solo button below, in the footer. */
-    bottom: 0; /* set by JS likewise -- just above the footer, clear of
-      the rotating drum's text entirely (the actual reason for this
-      placement, not just visual pairing with the track label). */
+    left: 1.75rem; /* = footer's own padding-left -- a position:absolute
+      child's "left:0" lands at the padding EDGE (outside the padding),
+      not where content actually starts, so this has to repeat that
+      value explicitly to land flush with .mute-btn below it (.tracks
+      carries no padding of its own -- see there). Still a static
+      constant either way, not a measurement. */
+    bottom: calc(100% + 1rem); /* footer's own top edge, plus a gap --
+      i.e. just above it, clear of the rotating drum's text entirely
+      (the actual reason for this placement, not just visual pairing
+      with the track label below). Static for the same reason
+      --wave-start is: nothing here is actually a measured quantity. */
     width: clamp(3rem, 12vmin, 5rem); /* vmin, not vw -- scales with
       whichever dimension is tighter, so a short/mobile-landscape
       viewport shrinks it too, not just a narrow one. */
@@ -432,6 +455,7 @@
   .facet.is-front .text { color: var(--parchment); }
 
   footer {
+    position: relative; /* anchors .play-overlay, positioned above it */
     display: flex;
     flex-direction: column; /* .tracks (full-width) stacked above the
       scrub bar (also full-width) -- not side by side, unlike the old
@@ -456,6 +480,23 @@
   }
 </style>
 
+<!-- Shared icon defs, referenced by <use> below instead of repeating
+     each path inline (8 nav-btn chevrons use the first two; the mute
+     buttons swap which of the last two their <use> points at). -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="chevron-left" viewBox="0 0 16 16"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></symbol>
+  <symbol id="chevron-right" viewBox="0 0 16 16"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></symbol>
+  <symbol id="icon-audible" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
+    <path d="M10.5 5.5a3 3 0 0 1 0 5"/>
+    <path d="M12.5 3.5a6 6 0 0 1 0 9"/>
+  </symbol>
+  <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
+    <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
+  </symbol>
+</svg>
+
 <div class="credit">
   <b>Le Bateau ivre</b>
   <span class="credit-author">Arthur Rimbaud — 1871</span><a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia">
@@ -467,29 +508,29 @@
   </a>
 </div>
 <div class="readout">
-  <table class="phase-table" id="phaseLabel">
+  <table class="phase-table" id="phaseTable">
     <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"><col class="col-section"></colgroup>
     <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th><th class="col-section">Section</th></tr>
     <tr class="values">
       <td class="col-quatrain">
-        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="#chevron-left"></use></svg></button>
         <span id="quatrainCell">—</span>
-        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg><use href="#chevron-right"></use></svg></button>
       </td>
       <td class="col-verse">
-        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg><use href="#chevron-left"></use></svg></button>
         <span id="verseCell">—</span>
-        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg><use href="#chevron-right"></use></svg></button>
       </td>
       <td class="col-bar">
-        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="#chevron-left"></use></svg></button>
         <span id="barCell">—</span>
-        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="#chevron-right"></use></svg></button>
       </td>
       <td class="col-section">
-        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Section précédente"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Section précédente"><svg><use href="#chevron-left"></use></svg></button>
         <span id="sectionCell">Intro</span>
-        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Section suivante"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Section suivante"><svg><use href="#chevron-right"></use></svg></button>
       </td>
     </tr>
   </table>
@@ -499,20 +540,20 @@
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
   </div>
-  <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
 </main>
 
 <audio id="audio" src="bateau.mp3" preload="auto"></audio>
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
+  <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <div class="track-row">
-      <button class="solo-btn" id="soloInstrumental" aria-pressed="false" title="Couper la musique"><span class="solo-icon"></span>Musique</button>
+      <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
     </div>
     <div class="track-row">
-      <button class="solo-btn" id="soloVocal" aria-pressed="true" title="Couper le texte"><span class="solo-icon"></span>Texte</button>
+      <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span>Texte</button>
       <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
     </div>
     <div class="playhead" id="playhead"></div>
@@ -641,7 +682,7 @@
     assign(24, 25, 'vamp');
   })();
 
-  // The position readout (#phaseLabel) is static markup -- a fixed
+  // The position readout (#phaseTable) is static markup -- a fixed
   // quatrain/verse/section table -- updated in place by setting these
   // three cells' text, not by rebuilding any HTML.
   const SECTION_LABELS = { intro: 'Intro', vamp: 'Vamp', sequence: 'Sequence', climax: 'Climax', outro: 'Outro' };
@@ -653,7 +694,7 @@
     return (info.quatrain - 1) * 4 + info.verseInQuatrain;
   }
 
-  function renderPhaseLabel(info, bar) {
+  function renderPhaseTable(info, bar) {
     quatrainCellEl.textContent = info.quatrain ? info.quatrain : '—';
     verseCellEl.textContent = info.quatrain ? verseNumber(info) : '—';
     sectionCellEl.textContent = SECTION_LABELS[info.phase] || info.phase;
@@ -905,7 +946,7 @@
     const info = barInfo(bar);
     const bgVar = `var(--${phaseToVar(info.phase)})`;
     document.body.style.backgroundColor = bgVar;
-    renderPhaseLabel(info, bar);
+    renderPhaseTable(info, bar);
     updateNavButtons();
     scrub.value = bar;
 
@@ -953,45 +994,30 @@
   // audible, vocal muted. ----
   let instrumentalMuted = false;
   let vocalMuted = true;
-  const soloInstrumentalBtn = document.getElementById('soloInstrumental');
-  const soloVocalBtn = document.getElementById('soloVocal');
+  const muteInstrumentalBtn = document.getElementById('muteInstrumental');
+  const muteVocalBtn = document.getElementById('muteVocal');
 
-  // Speaker-on / speaker-muted icons hint at the effect (what you will
-  // actually hear) without spelling out "mute" redundantly alongside it.
-  const ICON_AUDIBLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5a3 3 0 0 1 0 5"/><path d="M12.5 3.5a6 6 0 0 1 0 9"/></svg>';
-  const ICON_MUTED = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/></svg>';
-
+  // Speaker-on / speaker-muted icons (#icon-audible/#icon-muted in the
+  // sprite up top) hint at the effect (what you will actually hear)
+  // without spelling out "mute" redundantly alongside it.
   function applyMuteState() {
     audio.muted = instrumentalMuted;
     vocalAudio.muted = vocalMuted;
     // aria-pressed reflects the toggle itself (true = mute engaged), not
     // any notion of "the" active track -- each button is independent.
-    soloInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
-    soloVocalBtn.setAttribute('aria-pressed', String(vocalMuted));
-    soloInstrumentalBtn.querySelector('.solo-icon').innerHTML = instrumentalMuted ? ICON_MUTED : ICON_AUDIBLE;
-    soloVocalBtn.querySelector('.solo-icon').innerHTML = vocalMuted ? ICON_MUTED : ICON_AUDIBLE;
-    soloInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
-    soloVocalBtn.classList.toggle('muted', vocalMuted);
+    muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
+    muteVocalBtn.setAttribute('aria-pressed', String(vocalMuted));
+    muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? '#icon-muted' : '#icon-audible');
+    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', vocalMuted ? '#icon-muted' : '#icon-audible');
+    muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
+    muteVocalBtn.classList.toggle('muted', vocalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
     document.getElementById('vocalWaveformImg').classList.toggle('muted', vocalMuted);
   }
 
-  soloInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyMuteState(); });
-  soloVocalBtn.addEventListener('click', () => { vocalMuted = !vocalMuted; applyMuteState(); });
+  muteInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyMuteState(); });
+  muteVocalBtn.addEventListener('click', () => { vocalMuted = !vocalMuted; applyMuteState(); });
   applyMuteState();
-
-  // The big play/pause button lives in <main> (so it overlays the stage,
-  // not the footer's own flex flow) but is positioned to sit directly
-  // above the Instrumental solo button, down in the footer -- measured
-  // from its actual rect, not guessed, since solo-btn's real width
-  // (its min-width, 7rem, is just a floor) isn't fixed at a known value.
-  function layoutPlayButton() {
-    const soloBtnRect = document.getElementById('soloInstrumental').getBoundingClientRect();
-    const mainRect = mainEl.getBoundingClientRect();
-    const footerRect = document.querySelector('footer').getBoundingClientRect();
-    playBtn.style.left = (soloBtnRect.left - mainRect.left) + 'px'; // left-aligned, not centered
-    playBtn.style.bottom = (mainRect.bottom - footerRect.top + 16) + 'px';
-  }
 
   // ---- waveform layout: position each track's waveform image as a
   // percentage of the instrumental's total duration, so the two rows
@@ -1012,23 +1038,12 @@
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
 
   const tracksEl = document.querySelector('.tracks');
-  const playheadEl = document.getElementById('playhead');
 
-  // Pixel position/width of the waveform area relative to .tracks: not
-  // a fixed %, since it starts after the solo button, not at .tracks'
-  // own left edge. Shared by the playhead and the timeline map below.
-  function waveformAreaRect() {
-    const waveformEl = document.getElementById('instrumentalWaveformImg').parentElement;
-    const tracksRect = tracksEl.getBoundingClientRect();
-    const waveRect = waveformEl.getBoundingClientRect();
-    return { left: waveRect.left - tracksRect.left, width: waveRect.width };
-  }
-
+  // Just the number .playhead's CSS (--pct, see .tracks/.playhead) turns
+  // into a position -- no geometry read here at all, see --wave-start.
   function updatePlayhead() {
     if (!audio.duration) return;
-    const pct = audio.currentTime / audio.duration;
-    const area = waveformAreaRect();
-    playheadEl.style.left = (area.left + pct * area.width) + 'px';
+    tracksEl.style.setProperty('--pct', audio.currentTime / audio.duration);
   }
 
   // ---- timeline map: a static, horizontal section map (one color per
@@ -1064,7 +1079,7 @@
   // On narrow viewports .credit (the title) and .readout (the quatrain/
   // verse/section table), both fixed top corners, can run into each
   // other -- drop the table rather than let it overlap the title.
-  // #phaseLabel is static, fixed-width markup (only its cells' text ever
+  // #phaseTable is static, fixed-width markup (only its cells' text ever
   // changes), so a single measurement is representative regardless of
   // what's currently showing -- this is purely a function of viewport
   // size, decided here on load/resize.
@@ -1082,11 +1097,7 @@
   function layoutTimelineMap() {
     const gradient = buildTimelineGradient();
     if (!gradient) return;
-    const area = waveformAreaRect();
-    const mapEl = document.getElementById('timelineMap');
-    mapEl.style.left = area.left + 'px';
-    mapEl.style.width = area.width + 'px';
-    mapEl.style.background = gradient;
+    document.getElementById('timelineMap').style.background = gradient;
   }
 
   function stepTo(bar) {
@@ -1275,7 +1286,6 @@
   let swipeLastY = null;
   mainEl.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return; // touch swipe only; wheel covers mouse/trackpad
-    if (e.target.closest('.play-overlay')) return; // let its own tap/click through, untouched by scrub
     swipeLastY = e.clientY;
     mainEl.setPointerCapture(e.pointerId);
     // No beginScrub() here -- see ensureGestureScrubStarted() above; a
@@ -1323,7 +1333,6 @@
     updateCylinderGeometry();
     render(currentBar);
     updateReadoutClash();
-    layoutPlayButton();
     layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
@@ -1342,7 +1351,6 @@
   // followAudio, exactly when playback reaches that timestamp.
   render(0);
   updateReadoutClash();
-  layoutPlayButton();
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   layoutTimelineMap();
   updatePlayhead();
