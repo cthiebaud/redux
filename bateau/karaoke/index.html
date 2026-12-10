@@ -102,7 +102,7 @@
     margin-left: auto; /* right-aligned within .readout, like the old plain label */
     letter-spacing: 0.02em;
     table-layout: fixed;
-    width: 17.5rem; /* = sum of column widths below -- pinning it explicitly
+    width: 22.2rem; /* = sum of column widths below -- pinning it explicitly
       keeps columns truly fixed-width; without it, a table with auto
       width still grows a column to fit its content despite table-layout:
       fixed, as soon as a cell's text doesn't fit the declared width. */
@@ -122,15 +122,64 @@
 
   /* Quatrain, Verse, Bar: numeric, right-aligned. Section: text,
      left-aligned. Fixed widths (not content-based) so the column layout
-     never shifts between bars -- just the digits/word inside it change. */
-  .phase-table col.col-quatrain, .phase-table col.col-verse { width: 4rem; }
-  .phase-table col.col-section { width: 5rem; }
-  .phase-table col.col-bar { width: 4.5rem; }
+     never shifts between bars -- just the digits/word inside it change.
+     Each is 1.3rem wider than its header-row content strictly needs --
+     that's the room reserved for the value row's hover-reveal nav
+     buttons (see tr.values below), which the header row doesn't carry. */
+  .phase-table col.col-quatrain, .phase-table col.col-verse { width: 5.3rem; }
+  .phase-table col.col-section { width: 6.3rem; }
+  .phase-table col.col-bar { width: 5.3rem; }
   .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
   .phase-table .col-section { text-align: left; }
+
+  /* Each value-row cell is "framed" by a pair of hover-reveal buttons
+     that jump to the previous/next element of that column's kind (or to
+     the start/end of the audio, past either edge) -- see navTo() and
+     updateNavButtons(). Hidden until the cell is hovered or one of them
+     is focused, so they don't visually compete with the number/word
+     itself at rest. */
+  .phase-table tr.values td { position: relative; padding-left: 0.95rem; padding-right: 0.95rem; }
+
+  .nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    appearance: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--parchment-dim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .nav-btn svg { width: 100%; height: 100%; display: block; }
+  .nav-btn.prev { left: 0.1rem; }
+  .nav-btn.next { right: 0.1rem; }
+
+  .phase-table tr.values td:hover .nav-btn,
+  .nav-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .nav-btn:hover { color: var(--phosphor); }
+  .nav-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 1px; }
+
+  /* Disabled (already at the start/end of the audio): still revealed on
+     hover/focus like any other nav-btn, but dimmed and inert -- no
+     phosphor affordance, since there's genuinely no action here. */
+  .nav-btn:disabled { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); cursor: default; }
+  .nav-btn:disabled:hover { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); }
 
 
   .tracks {
@@ -190,15 +239,15 @@
     appearance: none;
     background: none;
     border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
-    color: var(--parchment); /* audible by default -- brighter border and
-      text; both dimmed specifically when actually muted (.muted, below),
-      not just whenever this one isn't the active solo */
+    color: var(--parchment); /* audible (mute off) look -- bright border
+      and text; dimmed instead when actually muted, see .muted below */
     font-family: 'Spectral', serif;
     font-size: 0.65rem;
     letter-spacing: 0.08em;
     padding: 0.25rem 0.6rem;
     border-radius: 2px;
     cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
   }
 
   .solo-btn.muted {
@@ -207,10 +256,11 @@
     text-decoration: line-through;
   }
 
-  .solo-btn[aria-pressed="true"] {
-    color: var(--phosphor);
-    border-color: var(--phosphor);
-  }
+  /* Same hover/focus affordance as .play-overlay, muted or not -- all
+     three controls (play/pause, two mutes) signal "clickable" the same
+     way: phosphor on hover/focus. */
+  .solo-btn:hover { border-color: var(--phosphor); color: var(--phosphor); }
+  .solo-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
 
   .solo-icon {
     display: inline-flex;
@@ -418,7 +468,28 @@
   <table class="phase-table" id="phaseLabel">
     <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"><col class="col-section"></colgroup>
     <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Verse</th><th class="col-bar">Bar</th><th class="col-section">Section</th></tr>
-    <tr><td class="col-quatrain" id="quatrainCell">—</td><td class="col-verse" id="verseCell">—</td><td class="col-bar" id="barCell">— / 112</td><td class="col-section" id="sectionCell">Intro</td></tr>
+    <tr class="values">
+      <td class="col-quatrain">
+        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Previous quatrain"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <span id="quatrainCell">—</span>
+        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Next quatrain"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+      </td>
+      <td class="col-verse">
+        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Previous verse"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <span id="verseCell">—</span>
+        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Next verse"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+      </td>
+      <td class="col-bar">
+        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Previous bar"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <span id="barCell">—</span>
+        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Next bar"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+      </td>
+      <td class="col-section">
+        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Previous section"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg></button>
+        <span id="sectionCell">Intro</span>
+        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Next section"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg></button>
+      </td>
+    </tr>
   </table>
 </div>
 
@@ -435,11 +506,11 @@
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <div class="track-row">
-      <button class="solo-btn" id="soloInstrumental" aria-pressed="true" title="Solo instrumental"><span class="solo-icon"></span>Instrumental</button>
+      <button class="solo-btn" id="soloInstrumental" aria-pressed="false" title="Mute instrumental"><span class="solo-icon"></span>Instrumental</button>
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
     </div>
     <div class="track-row">
-      <button class="solo-btn" id="soloVocal" aria-pressed="false" title="Solo vocals"><span class="solo-icon"></span>Voice</button>
+      <button class="solo-btn" id="soloVocal" aria-pressed="true" title="Mute vocals"><span class="solo-icon"></span>Voice</button>
       <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
     </div>
     <div class="playhead" id="playhead"></div>
@@ -588,7 +659,7 @@
     // tracks the same phase -- see render()), so the word itself echoes
     // the section's color while staying readable against it.
     sectionCellEl.style.color = `var(--${phaseToVar(info.phase)}-light)`;
-    barCellEl.textContent = `${bar === 0 ? '—' : bar} / ${TOTAL_BARS}`; // 0 isn't a counted bar (see stepTo)
+    barCellEl.textContent = bar === 0 ? '—' : bar; // 0 isn't a counted bar (see stepTo)
   }
 
   const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
@@ -628,6 +699,52 @@
       quatrain,
       verseInQuatrain,
     };
+  }
+
+  // ---- phase-table nav buttons: for each column, the bars are grouped
+  // into contiguous runs sharing the same value ("segments") -- e.g. all
+  // of quatrain 7's bars are one segment, all of Outro is one segment,
+  // every single bar is (trivially) its own segment for the Bar column
+  // itself. "Previous/next" for a column jumps to the START of the
+  // segment before/after the one containing the current bar; falls back
+  // to the very start/end of the audio once there's no such segment left
+  // (see navTo()). Built once -- the phase/quatrain/verse structure is
+  // static, not something that changes during playback. ----
+  function buildSegments(keyOf) {
+    const segments = [];
+    let prevKey;
+    for (let bar = 0; bar <= TOTAL_BARS; bar++) {
+      const key = keyOf(bar);
+      if (bar === 0 || key !== prevKey) segments.push({ key, start: bar });
+      prevKey = key;
+    }
+    return segments;
+  }
+
+  const NAV_SEGMENTS = {
+    quatrain: buildSegments(bar => barInfo(bar).quatrain ?? null),
+    verse: buildSegments(bar => { const info = barInfo(bar); return info.quatrain ? verseNumber(info) : null; }),
+    bar: buildSegments(bar => bar),
+    section: buildSegments(bar => barInfo(bar).phase),
+  };
+
+  // Index (within `segments`) of the segment containing `bar` -- the
+  // last one whose start isn't past it yet.
+  function segmentIndexFor(segments, bar) {
+    let idx = 0;
+    for (let i = 0; i < segments.length; i++) {
+      if (segments[i].start <= bar) idx = i; else break;
+    }
+    return idx;
+  }
+
+  // The start bar of the segment one step before/after (dir = -1/+1)
+  // the one `bar` is currently in, for the given column -- or null if
+  // there isn't one (already in the first/last segment).
+  function adjacentSegmentStart(col, bar, dir) {
+    const segments = NAV_SEGMENTS[col];
+    const idx = segmentIndexFor(segments, bar) + dir;
+    return idx < 0 || idx >= segments.length ? null : segments[idx].start;
   }
 
   // ---- step model: one step per bar, PLUS one extra blank step
@@ -787,6 +904,7 @@
     const bgVar = `var(--${phaseToVar(info.phase)})`;
     document.body.style.backgroundColor = bgVar;
     renderPhaseLabel(info, bar);
+    updateNavButtons();
     scrub.value = bar;
 
     // Crossing a quatrain boundary advances by 2 steps (the inserted
@@ -824,40 +942,41 @@
     if (!playing && !vocalAudio.paused) vocalAudio.pause();
   }
 
-  // ---- solo buttons: mutually exclusive: soloing one always un-solos
-  // the other; soloing the active one again (or anything, when nothing
-  // else is soloed) returns to "both audible". Initial state: only the
-  // instrumental. ----
-  let soloTrack = 'instrumental';
+  // ---- mute buttons: a plain, independent on/off per track, not a
+  // mutually-exclusive "solo" -- with only two tracks, solo's one real
+  // advantage (hear just one of several in a single click) doesn't
+  // apply; two independent mutes reach every combination in at most two
+  // clicks anyway, and have simpler, more predictable state (clicking
+  // one never silently changes the other). Initial state: instrumental
+  // audible, vocal muted. ----
+  let instrumentalMuted = false;
+  let vocalMuted = true;
   const soloInstrumentalBtn = document.getElementById('soloInstrumental');
   const soloVocalBtn = document.getElementById('soloVocal');
 
-  // Speaker-on / speaker-muted icons: hint at the solo effect (what you
-  // will actually hear) without spelling out the word "solo" anywhere.
+  // Speaker-on / speaker-muted icons hint at the effect (what you will
+  // actually hear) without spelling out "mute" redundantly alongside it.
   const ICON_AUDIBLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5a3 3 0 0 1 0 5"/><path d="M12.5 3.5a6 6 0 0 1 0 9"/></svg>';
   const ICON_MUTED = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/><path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/></svg>';
 
-  function applySolo() {
-    audio.muted = soloTrack === 'vocal';
-    vocalAudio.muted = soloTrack === 'instrumental';
-    soloInstrumentalBtn.setAttribute('aria-pressed', String(soloTrack === 'instrumental'));
-    soloVocalBtn.setAttribute('aria-pressed', String(soloTrack === 'vocal'));
-    soloInstrumentalBtn.querySelector('.solo-icon').innerHTML = audio.muted ? ICON_MUTED : ICON_AUDIBLE;
-    soloVocalBtn.querySelector('.solo-icon').innerHTML = vocalAudio.muted ? ICON_MUTED : ICON_AUDIBLE;
-    soloInstrumentalBtn.classList.toggle('muted', audio.muted);
-    soloVocalBtn.classList.toggle('muted', vocalAudio.muted);
-    document.getElementById('instrumentalWaveformImg').classList.toggle('muted', audio.muted);
-    document.getElementById('vocalWaveformImg').classList.toggle('muted', vocalAudio.muted);
+  function applyMuteState() {
+    audio.muted = instrumentalMuted;
+    vocalAudio.muted = vocalMuted;
+    // aria-pressed reflects the toggle itself (true = mute engaged), not
+    // any notion of "the" active track -- each button is independent.
+    soloInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
+    soloVocalBtn.setAttribute('aria-pressed', String(vocalMuted));
+    soloInstrumentalBtn.querySelector('.solo-icon').innerHTML = instrumentalMuted ? ICON_MUTED : ICON_AUDIBLE;
+    soloVocalBtn.querySelector('.solo-icon').innerHTML = vocalMuted ? ICON_MUTED : ICON_AUDIBLE;
+    soloInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
+    soloVocalBtn.classList.toggle('muted', vocalMuted);
+    document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
+    document.getElementById('vocalWaveformImg').classList.toggle('muted', vocalMuted);
   }
 
-  function toggleSolo(track) {
-    soloTrack = soloTrack === track ? null : track;
-    applySolo();
-  }
-
-  soloInstrumentalBtn.addEventListener('click', () => toggleSolo('instrumental'));
-  soloVocalBtn.addEventListener('click', () => toggleSolo('vocal'));
-  applySolo();
+  soloInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyMuteState(); });
+  soloVocalBtn.addEventListener('click', () => { vocalMuted = !vocalMuted; applyMuteState(); });
+  applyMuteState();
 
   // The big play/pause button lives in <main> (so it overlays the stage,
   // not the footer's own flex flow) but is positioned to sit directly
@@ -1057,6 +1176,27 @@
       resumeAfterScrub = false;
       play();
     }
+  }
+
+  // ---- phase-table nav buttons (see buildSegments()/NAV_SEGMENTS above) ----
+  const navBtns = Array.from(document.querySelectorAll('.nav-btn'));
+  function navTo(col, dir) {
+    const target = adjacentSegmentStart(col, currentBar, dir);
+    beginScrub();
+    stepTo(target === null ? (dir < 0 ? 0 : TOTAL_BARS) : target);
+    endScrub();
+  }
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', () => navTo(btn.dataset.col, Number(btn.dataset.dir)));
+  });
+  // Disabled only once truly at the start/end of the audio itself -- not
+  // just whenever the column has no adjacent segment (e.g. ">" during
+  // the Outro still jumps to the audio's actual end, and stays enabled
+  // for as long as that hasn't happened yet).
+  function updateNavButtons() {
+    navBtns.forEach(btn => {
+      btn.disabled = Number(btn.dataset.dir) < 0 ? currentBar === 0 : currentBar === TOTAL_BARS;
+    });
   }
 
   // The native range input fires 'input' continuously while dragging its
