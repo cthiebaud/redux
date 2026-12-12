@@ -25,6 +25,12 @@
     --vamp-light: hsl(from var(--vamp) h 45% 82%);
     --sequence-light: hsl(from var(--sequence) h 45% 82%);
     --climax-light: hsl(from var(--climax) h 45% 82%);
+
+    /* Shared transparency for every phase-color background painted over
+       .bg-image: .bg-tint itself and #timelineMap's section-color
+       gradient (see layoutTimelineMap()), so both fade the same amount
+       and the painting keeps showing through underneath. */
+    --tint-opacity: 0.85;
   }
 
   * { box-sizing: border-box; }
@@ -41,6 +47,37 @@
     flex-direction: column;
     background: var(--ink);
     transition: background-color 0.7s ease;
+  }
+
+  .bg-image {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: auto; /* intrinsic ratio preserved -- the scaled image is
+      wider than the viewport, so it overflows left/right instead of
+      being cropped top/bottom the way object-fit:cover would. */
+    z-index: -2;
+    pointer-events: none;
+    transform: translateX(var(--bg-pan, 0px)); /* JS-set, see
+      updateBgPan() -- pans across that overflow as the playhead moves,
+      right edge flush with the viewport at progress 0, left edge flush
+      at progress 1. */
+  }
+
+  .bg-tint {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--ink);
+    opacity: var(--tint-opacity); /* over .bg-image, kept in sync with
+      it (see render()) instead of body's own background-color, which
+      still sits further back as a fallback. */
+    transition: background-color 0.7s ease;
+    clip-path: url(#bgTintClip); /* excludes #timelineMap's own rect --
+      see updateBgTintClip() -- so that strip gets exactly one
+      translucent layer (its own), not this one stacked on top of it too. */
   }
 
   .credit {
@@ -235,6 +272,7 @@
     border-radius: 2px;
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
+    opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-image */
     /* background (only) set from JS: one horizontal section map
        (intro/vamp/sequence/climax/outro, each its own page bg color)
        spanning the full height of .tracks -- both rows and the gap.
@@ -479,6 +517,20 @@
     body, .facet { transition: none; }
   }
 </style>
+
+<img class="bg-image" src="Signorini,_Telemaco_-_L'alzaia_-_1864.jpg" alt="">
+<div class="bg-tint" id="bgTint"></div>
+<!-- Punches a #timelineMap-shaped hole in .bg-tint (see its clip-path
+     and updateBgTintClip()) so that strip isn't darkened by two stacked
+     translucent layers -- .bg-tint everywhere else, .timeline-map's own
+     opacity there instead, never both at once. A real (non-display:none)
+     but zero-size SVG -- clip-path/mask url() references into a
+     display:none ancestor don't reliably render in every browser. -->
+<svg width="0" height="0" style="position:absolute">
+  <clipPath id="bgTintClip" clipPathUnits="userSpaceOnUse">
+    <path id="bgTintClipPath" clip-rule="evenodd"></path>
+  </clipPath>
+</svg>
 
 <!-- Shared icon defs, referenced by <use> below instead of repeating
      each path inline (8 nav-btn chevrons use the first two; the mute
@@ -945,7 +997,7 @@
     currentBar = bar;
     const info = barInfo(bar);
     const bgVar = `var(--${phaseToVar(info.phase)})`;
-    document.body.style.backgroundColor = bgVar;
+    document.getElementById('bgTint').style.backgroundColor = bgVar;
     renderPhaseTable(info, bar);
     updateNavButtons();
     scrub.value = bar;
@@ -1038,12 +1090,28 @@
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
 
   const tracksEl = document.querySelector('.tracks');
+  const bgImageEl = document.querySelector('.bg-image');
+
+  // Pans .bg-image across its own left/right overflow (see its CSS --
+  // height:100%/width:auto keeps it wider than the viewport) in lockstep
+  // with the same progress fraction as the playhead: right edge flush at
+  // progress 0, left edge flush at progress 1.
+  function updateBgPan(progress) {
+    if (!bgImageEl.naturalWidth) return; // not decoded/laid out yet -- 'load' below retries
+    const overflow = window.innerWidth - bgImageEl.offsetWidth; // <= 0
+    bgImageEl.style.setProperty('--bg-pan', `${overflow * (1 - progress)}px`);
+  }
+  bgImageEl.addEventListener('load', () => updateBgPan(audio.duration ? audio.currentTime / audio.duration : 0));
 
   // Just the number .playhead's CSS (--pct, see .tracks/.playhead) turns
   // into a position -- no geometry read here at all, see --wave-start.
+  // Also drives .bg-image's pan (updateBgPan() above) off the same
+  // progress fraction, so any way the playhead can move -- scrubbing,
+  // stepping, resize, playback itself -- moves the background too.
   function updatePlayhead() {
-    if (!audio.duration) return;
-    tracksEl.style.setProperty('--pct', audio.currentTime / audio.duration);
+    const progress = audio.duration ? audio.currentTime / audio.duration : 0;
+    tracksEl.style.setProperty('--pct', progress);
+    updateBgPan(progress);
   }
 
   // ---- timeline map: a static, horizontal section map (one color per
@@ -1329,6 +1397,18 @@
   });
   timelineMapEl.addEventListener('pointerup', endScrub);
   timelineMapEl.addEventListener('pointercancel', endScrub);
+
+  // Punches #timelineMap's own rect out of .bg-tint (see its clip-path)
+  // -- an outer path covering the full viewport plus an inner one
+  // tracing #timelineMap, wound so clip-rule:evenodd subtracts it.
+  const bgTintClipPathEl = document.getElementById('bgTintClipPath');
+  function updateBgTintClip() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const r = timelineMapEl.getBoundingClientRect();
+    bgTintClipPathEl.setAttribute('d',
+      `M0,0 H${vw} V${vh} H0 Z M${r.left},${r.top} H${r.right} V${r.bottom} H${r.left} Z`);
+  }
+
   function handleResize() {
     updateCylinderGeometry();
     render(currentBar);
@@ -1336,6 +1416,7 @@
     layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
+    updateBgTintClip();
   }
   window.addEventListener('resize', handleResize);
   // Some mobile browsers (notably iOS Safari on rotation, or when the
@@ -1354,4 +1435,5 @@
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   layoutTimelineMap();
   updatePlayhead();
+  updateBgTintClip();
 </script>
