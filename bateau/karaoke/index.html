@@ -31,6 +31,13 @@
        gradient (see layoutTimelineMap()), so both fade the same amount
        and the painting keeps showing through underneath. */
     --tint-opacity: 0.85;
+
+    /* The play/pause button's own size, and the lane reserved for it --
+       .play-container -- in both orientations (see its CSS). Shared
+       here so the button and its lane can never drift out of sync. */
+    --play-size: clamp(2.5rem, 10vmin, 4.25rem);
+    --play-pad: 1rem;
+    --play-rail: calc(var(--play-size) + 2 * var(--play-pad));
   }
 
   * { box-sizing: border-box; }
@@ -395,23 +402,50 @@
        PERSPECTIVE in the script. */
   }
 
+  @media (aspect-ratio > 1) {
+    /* Landscape (width > height -- a perfect square counts as portrait,
+       see .play-container). Makes room for .play-container's fixed left
+       rail: place-items:center then centers the cylinder within what's
+       left, instead of the rail overlapping it. */
+    main { margin-left: var(--play-rail); }
+  }
+
+  /* The play button's lane -- .play-container -- a transparent box the
+     button is centered within, sized off the same --play-size/--play-pad
+     as the button itself (see :root) so the two can't drift apart.
+     Orientation is decided by aspect-ratio, not the `orientation` media
+     feature: a perfect square (ratio exactly 1) must fall to the
+     portrait branch below, but `orientation` itself calls a tie
+     landscape. */
+  .play-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+
+  @media (aspect-ratio > 1) {
+    .play-container {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: var(--play-rail);
+    }
+  }
+
+  @media (aspect-ratio <= 1) {
+    .play-container {
+      width: 100%;
+      height: var(--play-rail);
+    }
+  }
+
   .play-overlay {
-    position: absolute;
-    left: 1.75rem; /* = footer's own padding-left -- a position:absolute
-      child's "left:0" lands at the padding EDGE (outside the padding),
-      not where content actually starts, so this has to repeat that
-      value explicitly to land flush with .mute-btn below it (.tracks
-      carries no padding of its own -- see there). Still a static
-      constant either way, not a measurement. */
-    bottom: calc(100% + 1rem); /* footer's own top edge, plus a gap --
-      i.e. just above it, clear of the rotating drum's text entirely
-      (the actual reason for this placement, not just visual pairing
-      with the track label below). Static for the same reason
-      --wave-start is: nothing here is actually a measured quantity. */
-    width: clamp(3rem, 12vmin, 5rem); /* vmin, not vw -- scales with
-      whichever dimension is tighter, so a short/mobile-landscape
-      viewport shrinks it too, not just a narrow one. */
-    height: clamp(3rem, 12vmin, 5rem);
+    width: var(--play-size); /* vmin-based clamp (see :root) -- scales
+      with whichever viewport dimension is tighter, so a short/mobile-
+      landscape viewport shrinks it too, not just a narrow one. */
+    height: var(--play-size);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -421,7 +455,7 @@
     background: color-mix(in srgb, var(--ink) 55%, transparent);
     border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
     color: var(--parchment);
-    font-size: clamp(1.1rem, 4vmin, 1.8rem);
+    font-size: clamp(0.95rem, 3.4vmin, 1.55rem);
     line-height: 1;
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }
@@ -493,9 +527,10 @@
   .facet.is-front .text { color: var(--parchment); }
 
   footer {
-    position: relative; /* anchors .play-overlay, positioned above it */
     display: flex;
-    flex-direction: column; /* .tracks (full-width) stacked above the
+    flex-direction: column; /* in portrait, stacks .play-container (see
+      its own CSS -- in landscape it's a fixed left rail instead, out of
+      this flow entirely) above .tracks (full-width), itself above the
       scrub bar (also full-width) -- not side by side, unlike the old
       .transport+scrub row this replaced. */
     gap: 1.25rem;
@@ -597,7 +632,9 @@
 <audio id="audio" src="bateau_instrumental.mp3" preload="auto"></audio>
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
-  <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
+  <div class="play-container">
+    <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
+  </div>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <div class="track-row">
