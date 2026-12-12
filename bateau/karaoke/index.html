@@ -36,7 +36,7 @@
        .play-container -- in both orientations (see its CSS). Shared
        here so the button and its lane can never drift out of sync. */
     --play-size: clamp(2.5rem, 10vmin, 4.25rem);
-    --play-pad: 1rem;
+    --play-pad: 0.5rem;
     --play-rail: calc(var(--play-size) + 2 * var(--play-pad));
   }
 
@@ -89,8 +89,8 @@
 
   .credit {
     position: fixed;
-    top: 1.5rem;
-    left: 1.75rem;
+    top: 1.25rem;
+    left: 1rem;
     z-index: 10; /* always above .tracks (and everything in it), which
       otherwise ties with this at the same effective stacking level and
       wins on DOM order (it comes after .credit/.readout in the markup) */
@@ -388,7 +388,7 @@
     flex: 1;
     display: grid;
     place-items: center;
-    padding: 2rem;
+    padding: 0;
     min-height: 0;
     perspective: var(--persp, 4200px);
     touch-action: none; /* so a vertical swipe here scrubs instead of
@@ -428,8 +428,11 @@
     .play-container {
       position: fixed;
       left: 0;
-      top: 0;
-      bottom: 0;
+      top: var(--main-top, 0px); /* matches <main>'s own box (JS-set,
+        see updateMainRect()), not the full viewport -- the cylinder's
+        front facet centers within THAT box, not the viewport, so this
+        is what actually lines the button up with it vertically. */
+      height: var(--main-height, 100%);
       width: var(--play-rail);
     }
   }
@@ -495,23 +498,8 @@
       would steal taps meant for its buttons otherwise -- scoped here
       rather than on <main> so <main> itself can still receive the
       wheel/swipe gestures that scrub the playhead. */
-    transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease, background-color 0.6s ease;
+    transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
     will-change: transform, opacity, filter;
-    /* a faint panel tint + seams, so the drum's structure (and the fact
-       it's turning) stays visible even on a blank facet */
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--parchment) 5%, transparent) 50%,
-      transparent 100%
-    );
-    border-top: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 14%, transparent);
-  }
-
-  .facet.is-front {
-    background: none;
-    border-color: transparent;
   }
 
   .facet .text {
@@ -533,9 +521,9 @@
       this flow entirely) above .tracks (full-width), itself above the
       scrub bar (also full-width) -- not side by side, unlike the old
       .transport+scrub row this replaced. */
-    gap: 1.25rem;
-    padding: 1rem 1.75rem;
-    border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent);
+    gap: 1rem;
+    padding: 1rem 1rem;
+    /* border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent); */
   }
 
   input[type="range"] {
@@ -791,7 +779,7 @@
     // tracks the same phase -- see render()), so the word itself echoes
     // the section's color while staying readable against it.
     sectionCellEl.style.color = `var(--${phaseToVar(info.phase)}-light)`;
-    barCellEl.textContent = bar === 0 ? '—' : bar; // 0 isn't a counted bar (see stepTo)
+    barCellEl.textContent = (bar < 1 || bar > TOTAL_BARS) ? '—' : bar; // not a counted bar (see stepTo/NAV_MIN/MAX_BAR)
   }
 
   const INTRO_BARS = 4;       // bars 1-4: true instrumental intro
@@ -808,13 +796,47 @@
     return BAR1_TIME + (bar - 1) * SECONDS_PER_BAR;
   }
 
+  // ---- extending the bar grid into the pre-roll and outro tail, so
+  // every reachable position -- however it's reached (dragging, nav
+  // buttons, cylinder wheel/swipe, or just playing through) -- is one
+  // bar-length step from the next, with only the very first and very
+  // last (necessarily -- they're bounded by the audio itself, not by
+  // this song's bar grid) possibly shorter. The grid formula above
+  // already extends fine to bar numbers outside 1..TOTAL_BARS; these
+  // just mark where it has to stop and hand off to the audio's own
+  // t=0/t=duration instead of the next (nonexistent) full bar. ----
+
+  // How far before bar 1 the grid still fits a full extra bar: with
+  // this song's fixed BAR1_TIME/SECONDS_PER_BAR, barStartTime(0) is
+  // ~2.78s -- always > 0 -- so there's always exactly one such bar, and
+  // NAV_MIN (one more step back, forced to the true t=0) is constant.
+  const NAV_MIN = -1;
+
+  // The symmetric extent after TOTAL_BARS depends on audio.duration, so
+  // it's computed once that's known (see updateBarRange()) -- these are
+  // just its initial, pre-metadata fallback values (matching the old,
+  // un-extended behavior until then).
+  let MAX_BAR = TOTAL_BARS;
+  let NAV_MAX = TOTAL_BARS;
+  let HAS_END_BOUNDARY = false;
+
+  function timeForBar(bar) {
+    if (bar === NAV_MIN) return 0;
+    if (HAS_END_BOUNDARY && bar === NAV_MAX) return audio.duration;
+    return barStartTime(bar);
+  }
+
   function barAtTime(t) {
-    // Clamped at 0, not 1: bar 0 is a real, held state throughout the
-    // pre-roll (before BAR1_TIME), so the 0->1 transition fires exactly
-    // when the audio reaches that real timestamp - not whenever play()
-    // happened to be clicked.
+    // Clamped at NAV_MIN, not NAV_MAX: the latter (like the old bar 0
+    // before this grid extended past it) is a real, held state reached
+    // only by crossing it, continuously, in time -- the 0->1 style
+    // transition fires exactly when the audio reaches that real
+    // timestamp, not whenever play() happened to be clicked. NAV_MAX
+    // itself -- a single instant, not a span of time anything can be
+    // "at" on the way past -- is never produced by this formula; reach
+    // it explicitly instead (stepTo(NAV_MAX), or see seekFromClientX()).
     const bar = Math.floor((t - BAR1_TIME) / SECONDS_PER_BAR) + 1;
-    return Math.max(0, Math.min(TOTAL_BARS, bar));
+    return Math.max(NAV_MIN, Math.min(MAX_BAR, bar));
   }
 
   function barInfo(bar) {
@@ -899,11 +921,21 @@
       step++;
     }
   }
-  // "Bar 0" (held throughout the pre-roll) sits one real step behind
-  // bar 1 - this is what makes 0->1 an ordinary single-step transition,
-  // not a special case.
-  BAR_TO_STEP[0] = BAR_TO_STEP[1] - 1;
   const TOTAL_STEPS = STEPS.length;
+
+  // Generalizes BAR_TO_STEP[bar] (only ever populated for 1..TOTAL_BARS
+  // above) down through bar 0 and the rest of the pre-roll, and up past
+  // TOTAL_BARS through the outro tail (see NAV_MIN/MAX_BAR) -- each one
+  // further past either end is just one more step, same direction
+  // (updateCylinder() already renders any step outside [0, TOTAL_STEPS)
+  // as a blank facet, which is exactly what bar 0 -- one step behind bar
+  // 1 -- already relied on to make 0->1 an ordinary single-step
+  // transition, not a special case).
+  function stepForBar(bar) {
+    if (bar < 1) return BAR_TO_STEP[1] - (1 - bar);
+    if (bar > TOTAL_BARS) return BAR_TO_STEP[TOTAL_BARS] + (bar - TOTAL_BARS);
+    return BAR_TO_STEP[bar];
+  }
 
   const quatrainCellEl = document.getElementById('quatrainCell');
   const verseCellEl = document.getElementById('verseCell');
@@ -913,7 +945,8 @@
   const playBtn = document.getElementById('playBtn');
   const cylinderEl = document.getElementById('cylinder');
 
-  scrub.max = TOTAL_BARS;
+  scrub.min = NAV_MIN;
+  scrub.max = TOTAL_BARS; // widened once the real extent is known, see updateBarRange()
 
   // ---- the N-sided (tunable) drum ----
   const N = 12;              // number of facets around the cylinder - tunable
@@ -1043,7 +1076,7 @@
     // blank included) instead of 1 - a normal CSS transition already
     // covers that in the same duration as a single step, so it reads as
     // one bigger rotation, not two separate stops.
-    updateCylinder(BAR_TO_STEP[bar]);
+    updateCylinder(stepForBar(bar));
   }
 
   const audio = document.getElementById('audio');
@@ -1126,6 +1159,21 @@
   vocalAudio.addEventListener('loadedmetadata', layoutWaveforms);
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
 
+  // Widens MAX_BAR/NAV_MAX/HAS_END_BOUNDARY (see their declarations)
+  // once the real audio length is known: as many extra full-bar-length
+  // steps as fit past TOTAL_BARS, plus one final short one (NAV_MAX) if
+  // there's enough of a remainder left to be worth its own step.
+  function updateBarRange() {
+    if (!audio.duration) return;
+    let bar = TOTAL_BARS;
+    while (barStartTime(bar + 1) <= audio.duration) bar++;
+    MAX_BAR = bar;
+    HAS_END_BOUNDARY = (audio.duration - barStartTime(MAX_BAR)) > 0.05;
+    NAV_MAX = HAS_END_BOUNDARY ? MAX_BAR + 1 : MAX_BAR;
+    scrub.max = NAV_MAX;
+  }
+  audio.addEventListener('loadedmetadata', updateBarRange);
+
   const tracksEl = document.querySelector('.tracks');
   const bgImageEl = document.querySelector('.bg-image');
 
@@ -1206,17 +1254,15 @@
   }
 
   function stepTo(bar) {
-    // 0 isn't a real bar - it's its own "start of audio" position
-    // (the pre-roll, t=0), distinct from and one step before bar 1 -
-    // which now gets its own natural timestamp (barStartTime(1) ==
-    // BAR1_TIME) like every other bar, rather than also being forced to
-    // t=0: that was only ever needed back when 0 and 1 were conflated
-    // into a single reachable target, to make sure landing on "bar 1"
-    // didn't skip the pre-roll - now that 0 is reachable in its own
-    // right, that workaround would just make starting playback from a
-    // displayed "bar 1" jump to the pre-roll instead of bar 1 itself.
-    bar = Math.max(0, Math.min(TOTAL_BARS, bar));
-    audio.currentTime = bar === 0 ? 0 : barStartTime(bar);
+    // NAV_MIN/NAV_MAX, not 0/TOTAL_BARS: the real bar grid (see
+    // barStartTime()) now extends a bit past both ends -- one full bar
+    // before bar 1 (always possible, see NAV_MIN) and as many as fit
+    // between TOTAL_BARS and the audio's actual end (see MAX_BAR) --
+    // so that every reachable position, including the two ends
+    // themselves, is one ordinary step from the next, not some being
+    // reachable only by playing through them (see timeForBar()).
+    bar = Math.max(NAV_MIN, Math.min(NAV_MAX, bar));
+    audio.currentTime = timeForBar(bar);
     render(bar);
     syncVocal(true);
     updatePlayhead();
@@ -1301,7 +1347,7 @@
   function navTo(col, dir) {
     const target = adjacentSegmentStart(col, currentBar, dir);
     beginScrub();
-    stepTo(target === null ? (dir < 0 ? 0 : TOTAL_BARS) : target);
+    stepTo(target === null ? (dir < 0 ? NAV_MIN : NAV_MAX) : target);
     endScrub();
   }
   navBtns.forEach(btn => {
@@ -1313,7 +1359,7 @@
   // for as long as that hasn't happened yet).
   function updateNavButtons() {
     navBtns.forEach(btn => {
-      btn.disabled = Number(btn.dataset.dir) < 0 ? currentBar === 0 : currentBar === TOTAL_BARS;
+      btn.disabled = Number(btn.dataset.dir) < 0 ? currentBar === NAV_MIN : currentBar === NAV_MAX;
     });
   }
 
@@ -1421,7 +1467,12 @@
   function seekFromClientX(clientX) {
     const rect = timelineMapEl.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    stepTo(barAtTime(frac * audio.duration));
+    // The right edge (frac 1) is special-cased straight to NAV_MAX:
+    // barAtTime() can't ever produce it on its own (there's no amount of
+    // time, however close to audio.duration, that's actually PAST it --
+    // see its own comment), so without this a drag all the way to the
+    // edge would still fall one (short) bar short of it.
+    stepTo(frac >= 1 ? NAV_MAX : barAtTime(frac * audio.duration));
   }
   timelineMapEl.addEventListener('pointerdown', e => {
     timelineMapEl.setPointerCapture(e.pointerId);
@@ -1446,6 +1497,16 @@
       `M0,0 H${vw} V${vh} H0 Z M${r.left},${r.top} H${r.right} V${r.bottom} H${r.left} Z`);
   }
 
+  // Lines up .play-container's landscape rail with <main>'s own box
+  // (see its CSS) instead of the full viewport -- the cylinder's front
+  // facet centers within THAT box (it's what place-items:center on
+  // <main> is centering it in), not the viewport as a whole.
+  function updateMainRect() {
+    const r = mainEl.getBoundingClientRect();
+    document.documentElement.style.setProperty('--main-top', r.top + 'px');
+    document.documentElement.style.setProperty('--main-height', r.height + 'px');
+  }
+
   function handleResize() {
     updateCylinderGeometry();
     render(currentBar);
@@ -1454,6 +1515,7 @@
     layoutTimelineMap();
     updatePlayhead();
     updateBgTintClip();
+    updateMainRect();
   }
   window.addEventListener('resize', handleResize);
   // Some mobile browsers (notably iOS Safari on rotation, or when the
@@ -1471,6 +1533,8 @@
   updateReadoutClash();
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   layoutTimelineMap();
+  updateBarRange();
   updatePlayhead();
   updateBgTintClip();
+  updateMainRect();
 </script>
