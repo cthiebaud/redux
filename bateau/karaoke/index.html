@@ -51,7 +51,16 @@
   * { box-sizing: border-box; }
 
   html, body {
-    height: 100%;
+    height: 100%; /* fallback for browsers without dvh -- an unsupported
+      value in the next declaration is ignored at parse time, leaving
+      this one in effect, not overridden by a later "auto" or similar. */
+    height: 100dvh; /* tracks the mobile browser's dynamic toolbar (e.g.
+      Chrome's URL bar hiding/showing on scroll) -- plain 100% resolves
+      against the LARGEST the viewport can ever be (toolbar hidden),
+      so getBoundingClientRect() measurements (updatePlayY() etc.) end
+      up assuming more vertical space exists than is actually visible
+      whenever the toolbar is shown, pushing everything measured off of
+      that -- including the play button's --play-y -- too high. */
     margin: 0;
     overflow: hidden;
     font-family: 'Spectral', Georgia, serif;
@@ -95,13 +104,33 @@
       translucent layer (its own), not this one stacked on top of it too. */
   }
 
-  .credit {
+  /* Its two children -- .title (left) and .readout (phase-table, right)
+     -- are its only job: position and show/hide itself as a whole, then
+     get out of their way. */
+  header {
     position: fixed;
     top: 1.25rem;
     left: 1rem;
+    right: 1.75rem;
     z-index: 10; /* always above .tracks (and everything in it), which
       otherwise ties with this at the same effective stacking level and
-      wins on DOM order (it comes after .credit/.readout in the markup) */
+      wins on DOM order (it comes after header in the markup) */
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  @media (aspect-ratio > 1) and (max-height: 480px) {
+    /* Small-screen mobile landscape: the title bar eats a large share of
+       the little vertical space there is, for not much value -- drop it
+       (and .readout along with it, see updateReadoutClash()). aspect-
+       ratio, not the `orientation` media feature, for the same reason as
+       elsewhere (.play-container etc.) -- a perfect square must count as
+       portrait, but `orientation` calls a tie landscape. */
+    header { display: none; }
+  }
+
+  .title {
     font-size: 1.25rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -109,18 +138,18 @@
     font-style: italic;
   }
 
-  .credit b {
+  .title b {
     font-style: normal;
     color: var(--parchment);
     font-weight: 600;
     white-space: nowrap;
   }
 
-  .credit-author {
+  .title-author {
     text-transform: none; /* "Arthur Rimbaud" in natural case, against
-      .credit's own uppercase */
+      .title's own uppercase */
     font-size: 0.9rem;
-    color: var(--parchment); /* brighter than .credit's own dim default */
+    color: var(--parchment); /* brighter than .title's own dim default */
     white-space: nowrap;
   }
 
@@ -141,9 +170,20 @@
     cursor: pointer;
   }
 
-  .credit-link:hover, .credit-link:focus-visible { color: var(--phosphor); }
-  .credit-link:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
   .credit-link svg { width: 100%; height: 100%; }
+
+  /* The trigger itself (.info-credit's direct child) is a bit bigger
+     than the real links inside its popup (.info-credit-tip's own
+     .credit-link, untouched by this -- a descendant, not a child) --
+     easier to find/tap as the one thing always visible on the page.
+     It's a plain "ℹ" (U+2139) character, not an SVG icon like the
+     others, so sizing it is font-size, not width/height. */
+  .info-credit > .credit-link {
+    width: auto;
+    height: auto;
+    font-size: 19px;
+    line-height: 1;
+  }
 
   /* The poem's and the background painting's credits, bottom-right,
      just above the waveforms -- each a trigger revealing a text+link
@@ -167,18 +207,37 @@
       viewport's bottom edge, unlike the old top-left .bg-credit-tip
       this replaced */
     right: 0;
-    margin-bottom: 0.6rem;
+    padding-bottom: 0.6rem; /* an invisible bridge to the trigger below,
+      not a margin -- padding is still part of THIS element's own box,
+      so the pointer moving from the trigger up into the popup never
+      crosses a dead zone that belongs to neither, which would otherwise
+      drop the hover state (and the popup) before a click on one of its
+      links can land. */
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .info-credit-tip-inner {
+    display: block; /* .info-credit-tip itself needs no such rule -- its
+      position:absolute alone already forces it block-level regardless of
+      being a <span> -- but this one's a static, ordinary descendant,
+      and this holds its own block children (.info-credit-line) to the
+      shared width the width/text-align below need, instead of each
+      shrinking to its own text independently. */
     padding: 0.5rem 0.75rem;
     background: color-mix(in srgb, var(--ink) 85%, transparent);
     border: 1px solid color-mix(in srgb, var(--parchment) 20%, transparent);
     border-radius: 4px;
     font-size: 0.8rem;
     color: var(--parchment);
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(4px);
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    text-align: right;
+    width: calc(100vw - 2rem); /* not max-width, and no fixed-rem cap --
+      always fills the actual available width (viewport minus a small,
+      even margin on each side) rather than shrinking to whatever the
+      two lines' own text needs, or stopping short of that on a screen
+      wider than some arbitrary fixed size. */
   }
 
   .info-credit:hover .info-credit-tip,
@@ -188,13 +247,16 @@
     transform: translateY(0);
   }
 
+  .info-credit-line {
+    width: 100%; /* explicit, not just the default block behavior --
+      .info-credit-tip itself is shrink-to-fit (no declared width), so
+      without this each line could end up sized to its OWN text instead
+      of the tip's shared resolved width, defeating text-align:right. */
+  }
+  .info-credit-line + .info-credit-line { margin-top: 0.35rem; }
   .info-credit-tip .credit-link { margin-left: 0.4rem; }
 
   .readout {
-    position: fixed;
-    top: 1.5rem;
-    right: 1.75rem;
-    z-index: 10; /* see .credit */
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
@@ -283,14 +345,11 @@
     pointer-events: auto;
   }
 
-  .nav-btn:hover { color: var(--phosphor); }
-  .nav-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 1px; }
-
   /* Disabled (already at the start/end of the audio): still revealed on
-     hover/focus like any other nav-btn, but dimmed and inert -- no
-     phosphor affordance, since there's genuinely no action here. */
+     hover/focus like any other nav-btn, but dimmed and inert -- no hover
+     affordance at all (see the shared hover rule below), since there's
+     genuinely no action here. */
   .nav-btn:disabled { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); cursor: default; }
-  .nav-btn:disabled:hover { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); }
 
 
   .tracks {
@@ -382,11 +441,9 @@
     text-decoration: line-through;
   }
 
-  /* Same hover/focus affordance as .play-overlay, muted or not -- all
-     three controls (play/pause, two mutes) signal "clickable" the same
-     way: phosphor on hover/focus. */
-  .mute-btn:hover { border-color: var(--phosphor); color: var(--phosphor); }
-  .mute-btn:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 2px; }
+  /* Hover affordance -- see the shared rule below -- is the same, muted
+     or not, as .play-overlay's: all three controls (play/pause, two
+     mutes) signal "clickable" the same understated way. */
 
   .mute-icon {
     display: inline-flex;
@@ -471,6 +528,17 @@
        rail: place-items:center then centers the cylinder within what's
        left, instead of the rail overlapping it. */
     main { margin-left: var(--play-rail); }
+
+    /* Shifts the 3D vanishing point down by the same amount .stage
+       itself moves (see its own transform) -- JS-set --stage-offset,
+       see updatePlayY() -- so the perspective origin stays centered ON
+       the stage at its new position instead of lagging behind at
+       <main>'s old, unshifted center, which would skew the text as if
+       viewed from an angle (exactly what keeping it centered here was
+       already guarding against -- see main's own comment above). */
+    main { perspective-origin: 50% calc(50% + var(--stage-offset, 0px)); }
+
+    .stage { transform: translateY(var(--stage-offset, 0px)); }
   }
 
   /* The play button's lane -- .play-container -- a transparent box the
@@ -491,12 +559,16 @@
     .play-container {
       position: fixed;
       left: 0;
-      top: var(--main-top, 0px); /* matches <main>'s own box (JS-set,
-        see updateMainRect()), not the full viewport -- the cylinder's
-        front facet centers within THAT box, not the viewport, so this
-        is what actually lines the button up with it vertically. */
-      height: var(--main-height, 100%);
+      top: var(--play-y, 50%); /* JS-set, see updatePlayY() -- 40% of
+        the way from the header's bottom edge (0 if it's hidden, see its
+        own media query) down to the footer's top edge, not simply the
+        viewport's vertical center. */
+      transform: translateY(-50%);
       width: var(--play-rail);
+      height: var(--play-size); /* exactly the button's own height, so
+        centering it in this box (its parent's display:flex) and then
+        shifting the box up by half of THIS height (the transform above)
+        lands the button's own center exactly at --play-y. */
     }
   }
 
@@ -521,14 +593,30 @@
     background: color-mix(in srgb, var(--ink) 55%, transparent);
     border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
     color: var(--parchment);
-    font-size: clamp(0.95rem, 3.4vmin, 1.55rem);
-    line-height: 1;
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }
 
-  .play-overlay:hover { border-color: var(--phosphor); color: var(--phosphor); }
-  .play-overlay:focus-visible { outline: 1px solid var(--phosphor); outline-offset: 3px; }
+  .play-overlay svg {
+    width: clamp(0.95rem, 3.4vmin, 1.55rem); /* same clamp the glyph's
+      own font-size used to carry */
+    height: clamp(0.95rem, 3.4vmin, 1.55rem);
+  }
+
   .play-overlay:active { transform: scale(0.94); }
+
+  /* Hover, shared by every clickable control on the page (nav-btn,
+     credit-link, the mute buttons, this one) -- no color change, just a
+     very slight "thicker" look via a tight drop-shadow halo, which reads
+     the same whether the control's content is text, a filled icon, or a
+     stroked one. No dedicated :focus-visible styling anymore either --
+     a phosphor outline/color swap on both hover and focus read as too
+     shiny; the browser's own default focus ring is enough now. */
+  .credit-link:hover,
+  .nav-btn:hover:not(:disabled),
+  .mute-btn:hover,
+  .play-overlay:hover {
+    filter: drop-shadow(0 0 0.35px currentColor);
+  }
 
   .stage {
     position: relative;
@@ -638,21 +726,19 @@
     <polyline points="15 3 21 3 21 9"/>
     <line x1="10" y1="14" x2="21" y2="3"/>
   </symbol>
-  <symbol id="icon-info" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
-    <circle cx="8" cy="8" r="6.5"/>
-    <line x1="8" y1="7.3" x2="8" y2="11.5"/>
-    <circle cx="8" cy="4.7" r="0.8" fill="currentColor" stroke="none"/>
-  </symbol>
-  <symbol id="icon-image" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="1.5" y="2.5" width="13" height="11" rx="1.2"/>
-    <circle cx="5.5" cy="6" r="1.1" fill="currentColor" stroke="none"/>
-    <path d="M2 11.5l3.5-3.5 2.5 2.5 2-2 3.5 3.5"/>
-  </symbol>
+  <!-- A drawn shape, not the ▶/❚❚ text glyphs these replaced: a font's
+       own glyph metrics rarely center the visible ink within its
+       character cell, so centering the TEXT doesn't center the SHAPE --
+       exactly the asymmetry those glyphs showed. A symmetric viewBox
+       here means flexbox centering on .play-overlay actually centers it. -->
+  <symbol id="icon-play" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l11 6-11 6z"/></symbol>
+  <symbol id="icon-pause" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></symbol>
 </svg>
 
-<div class="credit">
+<header>
+<div class="title">
   <b>Le Bateau ivre</b>
-  <span class="credit-author">— Arthur Rimbaud, 1871</span>
+  <span class="title-author">— Arthur Rimbaud, 1871</span>
 </div>
 <div class="readout">
   <table class="phase-table" id="phaseTable">
@@ -682,6 +768,7 @@
     </tr>
   </table>
 </div>
+</header>
 
 <main>
   <div class="stage">
@@ -693,19 +780,16 @@
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
   <div class="play-container">
-    <button class="play-overlay" id="playBtn" aria-label="Lecture">▶</button>
+    <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="#icon-play"></use></svg></button>
   </div>
   <div class="footer-credits">
     <span class="info-credit">
-      <button class="credit-link" aria-label="Crédit du poème" aria-describedby="poemCreditTip"><svg><use href="#icon-info"></use></svg></button>
-      <span class="info-credit-tip" id="poemCreditTip" role="tooltip">
-        <i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a>
-      </span>
-    </span>
-    <span class="info-credit">
-      <button class="credit-link" aria-label="Crédit de l'image de fond" aria-describedby="bgCreditTip"><svg><use href="#icon-image"></use></svg></button>
-      <span class="info-credit-tip" id="bgCreditTip" role="tooltip">
-        <b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a>
+      <button class="credit-link" aria-label="Crédits" aria-describedby="creditsTip">ℹ</button>
+      <span class="info-credit-tip" id="creditsTip" role="tooltip">
+        <span class="info-credit-tip-inner">
+          <div class="info-credit-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
+          <div class="info-credit-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
+        </span>
       </span>
     </span>
   </div>
@@ -1029,6 +1113,7 @@
   const barCellEl = document.getElementById('barCell');
   const scrub = document.getElementById('scrub');
   const playBtn = document.getElementById('playBtn');
+  const playBtnUse = playBtn.querySelector('use');
   const cylinderEl = document.getElementById('cylinder');
 
   scrub.min = NAV_MIN;
@@ -1315,21 +1400,31 @@
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // On narrow viewports .credit (the title) and .readout (the quatrain/
-  // verse/section table), both fixed top corners, can run into each
-  // other -- drop the table rather than let it overlap the title.
+  // On narrow viewports .title and .readout (the quatrain/verse/section
+  // table), header's two flex children, can run into each other --
+  // drop the table rather than let it overlap the title.
   // #phaseTable is static, fixed-width markup (only its cells' text ever
   // changes), so a single measurement is representative regardless of
   // what's currently showing -- this is purely a function of viewport
   // size, decided here on load/resize.
   function updateReadoutClash() {
-    const creditEl = document.querySelector('.credit');
     const readoutEl = document.querySelector('.readout');
 
+    // The header's own small-screen-landscape visibility (see its media
+    // query) governs .readout first, independently of the width-based
+    // clash below: once the header's hidden, .title contributes no
+    // width at all, so that check alone would actually conclude "no
+    // clash" and show .readout anyway -- the opposite of what's wanted.
+    if (getComputedStyle(document.querySelector('header')).display === 'none') {
+      readoutEl.style.display = 'none';
+      return;
+    }
+
+    const titleEl = document.querySelector('.title');
     readoutEl.style.display = 'block'; // reveal to measure (CSS default is none)
-    const creditRect = creditEl.getBoundingClientRect();
+    const titleRect = titleEl.getBoundingClientRect();
     const readoutRect = readoutEl.getBoundingClientRect();
-    const clash = creditRect.right + 16 > readoutRect.left;
+    const clash = titleRect.right + 16 > readoutRect.left;
     readoutEl.style.display = clash ? 'none' : 'block';
   }
 
@@ -1371,7 +1466,7 @@
 
   function play() {
     playing = true;
-    playBtn.textContent = '❚❚';
+    playBtnUse.setAttribute('href', '#icon-pause');
     playBtn.setAttribute('aria-label', 'Pause'); // same word in French
     // No special-casing needed: currentBar starts at 0 (a real, held
     // state through the pre-roll), so 0->1 is just an ordinary single
@@ -1384,7 +1479,7 @@
 
   function pause() {
     playing = false;
-    playBtn.textContent = '▶';
+    playBtnUse.setAttribute('href', '#icon-play');
     playBtn.setAttribute('aria-label', 'Lecture');
     audio.pause();
     vocalAudio.pause();
@@ -1583,14 +1678,33 @@
       `M0,0 H${vw} V${vh} H0 Z M${r.left},${r.top} H${r.right} V${r.bottom} H${r.left} Z`);
   }
 
-  // Lines up .play-container's landscape rail with <main>'s own box
-  // (see its CSS) instead of the full viewport -- the cylinder's front
-  // facet centers within THAT box (it's what place-items:center on
-  // <main> is centering it in), not the viewport as a whole.
-  function updateMainRect() {
-    const r = mainEl.getBoundingClientRect();
-    document.documentElement.style.setProperty('--main-top', r.top + 'px');
-    document.documentElement.style.setProperty('--main-height', r.height + 'px');
+  // Where .play-container's landscape rail centers the button vertically
+  // (see its CSS) -- 40% of the way down from <header>'s bottom edge (0
+  // if it's hidden -- see its own small-screen media query) to the
+  // waveforms' own top edge. Neither edge is a fixed value, so this is
+  // measured, not assumed.
+  function updatePlayY() {
+    const headerEl = document.querySelector('header');
+    const headerBottom = getComputedStyle(headerEl).display === 'none'
+      ? 0
+      : headerEl.getBoundingClientRect().bottom;
+    // tracksEl's top, not footer's own -- footer's box starts higher
+    // than that (its own top padding, then .footer-credits' row), which
+    // is still visually part of the image, not yet the waveforms.
+    const tracksTop = tracksEl.getBoundingClientRect().top;
+    const y = headerBottom + 0.4 * (tracksTop - headerBottom);
+    document.documentElement.style.setProperty('--play-y', `${y}px`);
+
+    // Shifts the cylinder (see .stage's transform) from <main>'s own
+    // center -- place-items:center's natural target -- down to this
+    // same --play-y, so the front-facing verse lines up with the button.
+    // perspective-origin (see main's) shifts by the same amount, so the
+    // 3D vanishing point moves WITH the stage instead of staying behind
+    // at <main>'s old center, which would otherwise skew the text as if
+    // viewed from an angle.
+    const mainRect = mainEl.getBoundingClientRect();
+    const mainCenter = mainRect.top + mainRect.height / 2;
+    document.documentElement.style.setProperty('--stage-offset', `${y - mainCenter}px`);
   }
 
   function handleResize() {
@@ -1601,7 +1715,7 @@
     layoutTimelineMap();
     updatePlayhead();
     updateBgTintClip();
-    updateMainRect();
+    updatePlayY();
   }
   window.addEventListener('resize', handleResize);
   // Some mobile browsers (notably iOS Safari on rotation, or when the
@@ -1622,5 +1736,5 @@
   updateBarRange();
   updatePlayhead();
   updateBgTintClip();
-  updateMainRect();
+  updatePlayY();
 </script>
