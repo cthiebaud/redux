@@ -573,9 +573,30 @@
   }
 
   @media (aspect-ratio <= 1) {
-    .play-container {
-      width: 100%;
+    /* In portrait, .play-container no longer gets its own full-width
+       row -- it now shares .play-row with .footer-credits, centered
+       there regardless of that row's width, while .footer-credits (see
+       its own media-query-free CSS, still display:flex;justify-content:
+       flex-end) sits right-aligned in the same row via its own absolute
+       positioning below. (Landscape is untouched: .play-container still
+       escapes this entirely via its own position:fixed above, leaving
+       .play-row around .footer-credits alone, same as before.) */
+    .play-row {
+      position: relative;
       height: var(--play-rail);
+    }
+    .play-container {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: auto;
+      height: auto;
+    }
+    .footer-credits {
+      position: absolute;
+      right: 0;
+      bottom: 0;
     }
   }
 
@@ -667,11 +688,12 @@
 
   footer {
     display: flex;
-    flex-direction: column; /* in portrait, stacks .play-container (see
-      its own CSS -- in landscape it's a fixed left rail instead, out of
-      this flow entirely) above .tracks (full-width), itself above the
-      scrub bar (also full-width) -- not side by side, unlike the old
-      .transport+scrub row this replaced. */
+    flex-direction: column; /* in portrait, stacks .play-row (play button
+      + footer-credits, see their own CSS) above .tracks (full-width),
+      itself above the scrub bar (also full-width) -- not side by side,
+      unlike the old .transport+scrub row this replaced. In landscape
+      .play-container escapes this entirely via its own position:fixed,
+      leaving .play-row around .footer-credits alone. */
     gap: 1rem;
     padding: 1rem 1rem;
     /* border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent); */
@@ -779,6 +801,7 @@
 <audio id="audio" src="bateau_instrumental.mp3" preload="auto"></audio>
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
+  <div class="play-row">
   <div class="play-container">
     <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="#icon-play"></use></svg></button>
   </div>
@@ -792,6 +815,7 @@
         </span>
       </span>
     </span>
+  </div>
   </div>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
