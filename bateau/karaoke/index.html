@@ -11,6 +11,7 @@
 <meta property="og:image:alt" content="Le karaoké du Bateau ivre, vers « Comme je descendais des Fleuves impassibles », sur fond de L'Alzaia de Telemaco Signorini.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="record.css">
 
 <style>
   :root {
@@ -441,6 +442,54 @@
     text-decoration: line-through;
   }
 
+  /* Reset for an icon button living inside a .mute-btn-styled wrapper
+     (see #vocalToolbar above) -- the wrapper already carries the
+     border/padding/min-width, so each icon inside it (the mute toggle,
+     and whatever record.js adds alongside it) is just bare and
+     borderless, sized by its own svg. */
+  .vocal-toolbar-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* Spreads #vocalToolbar's own icon buttons to its two edges (like
+     .nav-btn's prev/next elsewhere on the page) instead of .mute-btn's
+     shared justify-content:center, which would just cluster them in
+     the middle -- scoped to this one id so #muteInstrumental's own
+     icon+text content (also .mute-btn, just the one style of control)
+     is untouched. Reads fine with one button (nothing to space, see
+     .mute-btn's own centering) or three. */
+  #vocalToolbar {
+    justify-content: space-around;
+  }
+
+  /* #reverbToggle's own off state -- aria-pressed="true" means the
+     reverb send is cut, same "pressed = muted/off" convention as the
+     mute buttons elsewhere, just scoped to this one button rather
+     than the whole toolbar (muting vocals and disabling reverb are
+     independent, so dimming the whole box for this one wouldn't be
+     accurate). */
+  #reverbToggle[aria-pressed="true"] {
+    color: var(--parchment-dim);
+  }
+
+  /* Unlike #muteVocal's icon (wrapped in .mute-icon, sized there),
+     this one's svg is a direct child with no wrapper -- without an
+     explicit size an <svg> with no width/height attributes falls back
+     to a large intrinsic default, not anything related to its own
+     viewBox. */
+  #reverbToggle svg {
+    width: 13px;
+    height: 13px;
+  }
+
   /* Hover affordance -- see the shared rule below -- is the same, muted
      or not, as .play-overlay's: all three controls (play/pause, two
      mutes) signal "clickable" the same understated way. */
@@ -483,6 +532,28 @@
   }
 
   .waveform img.muted {
+    opacity: 0.3;
+  }
+
+  /* The vocal row's own waveform -- unlike the single, always-present
+     instrumental image above, it has to represent an arbitrary number
+     of vocal tracks at their own offsets (see renderVocalWaveforms()),
+     so it spans the row's full width and draws itself rather than
+     being one positioned image. A track excluded by its OWN mute is
+     simply never drawn into it -- but #muteVocal's master mute is a
+     separate matter (see setVocalsMasterMuted()): it doesn't change
+     what gets drawn, just dims the canvas as a whole, the same way
+     .waveform img.muted does for the instrumental's own image. */
+  .waveform canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .waveform canvas.muted {
     opacity: 0.3;
   }
 
@@ -743,6 +814,11 @@
     <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
     <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
   </symbol>
+  <symbol id="icon-reverb" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+    <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+    <circle cx="8" cy="8" r="4" opacity="0.7"/>
+    <circle cx="8" cy="8" r="6.5" opacity="0.4"/>
+  </symbol>
   <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
     <polyline points="15 3 21 3 21 9"/>
@@ -824,8 +900,17 @@
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
     </div>
     <div class="track-row">
-      <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span>Texte</button>
-      <div class="waveform"><img id="vocalWaveformImg" src="waveform_vocal.png" alt=""></div>
+      <!-- A small toolbar, not just a mute button: carries .mute-btn's
+           own border/padding/min-width (so the row still reserves
+           exactly the width --wave-start assumes) around one or more
+           borderless icon buttons -- here just the mute toggle, but
+           the optional "record yourself" feature (record.js) adds two
+           more of its own alongside it, with no change needed here. -->
+      <span class="mute-btn" id="vocalToolbar" title="Pistes chantées">
+        <button class="vocal-toolbar-btn" id="muteVocal" aria-pressed="true" aria-label="Couper toutes les pistes chantées"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span></button>
+        <button class="vocal-toolbar-btn" id="reverbToggle" aria-pressed="false" aria-label="Couper la réverbération des prises enregistrées" title="Réverbération des prises enregistrées"><svg><use href="#icon-reverb"></use></svg></button>
+      </span>
+      <div class="waveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     </div>
     <div class="playhead" id="playhead"></div>
   </div>
@@ -1278,80 +1363,252 @@
   let playing = false;
   let followHandle = null;
 
-  // ---- vocal track: a separate stem, not sample-aligned to bateau.mp3
-  // at t=0 (it's a standalone Suno export with its own leading
-  // silence). VOCAL_OFFSET is the Logic Pro project position (SMPTE
-  // 00:00:17:23.39 @ 25fps = 17 + 23.39/25) where the stem's own t=0
-  // lines up with the instrumental's timeline - confirmed against the
-  // stem's measured content start (~16.3s in) landing right at bar 9's
-  // start (~33.7s), where the first sung line begins. ----
+  // ---- vocal tracks: one Map holds every sung layer -- the original
+  // stem, seeded below at VOCAL_OFFSET, and, once an outside script
+  // calls window.Karaoke.addVocalTrack() (see the API object near the
+  // end of this file), any number of additional takes -- synced,
+  // muted, and drawn by exactly the same code regardless of which.
+  // The one place the original is special: deletable:false, enforced
+  // in removeVocalTrack() below; every other property and behavior is
+  // uniform. VOCAL_OFFSET itself is the Logic Pro project position
+  // (SMPTE 00:00:17:23.39 @ 25fps = 17 + 23.39/25) where the original
+  // stem's own t=0 lines up with the instrumental's timeline -
+  // confirmed against the stem's measured content start (~16.3s in)
+  // landing right at bar 9's start (~33.7s), where the first sung line
+  // begins. ----
   const VOCAL_OFFSET = 17.9356;
   const VOCAL_DRIFT_TOLERANCE = 0.15; // seconds; independent <audio> elements can drift
   const vocalAudio = document.getElementById('vocalAudio');
+  const vocalWaveformCanvas = document.getElementById('vocalWaveformCanvas');
+  const vocalTracks = new Map(); // id -> { el, offset, muted, deletable, waveform }
+  // muted:false here isn't "audible by default" -- it's "no per-track
+  // mute of its own, ever" (nothing outside this page can address the
+  // original by id to set one), left entirely to vocalsMasterMuted
+  // below for its actual audibility.
+  vocalTracks.set('vocals', { el: vocalAudio, offset: VOCAL_OFFSET, muted: false, deletable: false, waveform: null });
 
-  function syncVocal(forceSeek) {
-    const t = audio.currentTime - VOCAL_OFFSET;
-    if (t < 0 || (vocalAudio.duration && t >= vocalAudio.duration)) {
-      if (!vocalAudio.paused) vocalAudio.pause();
-      return;
+  const vocalWaveformImage = new Image();
+  vocalWaveformImage.onload = () => {
+    const t = vocalTracks.get('vocals');
+    if (t) { t.waveform = { type: 'image', img: vocalWaveformImage }; renderVocalWaveforms(); }
+  };
+  vocalWaveformImage.src = 'waveform_vocal.png';
+
+  // Two of this page's own on-screen preferences -- #reverbToggle and
+  // #muteVocal, below -- persist across a reload via localStorage,
+  // through these two tiny helpers. Wrapped in try/catch since it can
+  // throw in some private-browsing modes; if it does, the page still
+  // works, just without remembering either. Deliberately NOT the
+  // IndexedDB store from db.js -- that's the recordings contract
+  // between record.js and manage.html, with no business holding
+  // unrelated page preferences.
+  const PREF_PREFIX = 'karaoke-bateau:';
+  function readStoredBool(key, fallback) {
+    try {
+      const v = localStorage.getItem(PREF_PREFIX + key);
+      return v === null ? fallback : v === 'true';
+    } catch (err) {
+      return fallback;
     }
-    if (forceSeek || Math.abs(vocalAudio.currentTime - t) > VOCAL_DRIFT_TOLERANCE) {
-      vocalAudio.currentTime = t;
+  }
+  function writeStoredBool(key, value) {
+    try {
+      localStorage.setItem(PREF_PREFIX + key, String(value));
+    } catch (err) {
+      // ignore -- the preference just won't survive a reload this time
     }
-    if (playing && vocalAudio.paused) vocalAudio.play();
-    if (!playing && !vocalAudio.paused) vocalAudio.pause();
+  }
+
+  // ---- reverb bus for extra tracks only -- the original already
+  // carries its own baked-in reverb from the source recording, so it
+  // never gets routed through this. One shared convolver + send gain:
+  // #reverbToggle flips the send for every extra track at once, not
+  // per track (that's the control the vocals row header asked for).
+  // The impulse response is generated here, not loaded from a file --
+  // a burst of noise with an exponential decay is a standard, simple
+  // way to get a plausible room/hall reverb without any external
+  // asset. ----
+  const vocalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function createReverbImpulse(ctx, duration, decay) {
+    const length = Math.round(ctx.sampleRate * duration);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = impulse.getChannelData(c);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
+  }
+
+  const reverbConvolver = vocalAudioCtx.createConvolver();
+  reverbConvolver.buffer = createReverbImpulse(vocalAudioCtx, 2.5, 2.5);
+  const reverbSendGain = vocalAudioCtx.createGain(); // toggled by setReverbEnabled() below
+  const reverbWetGain = vocalAudioCtx.createGain();
+  reverbWetGain.gain.value = 0.35; // fixed mix level while engaged -- noticeable, not drowning
+  reverbSendGain.connect(reverbConvolver);
+  reverbConvolver.connect(reverbWetGain);
+  reverbWetGain.connect(vocalAudioCtx.destination);
+
+  let reverbEnabled = true;
+  const reverbToggleBtn = document.getElementById('reverbToggle');
+  function setReverbEnabled(enabled) {
+    reverbEnabled = enabled;
+    reverbToggleBtn.setAttribute('aria-pressed', String(!enabled));
+    const now = vocalAudioCtx.currentTime;
+    reverbSendGain.gain.cancelScheduledValues(now);
+    reverbSendGain.gain.setTargetAtTime(enabled ? 1 : 0, now, 0.03); // short ramp, avoids a click
+    writeStoredBool('reverbEnabled', enabled);
+  }
+  reverbToggleBtn.addEventListener('click', () => setReverbEnabled(!reverbEnabled));
+  setReverbEnabled(readStoredBool('reverbEnabled', true)); // true matches the markup's own default aria-pressed="false"
+
+  // #muteVocal's own state: a master switch over every vocal track at
+  // once, original included -- orthogonal to any track's own t.muted
+  // (which, for a track manage.html knows about, is that page's own
+  // business entirely; the original's t.muted above is simply always
+  // false, having no other source). Gates audio for every track
+  // (OR'd with each one's own t.muted below) and dims the whole
+  // waveform canvas, but never decides WHICH tracks get drawn into it
+  // -- that's t.muted alone, in renderVocalWaveforms.
+  let vocalsMasterMuted = true;
+
+  // The one function that keeps every vocal track -- the original
+  // included -- positioned, playing or paused, and muted correctly,
+  // in lockstep with the main audio element. This is the only call
+  // play(), pause(), stepTo(), followAudio(), and seekTo() make for
+  // vocal tracks, regardless of how many exist; there's no separate
+  // per-track entry point for any of them to reach for instead.
+  function syncVocalTracks(forceSeek) {
+    vocalTracks.forEach(t => {
+      const local = audio.currentTime - t.offset;
+      const within = local >= 0 && local < (t.el.duration || Infinity);
+      t.el.muted = t.muted || vocalsMasterMuted || !within;
+      if (!within) {
+        if (!t.el.paused) t.el.pause();
+        return;
+      }
+      if (forceSeek || Math.abs(t.el.currentTime - local) > VOCAL_DRIFT_TOLERANCE) t.el.currentTime = local;
+      if (playing && t.el.paused) t.el.play();
+      if (!playing && !t.el.paused) t.el.pause();
+    });
+  }
+
+  // The one function that draws the vocal row's waveform -- every
+  // track NOT individually muted (by whatever controls its own
+  // t.muted -- manage.html, for a track it knows about) at its own
+  // offset, as a fraction of the instrumental's total duration: the
+  // image loaded above for the original, or whatever peaks data an
+  // outside script supplied via setVocalTrackWaveform() for anything
+  // else. vocalsMasterMuted plays no part in this decision -- see
+  // setVocalsMasterMuted below for how it's represented instead.
+  function renderVocalWaveforms() {
+    const total = audio.duration;
+    const ctx = vocalWaveformCanvas.getContext('2d');
+    ctx.clearRect(0, 0, vocalWaveformCanvas.width, vocalWaveformCanvas.height);
+    if (!total) return;
+    vocalTracks.forEach(t => {
+      if (t.muted || !t.waveform || !t.el.duration) return;
+      const x0 = (t.offset / total) * vocalWaveformCanvas.width;
+      const x1 = ((t.offset + t.el.duration) / total) * vocalWaveformCanvas.width;
+      const w = Math.max(1, x1 - x0);
+      ctx.globalAlpha = 0.55;
+      if (t.waveform.type === 'image') {
+        ctx.drawImage(t.waveform.img, x0, 0, w, vocalWaveformCanvas.height);
+      } else if (t.waveform.type === 'peaks') {
+        const peaks = t.waveform.peaks;
+        const iw = Math.max(1, Math.round(w));
+        const mid = vocalWaveformCanvas.height / 2;
+        ctx.fillStyle = '#8fe3cf';
+        for (let i = 0; i < iw; i++) {
+          const [min, max] = peaks[Math.min(peaks.length - 1, Math.floor((i / iw) * peaks.length))];
+          const y1 = mid + min * mid;
+          const y2 = mid + max * mid;
+          ctx.fillRect(x0 + i, y1, 1, Math.max(1, y2 - y1));
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
   }
 
   // ---- mute buttons: a plain, independent on/off per track, not a
-  // mutually-exclusive "solo" -- with only two tracks, solo's one real
-  // advantage (hear just one of several in a single click) doesn't
-  // apply; two independent mutes reach every combination in at most two
-  // clicks anyway, and have simpler, more predictable state (clicking
-  // one never silently changes the other). Initial state: instrumental
-  // audible, vocal muted. ----
+  // mutually-exclusive "solo" -- with only two tracks (instrumental,
+  // and every vocal track together), solo's one real advantage (hear
+  // just one of several in a single click) doesn't apply; independent
+  // mutes reach every combination in at most two clicks anyway, and
+  // have simpler, more predictable state (clicking one never silently
+  // changes another). Initial state: instrumental audible, original
+  // vocal muted. ----
   let instrumentalMuted = false;
-  let vocalMuted = true;
   const muteInstrumentalBtn = document.getElementById('muteInstrumental');
   const muteVocalBtn = document.getElementById('muteVocal');
 
   // Speaker-on / speaker-muted icons (#icon-audible/#icon-muted in the
   // sprite up top) hint at the effect (what you will actually hear)
   // without spelling out "mute" redundantly alongside it.
-  function applyMuteState() {
+  function applyInstrumentalMuteState() {
     audio.muted = instrumentalMuted;
-    vocalAudio.muted = vocalMuted;
-    // aria-pressed reflects the toggle itself (true = mute engaged), not
-    // any notion of "the" active track -- each button is independent.
     muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
-    muteVocalBtn.setAttribute('aria-pressed', String(vocalMuted));
     muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? '#icon-muted' : '#icon-audible');
-    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', vocalMuted ? '#icon-muted' : '#icon-audible');
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
-    muteVocalBtn.classList.toggle('muted', vocalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
-    document.getElementById('vocalWaveformImg').classList.toggle('muted', vocalMuted);
   }
 
-  muteInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyMuteState(); });
-  muteVocalBtn.addEventListener('click', () => { vocalMuted = !vocalMuted; applyMuteState(); });
-  applyMuteState();
+  // The one function that mutes/unmutes a specific vocal track by id
+  // -- what manage.html's checkboxes drive, via record.js, for the
+  // tracks it knows about. Never called for 'vocals': that one has no
+  // per-track mute of its own at all (see setVocalsMasterMuted below),
+  // with no storage/persistence involved on this page's part either
+  // way -- whatever adds a track (e.g. record.js, for recorded takes)
+  // manages its own persistence however it likes; this page neither
+  // knows nor cares.
+  function setVocalTrackMuted(id, muted) {
+    const t = vocalTracks.get(id);
+    if (!t) return;
+    t.muted = muted;
+    syncVocalTracks(false);
+    renderVocalWaveforms();
+  }
 
-  // ---- waveform layout: position each track's waveform image as a
-  // percentage of the instrumental's total duration, so the two rows
-  // visually reflect their actual musical alignment (the vocal row
-  // starts ~17.9s in and is noticeably shorter). ----
+  // #muteVocal's own handler -- the one function that changes
+  // vocalsMasterMuted, the master switch over every vocal track's
+  // audibility (see its own declaration above) and over the whole
+  // waveform canvas's dimming, uniformly, regardless of how many
+  // tracks exist or what any one of them's own t.muted says.
+  function setVocalsMasterMuted(muted) {
+    vocalsMasterMuted = muted;
+    muteVocalBtn.setAttribute('aria-pressed', String(muted));
+    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? '#icon-muted' : '#icon-audible');
+    document.getElementById('vocalToolbar').classList.toggle('muted', muted);
+    vocalWaveformCanvas.classList.toggle('muted', muted);
+    syncVocalTracks(false);
+    writeStoredBool('vocalsMasterMuted', muted);
+  }
+
+  muteInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyInstrumentalMuteState(); });
+  muteVocalBtn.addEventListener('click', () => { setVocalsMasterMuted(!vocalsMasterMuted); });
+  applyInstrumentalMuteState();
+  setVocalsMasterMuted(readStoredBool('vocalsMasterMuted', true)); // true matches the markup's own default aria-pressed="true"
+
+  // ---- waveform layout: position the instrumental's waveform image
+  // (always the one track, no multi-layer concept here) across the
+  // full row; the vocal row's own waveform is renderVocalWaveforms()
+  // above, covering every track at once. ----
   function layoutWaveforms() {
     const total = audio.duration;
     if (!total) return;
-    document.getElementById('instrumentalWaveformImg').style.cssText = 'left:0%; width:100%;';
-    if (vocalAudio.duration) {
-      const left = (VOCAL_OFFSET / total) * 100;
-      const width = (vocalAudio.duration / total) * 100;
-      document.getElementById('vocalWaveformImg').style.cssText = `left:${left}%; width:${width}%;`;
-    }
+    // Individual properties, not .cssText -- that replaces the whole
+    // inline style attribute, which would silently wipe out anything
+    // else set on this same element (e.g. a display:none from an
+    // outside script) the next time loadedmetadata fires.
+    const instrumentalImg = document.getElementById('instrumentalWaveformImg').style;
+    instrumentalImg.left = '0%';
+    instrumentalImg.width = '100%';
   }
   audio.addEventListener('loadedmetadata', layoutWaveforms);
-  vocalAudio.addEventListener('loadedmetadata', layoutWaveforms);
+  audio.addEventListener('loadedmetadata', renderVocalWaveforms);
+  vocalAudio.addEventListener('loadedmetadata', renderVocalWaveforms);
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
 
   // Widens MAX_BAR/NAV_MAX/HAS_END_BOUNDARY (see their declarations)
@@ -1469,14 +1726,14 @@
     bar = Math.max(NAV_MIN, Math.min(NAV_MAX, bar));
     audio.currentTime = timeForBar(bar);
     render(bar);
-    syncVocal(true);
+    syncVocalTracks(true);
     updatePlayhead();
   }
 
   function followAudio() {
     const bar = barAtTime(audio.currentTime);
     if (bar !== currentBar) render(bar);
-    syncVocal(false);
+    syncVocalTracks(false);
     updatePlayhead();
     // Let the real file play all the way to its own natural end (there's
     // a trailing tail after bar 112 ends) - don't cut it off at the bar
@@ -1497,7 +1754,11 @@
     // step, handled by followAudio exactly like every other transition,
     // firing at the real audio timestamp rather than at click-time.
     audio.play();
-    syncVocal(true);
+    syncVocalTracks(true);
+    // A real click, so always a valid gesture to resume on -- browsers
+    // create a new AudioContext suspended until one happens; harmless
+    // to call again if it's already running.
+    vocalAudioCtx.resume();
     followHandle = requestAnimationFrame(followAudio);
   }
 
@@ -1506,7 +1767,7 @@
     playBtnUse.setAttribute('href', '#icon-play');
     playBtn.setAttribute('aria-label', 'Lecture');
     audio.pause();
-    vocalAudio.pause();
+    syncVocalTracks(false); // playing is already false, so this is what actually pauses every vocal track
     cancelAnimationFrame(followHandle);
   }
 
@@ -1756,9 +2017,86 @@
   render(0);
   updateReadoutClash();
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
+  renderVocalWaveforms();
   layoutTimelineMap();
   updateBarRange();
   updatePlayhead();
   updateBgTintClip();
   updatePlayY();
+
+  // ---- public API, for an outside script (e.g. record.js) to drive
+  // playback and add more vocal tracks without reaching into any of
+  // the state/functions above by name -- the only contract this page
+  // promises to keep. There's no separate "extra track" concept: the
+  // original vocal stem (id 'vocals', seeded above) and anything added
+  // here live in the exact same vocalTracks map, synced/muted/drawn by
+  // the exact same code either way. ----
+  window.Karaoke = Object.freeze({
+    play, pause,
+    togglePlay() { playing ? pause() : play(); },
+    seekTo(seconds) {
+      audio.currentTime = Math.max(0, Math.min(audio.duration || seconds, seconds));
+      render(barAtTime(audio.currentTime));
+      syncVocalTracks(true);
+      updatePlayhead();
+    },
+    getCurrentTime: () => audio.currentTime,
+    getDuration: () => audio.duration,
+    isPlaying: () => playing,
+    on: (event, handler) => audio.addEventListener(event, handler),
+    off: (event, handler) => audio.removeEventListener(event, handler),
+    addVocalTrack(id, { url, offset = 0, muted = false, waveform = null } = {}) {
+      let t = vocalTracks.get(id);
+      if (!t) {
+        const el = new Audio();
+        el.preload = 'auto';
+        t = { el, offset: 0, muted: false, deletable: true, waveform: null };
+        vocalTracks.set(id, t);
+        // Routed through the shared reverb bus -- dry straight to the
+        // destination, plus a send into reverbSendGain -- the moment
+        // this track exists, once, since createMediaElementSource()
+        // can only ever be called once per element.
+        const source = vocalAudioCtx.createMediaElementSource(el);
+        const dryGain = vocalAudioCtx.createGain();
+        source.connect(dryGain);
+        dryGain.connect(vocalAudioCtx.destination);
+        source.connect(reverbSendGain);
+      }
+      if (url) t.el.src = url;
+      t.offset = offset;
+      t.muted = muted;
+      if (waveform) t.waveform = waveform;
+      syncVocalTracks(true);
+      renderVocalWaveforms();
+    },
+    removeVocalTrack(id) {
+      const t = vocalTracks.get(id);
+      if (!t || !t.deletable) return; // the original ('vocals') can't be removed through here, same as everywhere else
+      t.el.pause();
+      t.el.src = '';
+      vocalTracks.delete(id);
+      renderVocalWaveforms();
+    },
+    setVocalTrackMuted,
+    // A plain getter, read live rather than cached -- lets a caller
+    // ask the one place that actually knows, instead of keeping its
+    // own copy that then has to be kept in sync by hand and can drift
+    // from the real answer.
+    isVocalTrackMuted(id) {
+      const t = vocalTracks.get(id);
+      return t ? t.muted : false;
+    },
+    // Lets an outside script (which alone knows how to decode a take's
+    // audio into drawable peaks) supply that once it's ready, without
+    // needing its own parallel rendering -- renderVocalWaveforms()
+    // above is the only code that ever draws anything.
+    setVocalTrackWaveform(id, waveform) {
+      const t = vocalTracks.get(id);
+      if (!t) return;
+      t.waveform = waveform;
+      renderVocalWaveforms();
+    },
+  });
 </script>
+<script src="db.js"></script>
+<script src="record.js"></script>

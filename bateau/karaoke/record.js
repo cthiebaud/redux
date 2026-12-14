@@ -1,0 +1,494 @@
+// "Record yourself" feature -- entirely optional add-on, deliberately
+// kept out of the main inline <script> in index.html. It talks to the
+// page only through window.Karaoke (play/pause/on/addVocalTrack/...)
+// and window.KaraokeDB (db.js) -- never by id into index.html's own
+// elements or closures, except to find #vocalToolbar (the Texte row's
+// own mute-toggle box) to drop its own two controls into, reusing its
+// .vocal-toolbar-btn reset class so they sit borderless inside that
+// shared box exactly like the mute toggle already does. That's what
+// makes this droppable at zero cost: delete this file, db.js,
+// record.css, manage.html and the handful of tags that reference
+// them -- #vocalToolbar simply goes back to holding one icon, nothing
+// else needs to change.
+//
+// This file does NOT draw anything -- index.html's own
+// renderVocalWaveforms() is the one and only place any vocal track's
+// waveform gets drawn, the original included. The only thing this
+// file contributes per take is decoded peaks data, handed over via
+// window.Karaoke.setVocalTrackWaveform(); index.html does the rest.
+//
+// index.html's own #muteVocal (a master toggle over every vocal
+// track's audibility -- see vocalsMasterMuted there) is deliberately
+// orthogonal to everything this file does, including the 'vocals' row
+// in db.js: that row only ever reflects manage.html's own "Chant
+// original" checkbox, read back here and applied via
+// window.Karaoke.setVocalTrackMuted('vocals', ...) below. Muting the
+// original on-page and muting it in manage.html are two independent
+// controls that happen to both feed the same mix, never two views
+// onto one shared flag -- that conflation was the source of several
+// real bugs before this split existed.
+//
+// Deliberately NOT a record button: arming only requests the mic and
+// lights the indicator. Capture itself starts the moment the page's
+// own (single) play button actually starts playback, and ends the
+// moment it pauses or the track ends -- window.Karaoke.on('play'/
+// 'pause'/'ended') are the same native <audio> events regardless of
+// who pressed play, so this never needs to press play itself.
+(() => {
+  'use strict';
+
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return;
+  if (!window.Karaoke || !window.KaraokeDB) return;
+
+  const vocalToolbar = document.getElementById('vocalToolbar');
+  const muteVocalBtn = document.getElementById('muteVocal');
+  if (!vocalToolbar || !muteVocalBtn) return;
+
+  injectIcons();
+
+  const armBtn = document.createElement('button');
+  armBtn.className = 'vocal-toolbar-btn rec-arm-btn';
+  armBtn.type = 'button';
+  armBtn.setAttribute('aria-pressed', 'false');
+  armBtn.setAttribute('aria-label', 'Activer l’enregistrement pour la prochaine lecture');
+  armBtn.title = 'Enregistrer ma voix à la prochaine lecture';
+  armBtn.innerHTML = '<span class="rec-arm-square" aria-hidden="true"></span>';
+
+  // Chrome-tab juggling (named windows, window.open reuse, window.name
+  // surviving navigation...) turned out to be more trouble than it's
+  // worth for what's really just "show the manager over this page."
+  // A Bootstrap modal + iframe sidesteps all of it: no tab identity to
+  // track, no stale reference, no interaction with manage.html's own
+  // "Retour au karaoké" link -- that link still works exactly as
+  // before for anyone who opens manage.html directly/in its own tab,
+  // which remains fully supported, just no longer this button's job.
+  loadBootstrap();
+
+  const manageModalEl = document.createElement('div');
+  manageModalEl.className = 'modal fade';
+  manageModalEl.id = 'recManageModal';
+  manageModalEl.tabIndex = -1;
+  manageModalEl.setAttribute('aria-hidden', 'true');
+  manageModalEl.setAttribute('data-bs-theme', 'dark'); // closer to this page's own ink/parchment look than Bootstrap's default light modal
+  manageModalEl.innerHTML = `
+    <div class="modal-dialog rec-manage-modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Gérer mes enregistrements</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body p-0">
+          <iframe class="rec-manage-iframe" title="Gérer mes enregistrements"></iframe>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(manageModalEl);
+  const manageIframe = manageModalEl.querySelector('.rec-manage-iframe');
+  // Loaded lazily on first open, not eagerly at page load -- manage.html
+  // decodes every unmuted take's waveform on its own load, work worth
+  // skipping entirely for a visit that never opens the manager. Once
+  // loaded it stays loaded across repeated opens (the modal only hides
+  // it), so reopening doesn't lose whatever state manage.html itself holds
+  // -- except when a new take was saved since the last load, which it
+  // has no way of knowing about on its own (it only reads storage once,
+  // at its own load time): manageNeedsReload, set in onRecorderStopped,
+  // forces exactly that one case to reload instead.
+  let manageNeedsReload = false;
+  manageModalEl.addEventListener('show.bs.modal', () => {
+    if (!manageIframe.src || manageNeedsReload) {
+      manageIframe.src = 'manage.html';
+      manageNeedsReload = false;
+    }
+  });
+
+  const manageBtn = document.createElement('button');
+  manageBtn.type = 'button';
+  manageBtn.className = 'vocal-toolbar-btn rec-manage-btn';
+  manageBtn.title = 'Gérer mes enregistrements';
+  manageBtn.setAttribute('aria-label', 'Gérer mes enregistrements');
+  manageBtn.setAttribute('data-bs-toggle', 'modal');
+  manageBtn.setAttribute('data-bs-target', '#recManageModal');
+  manageBtn.innerHTML = '<svg aria-hidden="true"><use href="#rec-icon-mixer"></use></svg>';
+
+  function loadBootstrap() {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
+    // First child of <head>, ahead of this page's own <style> block --
+    // same specificity, so source order decides, and this keeps the
+    // page's own body/typography rules winning ties against Bootstrap's
+    // global resets. Its modal/component classes (nothing this page
+    // otherwise defines) are unaffected either way.
+    document.head.insertBefore(css, document.head.firstChild);
+
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
+    document.body.appendChild(script);
+  }
+
+  vocalToolbar.appendChild(armBtn);
+  vocalToolbar.appendChild(manageBtn);
+
+  async function decodePeaks(blob, numBuckets) {
+    const arrayBuffer = await blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let buffer;
+    try {
+      buffer = await ctx.decodeAudioData(arrayBuffer);
+    } finally {
+      ctx.close();
+    }
+    const data = buffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(data.length / numBuckets));
+    const peaks = new Array(numBuckets);
+    for (let b = 0; b < numBuckets; b++) {
+      let min = 0, max = 0;
+      const start = b * step;
+      for (let i = 0; i < step; i++) {
+        const v = data[start + i] || 0;
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+      peaks[b] = [min, max];
+    }
+    return { peaks, duration: buffer.duration };
+  }
+
+  function decodeAndSupplyWaveform(id, blob) {
+    decodePeaks(blob, 200).then(({ peaks, duration }) => {
+      window.Karaoke.setVocalTrackWaveform(id, { type: 'peaks', peaks, duration });
+    });
+  }
+
+  // Independent on/off switches -- trimming and normalizing are two
+  // separate concerns sharing one decode/re-encode pass, not one
+  // feature, so either can be tried/suspended without the other.
+  const TRIM_ENABLED = true;
+  // Off for now: leveling every take to the same peak flattens a
+  // performance's own intentional dynamics (a deliberately quiet or
+  // loud passage) across a set of tracks, same as it would within any
+  // one recording.
+  const NORMALIZE_ENABLED = false;
+
+  const TARGET_PEAK = 0.97; // a hair under full scale, avoids clipping from int16 rounding
+  const MAX_GAIN = 10; // +20dB cap -- a near-silent take (nothing sung) shouldn't get blown up into amplified noise
+
+  // A fixed dB cutoff (tried at -50, then -40) kept failing because
+  // the actual "silent" lead-in/tail doesn't sit at one predictable
+  // absolute level take to take -- if anything is applying gain
+  // control (the browser despite being asked not to, or the OS below
+  // it, which this page can't reach or even detect), the room-noise
+  // floor itself gets boosted, by a different amount each time.
+  // Instead, this measures THIS recording's own quiet baseline -- a
+  // low percentile of windowed RMS, robust against a few loud windows
+  // (singing, the stop-button click) skewing it -- and sets the
+  // cutoff relative to that, so it adapts to whatever gain reality
+  // this particular take was captured under.
+  const WINDOW_SECONDS = 0.02; // 20ms
+  const NOISE_FLOOR_PERCENTILE = 0.15;
+  const SILENCE_MARGIN = 3; // "silent" = within 3x the estimated floor
+  const MIN_SILENCE_THRESHOLD = 0.003; // never more sensitive than ~-50dBFS
+  const MAX_SILENCE_THRESHOLD = 0.15; // never so lax a uniformly-quiet take gets eaten whole
+
+  // Runs right after a take is captured: trims leading/trailing
+  // silence and normalizes what's left to a consistent peak level, so
+  // takes recorded at different mic distances/volumes end up
+  // comparable. Returns a new WAV blob (simplest way to hand back
+  // edited PCM without a re-encoding library) and how much was
+  // trimmed off the front, since that shifts where the take's actual
+  // content starts -- callers must add it to the take's own offset or
+  // playback will drift out of sync with where it was really sung.
+  async function trimAndNormalize(blob) {
+    const arrayBuffer = await blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let buffer;
+    try {
+      buffer = await ctx.decodeAudioData(arrayBuffer);
+    } finally {
+      ctx.close();
+    }
+
+    const channels = [];
+    for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+    const length = buffer.length;
+
+    let start = 0;
+    let end = length;
+    if (TRIM_ENABLED) {
+      const windowSize = Math.max(1, Math.round(buffer.sampleRate * WINDOW_SECONDS));
+      const windowCount = Math.ceil(length / windowSize);
+      const windowRms = new Array(windowCount);
+      for (let w = 0; w < windowCount; w++) {
+        const wStart = w * windowSize;
+        const wEnd = Math.min(length, wStart + windowSize);
+        let sumSquares = 0, count = 0;
+        for (let c = 0; c < channels.length; c++) {
+          for (let i = wStart; i < wEnd; i++) {
+            sumSquares += channels[c][i] * channels[c][i];
+            count++;
+          }
+        }
+        windowRms[w] = Math.sqrt(sumSquares / Math.max(1, count));
+      }
+      const sortedRms = [...windowRms].sort((a, b) => a - b);
+      const noiseFloor = sortedRms[Math.floor(sortedRms.length * NOISE_FLOOR_PERCENTILE)] || 0;
+      const threshold = Math.min(MAX_SILENCE_THRESHOLD, Math.max(MIN_SILENCE_THRESHOLD, noiseFloor * SILENCE_MARGIN));
+
+      let startWindow = 0;
+      while (startWindow < windowCount && windowRms[startWindow] <= threshold) startWindow++;
+      let endWindow = windowCount;
+      while (endWindow > startWindow && windowRms[endWindow - 1] <= threshold) endWindow--;
+
+      start = startWindow * windowSize;
+      end = Math.min(length, endWindow * windowSize);
+      // Nothing above the threshold anywhere (armed but never actually
+      // sung into) -- keep the whole, silent clip rather than collapsing
+      // it to zero length.
+      if (start >= end) { start = 0; end = length; }
+    }
+
+    let gain = 1;
+    if (NORMALIZE_ENABLED) {
+      let peak = 0;
+      for (let c = 0; c < channels.length; c++) {
+        for (let i = start; i < end; i++) {
+          const v = Math.abs(channels[c][i]);
+          if (v > peak) peak = v;
+        }
+      }
+      gain = peak > 0 ? Math.min(MAX_GAIN, TARGET_PEAK / peak) : 1;
+    }
+
+    const trimmedLength = end - start;
+    const wavBlob = encodeWav(channels, start, trimmedLength, buffer.sampleRate, gain);
+    return { blob: wavBlob, leadingTrimmedSeconds: start / buffer.sampleRate };
+  }
+
+  function encodeWav(channels, start, length, sampleRate, gain) {
+    const numChannels = channels.length;
+    const blockAlign = numChannels * 2; // 16-bit samples
+    const dataSize = length * blockAlign;
+    const arrayBuffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(arrayBuffer);
+
+    const writeString = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * blockAlign, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    let offset = 44;
+    for (let i = 0; i < length; i++) {
+      for (let c = 0; c < numChannels; c++) {
+        const sample = Math.max(-1, Math.min(1, channels[c][start + i] * gain));
+        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        offset += 2;
+      }
+    }
+
+    return new Blob([arrayBuffer], { type: 'audio/wav' });
+  }
+
+  // ---- loads the original's + saved takes' mute state (first run)
+  // and reconciles mute/delete changes made in manage.html (every run
+  // after) -- mute toggles and deletions there only ever touch
+  // IndexedDB, never this page directly, so something here has to
+  // re-read it. Re-running this on every page load would be enough on
+  // its own (and still is, for manage.html opened in its own separate
+  // tab), but the modal never reloads this page at all, so without
+  // this it would look like manage.html's mute/delete simply doesn't
+  // do anything. 'hidden.bs.modal' -- closing the dialog -- is the
+  // natural point to call it again.
+  //
+  // setVocalTrackMuted('vocals', ...) below only ever reflects what
+  // manage.html's own "Chant original" checkbox says -- it never
+  // reads or writes #muteVocal's state, and #muteVocal never reads or
+  // writes this row either (see vocalsMasterMuted in index.html, and
+  // this row's own comment in db.js). Two independent controls. ----
+  const knownTakeIds = new Set();
+  const decodedTakeIds = new Set(); // which ids already got a setVocalTrackWaveform call
+
+  async function syncTracksFromStorage() {
+    const vocalsRow = await KaraokeDB.ensureVocalsRow();
+    window.Karaoke.setVocalTrackMuted('vocals', vocalsRow.muted);
+
+    const rows = await KaraokeDB.getAll();
+    const currentIds = new Set();
+
+    rows.filter(r => r.blob).forEach(r => {
+      currentIds.add(r.id);
+      if (!knownTakeIds.has(r.id)) {
+        knownTakeIds.add(r.id);
+        window.Karaoke.addVocalTrack(r.id, { url: URL.createObjectURL(r.blob), offset: r.offset, muted: r.muted });
+      } else {
+        window.Karaoke.setVocalTrackMuted(r.id, r.muted);
+      }
+
+      // Decoding is real work, so it's deferred until a take is first
+      // found both known-unmuted and undecoded, rather than done
+      // eagerly for everything (including takes that stay muted).
+      if (!r.muted && !decodedTakeIds.has(r.id)) {
+        decodedTakeIds.add(r.id);
+        decodeAndSupplyWaveform(r.id, r.blob);
+      }
+    });
+
+    // Deletions made in manage.html.
+    knownTakeIds.forEach(id => {
+      if (currentIds.has(id)) return;
+      knownTakeIds.delete(id);
+      decodedTakeIds.delete(id);
+      window.Karaoke.removeVocalTrack(id);
+    });
+  }
+
+  syncTracksFromStorage();
+  manageModalEl.addEventListener('hidden.bs.modal', syncTracksFromStorage);
+
+  let armed = false;
+  let recording = false;
+  let mediaStream = null;
+  let recorder = null;
+  let chunks = [];
+  let takeStartTime = 0;
+
+  function pickMimeType() {
+    const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    for (const type of candidates) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) return type;
+    }
+    return '';
+  }
+
+  async function arm() {
+    try {
+      // Plain {audio: true} lets the browser default to its own
+      // voice-chat constraints -- echo cancellation, noise
+      // suppression, auto gain -- all tuned for two-way VoIP, where
+      // there's a speaker to cancel and a call to keep intelligible
+      // over a bad connection. None of that applies to a single mic
+      // recording a singer with nothing else playing back through it,
+      // and in practice it's exactly what makes a take sound thin,
+      // pumping, or muffled -- turning it off is the standard fix.
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+      // These are a request, not a guarantee -- the browser (or the OS
+      // below it, entirely outside what this page can reach) may still
+      // apply its own gain control regardless. Logged so it's possible
+      // to actually confirm, rather than guess, whether autoGainControl
+      // really did end up off for this mic.
+      const settings = mediaStream.getAudioTracks()[0]?.getSettings();
+      if (settings) console.log('mic track settings:', settings);
+    } catch (err) {
+      return; // permission denied / no mic -- stays disarmed
+    }
+    armed = true;
+    armBtn.setAttribute('aria-pressed', 'true');
+  }
+
+  function disarm() {
+    // While a recording is still in flight, only ask the recorder to
+    // stop -- recorder.stop() is asynchronous (it still has to flush/
+    // encode the tail of the buffer), and releasing the raw mic track
+    // in the same tick cuts the hardware feed before that finishes,
+    // producing an abrupt discontinuity (an audible click/pop) right
+    // at the cut point. onRecorderStopped() calls disarm() again once
+    // the 'stop' event actually fires -- recording is false by then,
+    // so this falls into the else branch and releases the mic at a
+    // point that's genuinely safe to.
+    if (recording) {
+      stopCapture();
+    } else {
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    armed = false;
+    armBtn.setAttribute('aria-pressed', 'false');
+  }
+
+  armBtn.addEventListener('click', () => { armed ? disarm() : arm(); });
+
+  function startCapture() {
+    const mimeType = pickMimeType();
+    // Left unset, some browsers default a voice-oriented MediaRecorder
+    // to a noticeably low bitrate -- 128kbps is comfortably
+    // transparent for opus/aac at a voice/singing sample rate.
+    const options = mimeType ? { mimeType, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 };
+    recorder = new MediaRecorder(mediaStream, options);
+    chunks = [];
+    recorder.addEventListener('dataavailable', e => { if (e.data && e.data.size) chunks.push(e.data); });
+    recorder.addEventListener('stop', onRecorderStopped);
+    takeStartTime = window.Karaoke.getCurrentTime();
+    recorder.start();
+    recording = true;
+    armBtn.classList.add('rec-recording');
+  }
+
+  function stopCapture() {
+    recording = false;
+    armBtn.classList.remove('rec-recording');
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  }
+
+  // Always-on: gated by `armed`/`recording`, not added/removed per
+  // take, since capture is now driven entirely by the page's own
+  // playback lifecycle rather than by anything this file starts.
+  window.Karaoke.on('play', () => { if (armed && !recording) startCapture(); });
+  window.Karaoke.on('pause', () => { if (recording) stopCapture(); });
+  window.Karaoke.on('ended', () => { if (recording) stopCapture(); });
+
+  async function onRecorderStopped() {
+    const mimeType = recorder.mimeType || 'audio/webm';
+    const rawBlob = new Blob(chunks, { type: mimeType });
+    chunks = [];
+    if (rawBlob.size) {
+      const { blob, leadingTrimmedSeconds } = (TRIM_ENABLED || NORMALIZE_ENABLED)
+        ? await trimAndNormalize(rawBlob).catch(() => ({ blob: rawBlob, leadingTrimmedSeconds: 0 }))
+        : { blob: rawBlob, leadingTrimmedSeconds: 0 };
+      const offset = takeStartTime + leadingTrimmedSeconds;
+      const id = `rec-${Date.now()}`;
+      const row = { id, builtin: false, blob, mimeType: blob.type, offset, muted: false, createdAt: Date.now() };
+      await KaraokeDB.put(row);
+      knownTakeIds.add(id);
+      decodedTakeIds.add(id);
+      window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false });
+      decodeAndSupplyWaveform(id, blob);
+    }
+    disarm(); // one take per arm cycle -- avoids silently re-recording every later play
+  }
+
+  function injectIcons() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('style', 'display:none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `
+      <symbol id="rec-icon-mixer" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+        <line x1="2" y1="4" x2="14" y2="4"/>
+        <circle cx="6" cy="4" r="1.3" fill="currentColor" stroke="none"/>
+        <line x1="2" y1="8" x2="14" y2="8"/>
+        <circle cx="10" cy="8" r="1.3" fill="currentColor" stroke="none"/>
+        <line x1="2" y1="12" x2="14" y2="12"/>
+        <circle cx="7" cy="12" r="1.3" fill="currentColor" stroke="none"/>
+      </symbol>
+    `;
+    document.body.appendChild(svg);
+  }
+})();

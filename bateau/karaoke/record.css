@@ -1,0 +1,78 @@
+/* "Record yourself" feature -- entirely optional add-on.
+   Self-contained: everything here is prefixed rec- and reuses the
+   page's own custom properties (--phosphor isn't needed here, but
+   --parchment-dim/--parchment are) and the .vocal-toolbar-btn reset
+   class index.html's own stylesheet provides for icons living inside
+   #vocalToolbar -- otherwise this never touches a selector the main
+   stylesheet defines. Dropping the feature means deleting this file
+   plus record.js, db.js, manage.html and their tags in index.html --
+   #vocalToolbar simply goes back to holding one icon. */
+
+/* Record-arm toggle: a plain square indicator, red when armed, dim
+   when not -- deliberately not a record button. Clicking it only asks
+   for the mic and lights the square; actual capture rides along with
+   the page's own single play button (see record.js). Box/border come
+   from .vocal-toolbar-btn + the shared #vocalToolbar frame; this only
+   adds the square itself. */
+.rec-arm-square {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #e0453a;
+  opacity: 0.25;
+  transition: opacity 0.15s ease;
+}
+
+.rec-arm-btn[aria-pressed="true"] .rec-arm-square {
+  opacity: 1;
+}
+
+/* Once playback actually starts capturing (not just armed and
+   waiting), the square pulses -- the one spot of non-parchment color
+   on the page, a conventional "recording" cue. */
+.rec-arm-btn.rec-recording .rec-arm-square {
+  animation: rec-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes rec-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-arm-btn.rec-recording .rec-arm-square { animation: none; }
+}
+
+.rec-manage-btn {
+  color: var(--parchment-dim);
+}
+
+.rec-manage-btn:hover {
+  color: var(--parchment);
+}
+
+.rec-manage-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The "manage" button opens manage.html inside a Bootstrap modal
+   (Bootstrap itself is loaded by record.js, not referenced here) --
+   sized to fill most of the screen rather than any of Bootstrap's own
+   built-in modal-size classes, which top out far smaller. */
+.rec-manage-modal-dialog {
+  max-width: 92vw;
+  height: 90vh;
+  margin: 5vh auto;
+}
+
+.rec-manage-modal-dialog .modal-content {
+  height: 100%;
+}
+
+.rec-manage-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}

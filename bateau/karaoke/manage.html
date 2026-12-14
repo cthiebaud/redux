@@ -1,0 +1,539 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gérer les enregistrements · Le Bateau ivre</title>
+
+<style>
+  :root {
+    --ink: #0a0e16;
+    --parchment: #e8dfc8;
+    --parchment-dim: #8c836a;
+    --phosphor: #8fe3cf;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: Georgia, 'Spectral', serif;
+  }
+
+  /* A management console, not the karaoke page itself -- no attempt
+     made here to fit a small screen. Every track's full timeline
+     fits within the page's own width (percentage-based, like
+     index.html's own waveforms) rather than a fixed pixels-per-second
+     zoom, so there's nothing to scroll regardless of song length or
+     window width -- only the raster detail inside each canvas is
+     still sized in actual pixels, decoupled from layout. */
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  header a {
+    color: var(--parchment-dim);
+    font-size: 0.85rem;
+  }
+  header a:hover { color: var(--parchment); }
+
+  #hint {
+    padding: 0.6rem 1.5rem;
+    font-size: 0.8rem;
+    color: var(--parchment-dim);
+  }
+
+  .timeline-scroll {
+    overflow: hidden; /* belt-and-braces -- percentages below should
+      never add up to more than 100%, but this guarantees no scrollbar
+      ever appears even if rounding came out a hair over. */
+  }
+
+  .track-row {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent);
+  }
+
+  .track-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--ink);
+    flex: 0 0 220px;
+    width: 220px;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-right: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
+  }
+
+  .track-title {
+    font-size: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--parchment-dim);
+  }
+
+  .track-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+  }
+
+  .track-controls input[type="checkbox"] {
+    accent-color: var(--phosphor);
+  }
+
+  .delete-btn {
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
+    color: var(--parchment-dim);
+    border-radius: 2px;
+    padding: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .delete-btn:hover { color: var(--parchment); border-color: var(--parchment); }
+  .delete-btn svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+
+  /* Acts on whichever *takes* are selected -- never the original,
+     which has its own row and its own checkbox right above this.
+     Sits between that row and the list it actually governs, and only
+     exists at all when that list isn't empty (nothing to act on
+     otherwise). */
+  .bulk-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent);
+  }
+
+  .bulk-btn {
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
+    color: var(--parchment-dim);
+    border-radius: 2px;
+    padding: 0.2rem 0.6rem;
+    cursor: pointer;
+    font-size: 0.75rem;
+  }
+  .bulk-btn:hover { color: var(--parchment); border-color: var(--parchment); }
+
+  .bulk-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .bulk-btn:disabled:hover {
+    color: var(--parchment-dim);
+    border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
+  }
+
+  .bulk-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    color: var(--parchment-dim);
+    cursor: pointer;
+    margin-right: auto; /* pushes the two action buttons to the row's own right edge */
+  }
+
+  .bulk-select-all input[type="checkbox"],
+  .select-checkbox {
+    accent-color: var(--phosphor);
+    cursor: pointer;
+  }
+
+  .track-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .track-lane {
+    position: relative;
+    height: 56px;
+    flex: 1 1 auto;
+    min-width: 0; /* otherwise a flex item won't shrink past its
+      content's own intrinsic width -- exactly what caused the
+      overflow this is fixing, since a canvas/img's natural width
+      would otherwise win over the space actually available. */
+  }
+
+  .track-clip {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--phosphor) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 30%, transparent);
+  }
+
+  .track-clip.builtin {
+    background: color-mix(in srgb, var(--parchment) 6%, transparent);
+    border-color: color-mix(in srgb, var(--parchment) 25%, transparent);
+  }
+
+  .track-clip img, .track-clip canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .track-row.is-muted .track-clip {
+    opacity: 0.35;
+  }
+
+  .empty {
+    padding: 1.5rem;
+    color: var(--parchment-dim);
+    font-size: 0.85rem;
+  }
+
+  /* Same two-state icon toggle as index.html's own #muteVocal/
+     #muteInstrumental (aria-pressed swapping #icon-audible/#icon-muted)
+     -- this page has its own copy of those two symbols (see the
+     hidden svg below) since <use> only resolves within one document,
+     and index.html's are a separate one. */
+  .mute-toggle-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: var(--parchment);
+    cursor: pointer;
+  }
+
+  .mute-toggle-btn[aria-pressed="true"] {
+    color: var(--parchment-dim);
+  }
+
+  .mute-toggle-btn svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+</style>
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="icon-audible" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
+    <path d="M10.5 5.5a3 3 0 0 1 0 5"/>
+    <path d="M12.5 3.5a6 6 0 0 1 0 9"/>
+  </symbol>
+  <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
+    <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
+  </symbol>
+  <symbol id="icon-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 4.5h10"/>
+    <path d="M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5"/>
+    <path d="M4.5 4.5l.5 8.3a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8.3"/>
+    <path d="M6.5 7v4M9.5 7v4"/>
+  </symbol>
+</svg>
+
+<header>
+  <h1>Gérer mes enregistrements</h1>
+  <a href="index.html" id="backLink">← Retour au karaoké</a>
+</header>
+<p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p>
+<div class="timeline-scroll">
+  <div id="tracks"></div>
+</div>
+
+<script src="db.js"></script>
+<script>
+  // Embedded in index.html's own modal (see record.js), not just
+  // opened standalone -- the modal's own close button already gets
+  // you back, and this link would otherwise navigate the iframe to
+  // index.html, nesting the whole site inside itself.
+  if (window.self !== window.top) {
+    document.getElementById('backLink').style.display = 'none';
+  }
+
+  (async () => {
+    // Raster budget only -- how many actual pixels of waveform detail
+    // get decoded into a take's canvas -- not layout: every clip's
+    // on-screen position/size is a percentage of totalDuration (see
+    // renderRow), so the canvas is stretched to fit via CSS (.track-clip
+    // canvas { width:100% }) regardless of this number.
+    const NOMINAL_WIDTH = 1200;
+    const tracksEl = document.getElementById('tracks');
+
+    async function decodeBlob(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        return await ctx.decodeAudioData(arrayBuffer);
+      } finally {
+        ctx.close();
+      }
+    }
+
+    function drawWaveform(canvas, channelData) {
+      const width = canvas.width, height = canvas.height;
+      const g = canvas.getContext('2d');
+      g.clearRect(0, 0, width, height);
+      g.fillStyle = '#8fe3cf';
+      const step = Math.max(1, Math.floor(channelData.length / width));
+      const mid = height / 2;
+      for (let x = 0; x < width; x++) {
+        const start = x * step;
+        let min = 0, max = 0;
+        for (let i = 0; i < step; i++) {
+          const v = channelData[start + i] || 0;
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        const y1 = mid + min * mid;
+        const y2 = mid + max * mid;
+        g.fillRect(x, y1, 1, Math.max(1, y2 - y1));
+      }
+    }
+
+    function loadDuration(url) {
+      return new Promise(resolve => {
+        const a = new Audio();
+        a.preload = 'metadata';
+        a.addEventListener('loadedmetadata', () => resolve(a.duration));
+        a.addEventListener('error', () => resolve(0));
+        a.src = url;
+      });
+    }
+
+    async function renderRow(row, totalDuration, onSelectChange) {
+      const isVocals = row.id === KaraokeDB.VOCALS_ID;
+
+      const rowEl = document.createElement('div');
+      rowEl.className = 'track-row' + (row.muted ? ' is-muted' : '');
+
+      const label = document.createElement('div');
+      label.className = 'track-label';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'track-title-row';
+
+      // Selection for the bulk actions above the list -- the original
+      // has no row there and no selection checkbox here, same as it
+      // has no delete button below.
+      let selectInput = null;
+      if (!isVocals) {
+        selectInput = document.createElement('input');
+        selectInput.type = 'checkbox';
+        selectInput.className = 'select-checkbox';
+        selectInput.setAttribute('aria-label', 'Sélectionner cette prise');
+        selectInput.addEventListener('change', () => onSelectChange && onSelectChange());
+        titleRow.appendChild(selectInput);
+      }
+
+      const title = document.createElement('div');
+      title.className = 'track-title';
+      title.textContent = isVocals ? 'Chant original' : `Prise du ${new Date(row.createdAt).toLocaleString('fr-FR')}`;
+      titleRow.appendChild(title);
+      label.appendChild(titleRow);
+
+      const controls = document.createElement('div');
+      controls.className = 'track-controls';
+
+      const muteBtn = document.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.className = 'mute-toggle-btn';
+      muteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
+      function applyMuted(muted) {
+        row.muted = muted;
+        muteBtn.setAttribute('aria-pressed', String(muted));
+        muteBtn.setAttribute('aria-label', muted ? 'Rendre audible' : 'Couper le son');
+        muteBtn.querySelector('use').setAttribute('href', muted ? '#icon-muted' : '#icon-audible');
+        rowEl.classList.toggle('is-muted', muted);
+      }
+      applyMuted(!!row.muted);
+      muteBtn.addEventListener('click', async () => {
+        applyMuted(!row.muted);
+        await KaraokeDB.put(row);
+      });
+      controls.appendChild(muteBtn);
+
+      if (!isVocals) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'delete-btn';
+        del.setAttribute('aria-label', 'Supprimer cet enregistrement');
+        del.title = 'Supprimer';
+        del.innerHTML = '<svg aria-hidden="true"><use href="#icon-trash"></use></svg>';
+        del.addEventListener('click', async () => {
+          if (!confirm('Supprimer cet enregistrement ?')) return;
+          await KaraokeDB.remove(row.id);
+          rowEl.remove();
+        });
+        controls.appendChild(del);
+      }
+
+      label.appendChild(controls);
+      rowEl.appendChild(label);
+
+      const lane = document.createElement('div');
+      lane.className = 'track-lane';
+
+      const clip = document.createElement('div');
+      clip.className = 'track-clip' + (isVocals ? ' builtin' : '');
+
+      if (isVocals) {
+        const dur = await loadDuration(KaraokeDB.VOCALS_URL);
+        clip.style.left = `${(row.offset / totalDuration) * 100}%`;
+        clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
+        const img = document.createElement('img');
+        img.src = 'waveform_vocal.png';
+        img.alt = '';
+        clip.appendChild(img);
+      } else {
+        const buffer = await decodeBlob(row.blob).catch(() => null);
+        const dur = buffer ? buffer.duration : 1;
+        clip.style.left = `${(row.offset / totalDuration) * 100}%`;
+        clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(2, Math.round((dur / totalDuration) * NOMINAL_WIDTH));
+        canvas.height = 56;
+        clip.appendChild(canvas);
+        if (buffer) drawWaveform(canvas, buffer.getChannelData(0));
+      }
+
+      lane.appendChild(clip);
+      rowEl.appendChild(lane);
+      tracksEl.appendChild(rowEl);
+
+      return { row, rowEl, applyMuted, selectInput };
+    }
+
+    const totalDuration = await KaraokeDB.getTotalDuration().catch(() => 180) || 180;
+    const vocalsRow = await KaraokeDB.ensureVocalsRow();
+    const takeRows = (await KaraokeDB.getAll())
+      .filter(r => r.id !== KaraokeDB.VOCALS_ID)
+      .sort((a, b) => a.createdAt - b.createdAt);
+
+    if (!takeRows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le micro, sur la page du karaoké, permet d’en ajouter.';
+      tracksEl.parentElement.insertBefore(empty, tracksEl);
+    }
+
+    await renderRow(vocalsRow, totalDuration);
+
+    if (takeRows.length) {
+      const bulkRow = document.createElement('div');
+      bulkRow.className = 'bulk-row';
+
+      const selectAllLabel = document.createElement('label');
+      selectAllLabel.className = 'bulk-select-all';
+      const selectAllInput = document.createElement('input');
+      selectAllInput.type = 'checkbox';
+      selectAllLabel.appendChild(selectAllInput);
+      selectAllLabel.appendChild(document.createTextNode('Tout sélectionner'));
+
+      const bulkMuteBtn = document.createElement('button');
+      bulkMuteBtn.className = 'bulk-btn';
+      bulkMuteBtn.textContent = 'Muet/audible la sélection';
+      const bulkDeleteBtn = document.createElement('button');
+      bulkDeleteBtn.className = 'bulk-btn';
+      bulkDeleteBtn.textContent = 'Supprimer la sélection';
+
+      bulkRow.appendChild(selectAllLabel);
+      bulkRow.appendChild(bulkMuteBtn);
+      bulkRow.appendChild(bulkDeleteBtn);
+      tracksEl.appendChild(bulkRow);
+
+      // Only ever acts on refs still actually in the list -- a take
+      // deleted individually since page load is skipped rather than
+      // (via its own still-referenced row object) written back to
+      // storage and resurrected.
+      const live = () => takeRefs.filter(r => r.rowEl.isConnected);
+      const selected = () => live().filter(r => r.selectInput.checked);
+
+      function refreshBulkControls() {
+        const refs = selected();
+        bulkMuteBtn.disabled = refs.length === 0;
+        bulkDeleteBtn.disabled = refs.length === 0;
+        bulkMuteBtn.textContent = refs.length
+          ? (refs.some(r => !r.row.muted) ? 'Rendre muette la sélection' : 'Rendre audible la sélection')
+          : 'Muet/audible la sélection';
+      }
+
+      const takeRefs = [];
+      for (const row of takeRows) {
+        takeRefs.push(await renderRow(row, totalDuration, refreshBulkControls));
+      }
+      refreshBulkControls();
+
+      selectAllInput.addEventListener('change', () => {
+        live().forEach(r => { r.selectInput.checked = selectAllInput.checked; });
+        refreshBulkControls();
+      });
+
+      bulkMuteBtn.addEventListener('click', async () => {
+        const refs = selected();
+        const muteAll = refs.some(r => !r.row.muted);
+        for (const r of refs) {
+          r.applyMuted(muteAll);
+          await KaraokeDB.put(r.row);
+        }
+        refreshBulkControls();
+      });
+
+      bulkDeleteBtn.addEventListener('click', async () => {
+        const refs = selected();
+        if (!refs.length) return;
+        if (!confirm(`Supprimer les ${refs.length} enregistrement(s) sélectionné(s) ?`)) return;
+        for (const r of refs) {
+          await KaraokeDB.remove(r.row.id);
+          r.rowEl.remove();
+        }
+        if (!live().length) {
+          bulkRow.remove();
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le micro, sur la page du karaoké, permet d’en ajouter.';
+          tracksEl.parentElement.insertBefore(empty, tracksEl);
+        } else {
+          selectAllInput.checked = false;
+          refreshBulkControls();
+        }
+      });
+    }
+  })();
+</script>
