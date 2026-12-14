@@ -366,7 +366,7 @@
        now that .tracks lives there instead of sitting directly under
        the fixed header (which is what the old top padding, set from JS,
        used to clear). */
-    --wave-start: calc(7rem + 0.6rem); /* .mute-btn's own min-width plus
+    --wave-start: calc(7rem + 2.4rem); /* .mute-btn's own min-width plus
       .track-row's gap -- i.e. exactly where the waveform content starts,
       counted from .tracks' own left edge (no padding of its own, see
       above). A static constant, not a measurement: .mute-btn's rendered
@@ -377,7 +377,10 @@
       .timeline-map and .playhead below instead of JS reading
       getBoundingClientRect() -- which was exactly the source of a nasty
       font-load/cold-start timing race (the previous approach needed a
-      document.fonts.ready + polling dance to paper over). */
+      document.fonts.ready + polling dance to paper over). The gap
+      itself is 2.4rem: #balanceSlider's own 1.4rem footprint plus a
+      .5rem margin on each side (see its own CSS below), not just the
+      1.4rem of slider alone. */
   }
 
   .track-row {
@@ -385,11 +388,52 @@
     z-index: 1; /* above .timeline-map, which sits at z-index 0 */
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 2.4rem;
     pointer-events: none; /* the row itself must not catch clicks meant
       for #timelineMap underneath -- .waveform being none isn't enough,
       since .track-row (its parent) still occupies the same screen area
       and would catch the hit otherwise. .mute-btn opts back in below. */
+  }
+
+  /* The instrumental/vocal balance fader -- sits in the gap between
+     the mute buttons and the waveforms (widened to 2.4rem for it, see
+     .tracks/.track-row above), spanning .tracks' own full height so it
+     visually governs both rows at once rather than belonging to
+     either one. A real, native vertical range input, not a rotated
+     horizontal one -- -webkit-appearance for Chrome/Safari and the
+     orient="vertical" attribute (set in the markup) for Firefox are
+     both long-standing, well-supported ways to get this, and need no
+     transform/centering math between them.
+
+     Centered in the 2.4rem gap with a real .5rem margin on each side:
+     the slider's own footprint (left+width) only spans the middle
+     1.4rem, not the full gap -- a themed native slider's thumb is
+     painted by the browser's own theme engine at its own size, so
+     trying to carve margins out of a slider sized to fill the whole
+     gap just left the thumb overflowing past its (narrower, or
+     clipped) box with no visible gap at all. Giving the gap itself
+     room for margins, instead, needs no fighting the theme. */
+  #balanceSlider {
+    position: absolute;
+    top: -.5rem;
+    bottom: -.5rem; /* height left unset, not 100% -- top+bottom alone
+      stretches correctly across .tracks' own auto height; adding
+      height:100% on top of them over-constrains the box (top/bottom/
+      height all non-auto), and the one that loses out left this
+      collapsed to zero height. The -.5rem overshoot past .tracks' own
+      edges (.timeline-map/.playhead below stay flush at 0) just makes
+      the slider itself taller. */
+    left: calc(7rem + .5rem);
+    width: 1.4rem;
+    display: block; /* overrides input[type="range"]'s own display:none
+      below (deliberate, for the horizontal scrub bar) -- #balanceSlider
+      wins on specificity regardless of source order, but still needs
+      its own explicit value to actually do so. */
+    z-index: 2; /* above .timeline-map (0) and .track-row (1) -- the gap it sits in has no actual content either row paints, but this removes any doubt */
+    -webkit-appearance: slider-vertical;
+    accent-color: var(--phosphor);
+    cursor: pointer;
+    pointer-events: auto; /* opts back in, against .tracks' children defaulting to none via .track-row (this isn't one, but stays explicit) */
   }
 
   .timeline-map {
@@ -510,8 +554,14 @@
   .waveform {
     position: relative;
     flex: 1 1 auto;
-    height: 32px;
-    overflow: hidden;
+    height: 32px; /* fixed -- never driven by the balance slider, only
+      the waveform CONTENT inside is (see .waveform img/canvas below);
+      the row/container's own layout height must stay put regardless,
+      or #balanceSlider, .timeline-map and .playhead (all sized against
+      .tracks' total height) would shift every time the slider moves. */
+    overflow: hidden; /* also what clips a "swollen" waveform (see
+      --wave-height below) back down to this fixed box, rather than
+      pushing it taller */
     border-radius: 2px;
     pointer-events: none; /* clicks/drags pass through to #timelineMap
       (z-index 0, behind it) -- the whole waveform container is one
@@ -523,8 +573,13 @@
 
   .waveform img {
     position: absolute;
-    top: 0;
-    height: 100%;
+    top: 50%;
+    height: var(--wave-height, 100%); /* set per-row from applyBalance()
+      -- inherited from .waveform, which is where the JS actually sets
+      it; 100% is only a fallback for if that's ever missing. Centered
+      vertically (not top:0) so it grows/shrinks from the middle rather
+      than just losing its bottom edge. */
+    transform: translateY(-50%);
     transition: opacity 0.2s ease;
     /* left/width set from JS: each track's real duration/offset as a
        percentage of the instrumental's total duration, so the two
@@ -546,10 +601,11 @@
      .waveform img.muted does for the instrumental's own image. */
   .waveform canvas {
     position: absolute;
-    top: 0;
+    top: 50%;
     left: 0;
     width: 100%;
-    height: 100%;
+    height: var(--wave-height, 100%); /* see .waveform img's own comment -- same mechanism, same reasoning */
+    transform: translateY(-50%);
     display: block;
   }
 
@@ -561,8 +617,14 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 2px;
-    background: #c7c7c7;
+    width: 4px;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(199, 199, 199, 0.65) 0px,
+      rgba(199, 199, 199, 0.65) 2px,
+      transparent 2px,
+      transparent 4px
+    );
     left: calc(var(--wave-start) + var(--pct, 0) * (100% - var(--wave-start)));
     pointer-events: none;
     /* A direct child of .tracks (not of either .waveform), so top/bottom
@@ -895,6 +957,7 @@
   </div>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
+    <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     <div class="track-row">
       <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
@@ -1418,6 +1481,22 @@
       // ignore -- the preference just won't survive a reload this time
     }
   }
+  function readStoredNumber(key, fallback) {
+    try {
+      const v = localStorage.getItem(PREF_PREFIX + key);
+      const n = v === null ? NaN : Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    } catch (err) {
+      return fallback;
+    }
+  }
+  function writeStoredNumber(key, value) {
+    try {
+      localStorage.setItem(PREF_PREFIX + key, String(value));
+    } catch (err) {
+      // ignore -- the preference just won't survive a reload this time
+    }
+  }
 
   // ---- reverb bus for extra tracks only -- the original already
   // carries its own baked-in reverb from the source recording, so it
@@ -1474,6 +1553,35 @@
   // -- that's t.muted alone, in renderVocalWaveforms.
   let vocalsMasterMuted = true;
 
+  // #balanceSlider's own output -- how much of the vocal group's own
+  // volume survives, independent of any track's own mute or
+  // vocalsMasterMuted (set in applyBalance() below, alongside
+  // instrumentalBalanceGain for the symmetric instrumental side).
+  let vocalBalanceGain = 1;
+
+  // Normalizes a *set* of takes against each other, not any one take
+  // against only itself: every non-original track gets the SAME gain,
+  // derived from whichever one is loudest, so a take that's quieter on
+  // purpose stays quieter relative to the others -- only the
+  // collection's overall peak gets brought to a consistent level.
+  // Takes with no known peak (NORMALIZE_ENABLED was off in record.js
+  // when they were made) simply don't count toward that max. Recomputed
+  // whenever the set changes -- addVocalTrack/removeVocalTrack below.
+  const NORMALIZE_TARGET_PEAK = 0.9;
+  const NORMALIZE_MAX_GAIN = 10; // +20dB cap, same reasoning as record.js's own former one
+  function recomputeNormalizeGain() {
+    let maxPeak = 0;
+    vocalTracks.forEach((t, id) => {
+      if (id === 'vocals' || typeof t.peak !== 'number') return;
+      if (t.peak > maxPeak) maxPeak = t.peak;
+    });
+    const gain = maxPeak > 0 ? Math.min(NORMALIZE_MAX_GAIN, NORMALIZE_TARGET_PEAK / maxPeak) : 1;
+    vocalTracks.forEach((t, id) => {
+      if (id === 'vocals') return;
+      t.normalizeGain = gain;
+    });
+  }
+
   // The one function that keeps every vocal track -- the original
   // included -- positioned, playing or paused, and muted correctly,
   // in lockstep with the main audio element. This is the only call
@@ -1485,6 +1593,7 @@
       const local = audio.currentTime - t.offset;
       const within = local >= 0 && local < (t.el.duration || Infinity);
       t.el.muted = t.muted || vocalsMasterMuted || !within;
+      t.el.volume = Math.min(1, vocalBalanceGain * (t.normalizeGain ?? 1));
       if (!within) {
         if (!t.el.paused) t.el.pause();
         return;
@@ -1541,6 +1650,7 @@
   // changes another). Initial state: instrumental audible, original
   // vocal muted. ----
   let instrumentalMuted = false;
+  let instrumentalBalanceGain = 1; // #balanceSlider's own output -- see vocalBalanceGain's twin comment above, and applyBalance() below
   const muteInstrumentalBtn = document.getElementById('muteInstrumental');
   const muteVocalBtn = document.getElementById('muteVocal');
 
@@ -1549,11 +1659,57 @@
   // without spelling out "mute" redundantly alongside it.
   function applyInstrumentalMuteState() {
     audio.muted = instrumentalMuted;
+    audio.volume = instrumentalBalanceGain;
     muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
     muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? '#icon-muted' : '#icon-audible');
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
   }
+
+  // #balanceSlider's own handler -- the one function that sets both
+  // sides' gains, via a constant-power curve (sin/cos: sin²+cos²=1,
+  // so total power stays flat across the whole range) rather than a
+  // plain linear split, which would otherwise dip a real -3dB in
+  // total loudness exactly at the midpoint, where both tracks are
+  // present at once. value: 0 (bottom) = all vocal, 100 (top) = all
+  // instrumental, 50 = equal power either side.
+  const balanceSlider = document.getElementById('balanceSlider');
+  const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
+  const vocalWaveformEl = document.getElementById('vocalWaveformCanvas').closest('.waveform');
+  const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
+  function applyBalance(value) {
+    const t = value / 100;
+    const angle = t * (Math.PI / 2);
+    instrumentalBalanceGain = Math.sin(angle);
+    vocalBalanceGain = Math.cos(angle);
+    applyInstrumentalMuteState();
+    syncVocalTracks(false);
+    // Reinforces the same curve visually: gain 0 -> 0px, gain 1/sqrt(2)
+    // (both tracks at equal power, i.e. the slider untouched) -> this
+    // row's own normal 32px, gain 1 (this side alone) -> 32*sqrt(2)px.
+    // Linear in gain because sqrt(2) is exactly the reciprocal of the
+    // 1/sqrt(2) gain the equal-power midpoint already produces -- no
+    // separate curve or arbitrary "swollen" ratio needed.
+    instrumentalWaveformEl.style.setProperty('--wave-height', `${instrumentalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
+    vocalWaveformEl.style.setProperty('--wave-height', `${vocalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
+    writeStoredNumber('balance', value);
+  }
+  // A range input can't physically resist the cursor, so the "magnet"
+  // is simulated instead: any raw drag position within this many steps
+  // of center gets overridden back to exactly 50, both the applied
+  // value and the thumb's own displayed position. Dragging slowly
+  // through that zone keeps landing back on 50 every time, which reads
+  // as the slider sticking at center, until the raw position finally
+  // clears the zone and it releases to track the cursor again.
+  const BALANCE_SNAP_RANGE = 4;
+  balanceSlider.addEventListener('input', () => {
+    let value = Number(balanceSlider.value);
+    if (Math.abs(value - 50) <= BALANCE_SNAP_RANGE) {
+      value = 50;
+      balanceSlider.value = 50;
+    }
+    applyBalance(value);
+  });
 
   // The one function that mutes/unmutes a specific vocal track by id
   // -- what manage.html's checkboxes drive, via record.js, for the
@@ -1590,6 +1746,8 @@
   muteVocalBtn.addEventListener('click', () => { setVocalsMasterMuted(!vocalsMasterMuted); });
   applyInstrumentalMuteState();
   setVocalsMasterMuted(readStoredBool('vocalsMasterMuted', true)); // true matches the markup's own default aria-pressed="true"
+  balanceSlider.value = readStoredNumber('balance', 50); // 50 matches the markup's own default value="50"
+  applyBalance(Number(balanceSlider.value));
 
   // ---- waveform layout: position the instrumental's waveform image
   // (always the one track, no multi-layer concept here) across the
@@ -2045,12 +2203,12 @@
     isPlaying: () => playing,
     on: (event, handler) => audio.addEventListener(event, handler),
     off: (event, handler) => audio.removeEventListener(event, handler),
-    addVocalTrack(id, { url, offset = 0, muted = false, waveform = null } = {}) {
+    addVocalTrack(id, { url, offset = 0, muted = false, waveform = null, peak = null } = {}) {
       let t = vocalTracks.get(id);
       if (!t) {
         const el = new Audio();
         el.preload = 'auto';
-        t = { el, offset: 0, muted: false, deletable: true, waveform: null };
+        t = { el, offset: 0, muted: false, deletable: true, waveform: null, peak: null, normalizeGain: 1 };
         vocalTracks.set(id, t);
         // Routed through the shared reverb bus -- dry straight to the
         // destination, plus a send into reverbSendGain -- the moment
@@ -2066,6 +2224,8 @@
       t.offset = offset;
       t.muted = muted;
       if (waveform) t.waveform = waveform;
+      if (typeof peak === 'number') t.peak = peak;
+      recomputeNormalizeGain();
       syncVocalTracks(true);
       renderVocalWaveforms();
     },
@@ -2075,6 +2235,8 @@
       t.el.pause();
       t.el.src = '';
       vocalTracks.delete(id);
+      recomputeNormalizeGain(); // removing the loudest take changes the shared gain for whoever's left
+      syncVocalTracks(false);
       renderVocalWaveforms();
     },
     setVocalTrackMuted,

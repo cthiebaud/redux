@@ -143,9 +143,11 @@
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
     color: var(--parchment-dim);
     border-radius: 2px;
-    padding: 0.2rem 0.6rem;
+    padding: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    font-size: 0.75rem;
   }
   .bulk-btn:hover { color: var(--parchment); border-color: var(--parchment); }
 
@@ -158,6 +160,12 @@
     border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
   }
 
+  .bulk-btn svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+
   .bulk-select-all {
     display: inline-flex;
     align-items: center;
@@ -165,7 +173,6 @@
     font-size: 0.75rem;
     color: var(--parchment-dim);
     cursor: pointer;
-    margin-right: auto; /* pushes the two action buttons to the row's own right edge */
   }
 
   .bulk-select-all input[type="checkbox"],
@@ -229,8 +236,9 @@
   .mute-toggle-btn {
     appearance: none;
     background: none;
-    border: none;
-    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
+    border-radius: 2px;
+    padding: 0.25rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -238,6 +246,7 @@
     color: var(--parchment);
     cursor: pointer;
   }
+  .mute-toggle-btn:hover { color: var(--parchment); border-color: var(--parchment); }
 
   .mute-toggle-btn[aria-pressed="true"] {
     color: var(--parchment-dim);
@@ -272,7 +281,7 @@
   <h1>Gérer mes enregistrements</h1>
   <a href="index.html" id="backLink">← Retour au karaoké</a>
 </header>
-<p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p>
+<!-- p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p -->
 <div class="timeline-scroll">
   <div id="tracks"></div>
 </div>
@@ -364,7 +373,7 @@
 
       const title = document.createElement('div');
       title.className = 'track-title';
-      title.textContent = isVocals ? 'Chant original' : `Prise du ${new Date(row.createdAt).toLocaleString('fr-FR')}`;
+      title.textContent = isVocals ? 'Original' : `${new Date(row.createdAt).toLocaleString('fr-FR')}`;
       titleRow.appendChild(title);
       label.appendChild(titleRow);
 
@@ -464,14 +473,18 @@
       const selectAllInput = document.createElement('input');
       selectAllInput.type = 'checkbox';
       selectAllLabel.appendChild(selectAllInput);
-      selectAllLabel.appendChild(document.createTextNode('Tout sélectionner'));
+      // selectAllLabel.appendChild(document.createTextNode('Tout sélectionner'));
 
       const bulkMuteBtn = document.createElement('button');
+      bulkMuteBtn.type = 'button';
       bulkMuteBtn.className = 'bulk-btn';
-      bulkMuteBtn.textContent = 'Muet/audible la sélection';
+      bulkMuteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
       const bulkDeleteBtn = document.createElement('button');
+      bulkDeleteBtn.type = 'button';
       bulkDeleteBtn.className = 'bulk-btn';
-      bulkDeleteBtn.textContent = 'Supprimer la sélection';
+      bulkDeleteBtn.setAttribute('aria-label', 'Supprimer la sélection');
+      bulkDeleteBtn.title = 'Supprimer la sélection';
+      bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="#icon-trash"></use></svg>';
 
       bulkRow.appendChild(selectAllLabel);
       bulkRow.appendChild(bulkMuteBtn);
@@ -489,9 +502,10 @@
         const refs = selected();
         bulkMuteBtn.disabled = refs.length === 0;
         bulkDeleteBtn.disabled = refs.length === 0;
-        bulkMuteBtn.textContent = refs.length
-          ? (refs.some(r => !r.row.muted) ? 'Rendre muette la sélection' : 'Rendre audible la sélection')
-          : 'Muet/audible la sélection';
+        const willMute = !refs.length || refs.some(r => !r.row.muted);
+        bulkMuteBtn.setAttribute('aria-label', willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection');
+        bulkMuteBtn.title = willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection';
+        bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? '#icon-muted' : '#icon-audible');
       }
 
       const takeRefs = [];

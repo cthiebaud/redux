@@ -20,8 +20,7 @@
 // index.html's own #muteVocal (a master toggle over every vocal
 // track's audibility -- see vocalsMasterMuted there) is deliberately
 // orthogonal to everything this file does, including the 'vocals' row
-// in db.js: that row only ever reflects manage.html's own "Chant
-// original" checkbox, read back here and applied via
+// in db.js: that row only ever reflects manage.html's own "Original" checkbox, read back here and applied via
 // window.Karaoke.setVocalTrackMuted('vocals', ...) below. Muting the
 // original on-page and muting it in manage.html are two independent
 // controls that happen to both feed the same mix, never two views
@@ -168,17 +167,19 @@
   }
 
   // Independent on/off switches -- trimming and normalizing are two
-  // separate concerns sharing one decode/re-encode pass, not one
-  // feature, so either can be tried/suspended without the other.
+  // separate concerns sharing one decode pass, not one feature, so
+  // either can be tried/suspended without the other.
   const TRIM_ENABLED = true;
-  // Off for now: leveling every take to the same peak flattens a
-  // performance's own intentional dynamics (a deliberately quiet or
-  // loud passage) across a set of tracks, same as it would within any
-  // one recording.
-  const NORMALIZE_ENABLED = false;
-
-  const TARGET_PEAK = 0.97; // a hair under full scale, avoids clipping from int16 rounding
-  const MAX_GAIN = 10; // +20dB cap -- a near-silent take (nothing sung) shouldn't get blown up into amplified noise
+  // Re-enabled, but no longer by baking a gain into each take's own
+  // stored file -- that was the problem: normalizing a take against
+  // only its OWN peak flattens its loudness relative to every OTHER
+  // take, erasing a difference that might be entirely intentional.
+  // Instead this file only ever MEASURES a take's peak (below) and
+  // hands it to addVocalTrack(); index.html is the one that turns a
+  // whole set of takes' peaks into a single shared gain -- see
+  // recomputeNormalizeGain() there. Turning this off just means no
+  // peak is ever supplied, so that computation naturally no-ops.
+  const NORMALIZE_ENABLED = true;
 
   // A fixed dB cutoff (tried at -50, then -40) kept failing because
   // the actual "silent" lead-in/tail doesn't sit at one predictable
@@ -198,13 +199,13 @@
   const MAX_SILENCE_THRESHOLD = 0.15; // never so lax a uniformly-quiet take gets eaten whole
 
   // Runs right after a take is captured: trims leading/trailing
-  // silence and normalizes what's left to a consistent peak level, so
-  // takes recorded at different mic distances/volumes end up
-  // comparable. Returns a new WAV blob (simplest way to hand back
-  // edited PCM without a re-encoding library) and how much was
-  // trimmed off the front, since that shifts where the take's actual
-  // content starts -- callers must add it to the take's own offset or
-  // playback will drift out of sync with where it was really sung.
+  // silence and measures what's left's peak amplitude (never bakes a
+  // gain into the file itself -- see NORMALIZE_ENABLED's own comment
+  // above for why). Returns a new WAV blob (simplest way to hand back
+  // edited PCM without a re-encoding library), how much was trimmed
+  // off the front (callers must add it to the take's own offset, or
+  // playback will drift out of sync with where it was really sung),
+  // and the measured peak (null if NORMALIZE_ENABLED is off).
   async function trimAndNormalize(blob) {
     const arrayBuffer = await blob.arrayBuffer();
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -254,24 +255,23 @@
       if (start >= end) { start = 0; end = length; }
     }
 
-    let gain = 1;
+    let peak = null;
     if (NORMALIZE_ENABLED) {
-      let peak = 0;
+      peak = 0;
       for (let c = 0; c < channels.length; c++) {
         for (let i = start; i < end; i++) {
           const v = Math.abs(channels[c][i]);
           if (v > peak) peak = v;
         }
       }
-      gain = peak > 0 ? Math.min(MAX_GAIN, TARGET_PEAK / peak) : 1;
     }
 
     const trimmedLength = end - start;
-    const wavBlob = encodeWav(channels, start, trimmedLength, buffer.sampleRate, gain);
-    return { blob: wavBlob, leadingTrimmedSeconds: start / buffer.sampleRate };
+    const wavBlob = encodeWav(channels, start, trimmedLength, buffer.sampleRate);
+    return { blob: wavBlob, leadingTrimmedSeconds: start / buffer.sampleRate, peak };
   }
 
-  function encodeWav(channels, start, length, sampleRate, gain) {
+  function encodeWav(channels, start, length, sampleRate) {
     const numChannels = channels.length;
     const blockAlign = numChannels * 2; // 16-bit samples
     const dataSize = length * blockAlign;
@@ -299,7 +299,7 @@
     let offset = 44;
     for (let i = 0; i < length; i++) {
       for (let c = 0; c < numChannels; c++) {
-        const sample = Math.max(-1, Math.min(1, channels[c][start + i] * gain));
+        const sample = Math.max(-1, Math.min(1, channels[c][start + i]));
         view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
         offset += 2;
       }
@@ -320,7 +320,7 @@
   // natural point to call it again.
   //
   // setVocalTrackMuted('vocals', ...) below only ever reflects what
-  // manage.html's own "Chant original" checkbox says -- it never
+  // manage.html's own "Original" checkbox says -- it never
   // reads or writes #muteVocal's state, and #muteVocal never reads or
   // writes this row either (see vocalsMasterMuted in index.html, and
   // this row's own comment in db.js). Two independent controls. ----
@@ -338,7 +338,10 @@
       currentIds.add(r.id);
       if (!knownTakeIds.has(r.id)) {
         knownTakeIds.add(r.id);
-        window.Karaoke.addVocalTrack(r.id, { url: URL.createObjectURL(r.blob), offset: r.offset, muted: r.muted });
+        // r.peak is undefined for a take saved before NORMALIZE_ENABLED
+        // existed -- addVocalTrack treats a missing peak as "don't
+        // count this one", same as this file passing none at all.
+        window.Karaoke.addVocalTrack(r.id, { url: URL.createObjectURL(r.blob), offset: r.offset, muted: r.muted, peak: r.peak });
       } else {
         window.Karaoke.setVocalTrackMuted(r.id, r.muted);
       }
@@ -466,16 +469,16 @@
     const rawBlob = new Blob(chunks, { type: mimeType });
     chunks = [];
     if (rawBlob.size) {
-      const { blob, leadingTrimmedSeconds } = (TRIM_ENABLED || NORMALIZE_ENABLED)
-        ? await trimAndNormalize(rawBlob).catch(() => ({ blob: rawBlob, leadingTrimmedSeconds: 0 }))
-        : { blob: rawBlob, leadingTrimmedSeconds: 0 };
+      const { blob, leadingTrimmedSeconds, peak } = (TRIM_ENABLED || NORMALIZE_ENABLED)
+        ? await trimAndNormalize(rawBlob).catch(() => ({ blob: rawBlob, leadingTrimmedSeconds: 0, peak: null }))
+        : { blob: rawBlob, leadingTrimmedSeconds: 0, peak: null };
       const offset = takeStartTime + leadingTrimmedSeconds;
       const id = `rec-${Date.now()}`;
-      const row = { id, builtin: false, blob, mimeType: blob.type, offset, muted: false, createdAt: Date.now() };
+      const row = { id, builtin: false, blob, mimeType: blob.type, offset, muted: false, createdAt: Date.now(), peak };
       await KaraokeDB.put(row);
       knownTakeIds.add(id);
       decodedTakeIds.add(id);
-      window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false });
+      window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false, peak });
       decodeAndSupplyWaveform(id, blob);
       manageNeedsReload = true;
     }
