@@ -96,10 +96,16 @@
   // forces exactly that one case to reload instead.
   let manageNeedsReload = false;
   manageModalEl.addEventListener('show.bs.modal', () => {
-    if (!manageIframe.src || manageNeedsReload) {
+    if (!manageIframe.src) {
       manageIframe.src = 'manage.html';
-      manageNeedsReload = false;
+    } else if (manageNeedsReload) {
+      // Setting .src to the same string it already resolves to is a
+      // no-op in every browser -- it has to see the URL actually
+      // change to navigate again. .reload() doesn't have that problem,
+      // and works here since manage.html is same-origin.
+      manageIframe.contentWindow.location.reload();
     }
+    manageNeedsReload = false;
   });
 
   const manageBtn = document.createElement('button');
@@ -471,6 +477,7 @@
       decodedTakeIds.add(id);
       window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false });
       decodeAndSupplyWaveform(id, blob);
+      manageNeedsReload = true;
     }
     disarm(); // one take per arm cycle -- avoids silently re-recording every later play
   }
