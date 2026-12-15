@@ -61,7 +61,12 @@
   // "Retour au karaoké" link -- that link still works exactly as
   // before for anyone who opens manage.html directly/in its own tab,
   // which remains fully supported, just no longer this button's job.
-  loadBootstrap();
+  // Bootstrap itself is loaded by index.html, not here -- it's also
+  // the only thing #reverbBtn's own menu runs on, so it's a hard
+  // dependency of the core page now rather than something this
+  // optional file injects (and used to, at a different, incompatible
+  // major version -- two at once on one page was a real conflict, not
+  // just redundant bytes).
 
   const manageModalEl = document.createElement('div');
   manageModalEl.className = 'modal fade';
@@ -115,22 +120,6 @@
   manageBtn.setAttribute('data-bs-toggle', 'modal');
   manageBtn.setAttribute('data-bs-target', '#recManageModal');
   manageBtn.innerHTML = '<svg aria-hidden="true"><use href="#rec-icon-mixer"></use></svg>';
-
-  function loadBootstrap() {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css';
-    // First child of <head>, ahead of this page's own <style> block --
-    // same specificity, so source order decides, and this keeps the
-    // page's own body/typography rules winning ties against Bootstrap's
-    // global resets. Its modal/component classes (nothing this page
-    // otherwise defines) are unaffected either way.
-    document.head.insertBefore(css, document.head.firstChild);
-
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js';
-    document.body.appendChild(script);
-  }
 
   vocalToolbar.appendChild(armBtn);
   vocalToolbar.appendChild(manageBtn);
