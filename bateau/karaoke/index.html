@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 
 <style>
+  /* *:not(#timelineMap):not(:has(#timelineMap)):not(#timelineMap *) { display: none; } */
   :root {
     --ink: #0a0e16;      /* intro / outro */
     --vamp: #140f1e;     /* vamp: held, violet-dark */
@@ -54,12 +55,8 @@
        and the painting keeps showing through underneath. */
     --tint-opacity: 0.85;
 
-    /* The play/pause button's own size, and the lane reserved for it --
-       .play-container -- in both orientations (see its CSS). Shared
-       here so the button and its lane can never drift out of sync. */
+    /* The play/pause button's own size -- .play-overlay below. */
     --play-size: clamp(2.5rem, 10vmin, 4.25rem);
-    --play-pad: 0.5rem;
-    --play-rail: calc(var(--play-size) + 2 * var(--play-pad));
   }
 
   * { box-sizing: border-box; }
@@ -132,7 +129,7 @@
     position: fixed;
     top: 1.25rem;
     left: 1rem;
-    right: 1.75rem;
+    right: 1rem;
     z-index: 10; /* always above .tracks (and everything in it), which
       otherwise ties with this at the same effective stacking level and
       wins on DOM order (it comes after header in the markup) */
@@ -215,11 +212,13 @@
     display: flex;
     justify-content: flex-end;
     gap: 1rem;
+    pointer-events: auto; /* opts back in against .play-row's own none -- see its comment */
   }
 
   .info-credit {
     position: relative;
     display: inline-flex;
+    border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
   }
 
   .info-credit-tip {
@@ -465,7 +464,16 @@
      paints its track and thumb as one atomic native-drawn widget, so
      there's no such thing as "between the track and the thumb" for
      this to sit in -- z-index can only put it in front of or behind
-     the entire control, nothing finer. */
+     the entire control, nothing finer.
+
+     A sibling of #balanceSlider, both wrapped in .balance-slider-wrap
+     (plain, position:static -- it establishes no positioning context
+     of its own, so this still resolves its position:absolute against
+     .tracks exactly as before, unaffected). The wrapper exists purely
+     so hiding it (e.g. display:none while debugging) hides both
+     together in one step -- an ::after on #balanceSlider itself would
+     have been simpler still, but generated content never renders on a
+     replaced element like <input>, whatever its type. */
   .balance-center-dot {
     position: absolute;
     top: 50%;
@@ -486,7 +494,7 @@
     left: var(--wave-start);
     width: calc(100% - var(--wave-start));
     z-index: 0;
-    border-radius: 2px;
+    /* border-radius: 2px; */
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
     opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-image */
@@ -730,7 +738,57 @@
        itself: there's nothing here that can be "not ready yet". */
   }
 
+  /* A decorative bracket frame around the two waveform rows together --
+     ┌ ┐ / ├ ┤ / └ ┘ -- top/middle/bottom on both the left (at
+     --wave-start, where the waveform content itself begins, not the
+     row) and right (.tracks' own edge) sides. Children of .tracks, the
+     same reference frame .timeline-map/.playhead/.balance-center-dot
+     already use (top:0/50%/bottom:0, left:var(--wave-start)/right:0),
+     so no JS measurement is needed -- it already lines up with the
+     combined top/bottom of both rows and the gap between them. */
+  .wave-frame-corner, .wave-frame-tee {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+    /* Every border-* declaration below spells out this same color
+       explicitly, rather than relying on a shared border-color here --
+       a border-top/-left/-right/-bottom shorthand with no color of its
+       own resets that side's color to currentcolor (none of these
+       spans set their own `color`, so that resolved to plain black),
+       clobbering a separately-declared border-color regardless of
+       which rule it came from. */
+    --wave-frame-color: color-mix(in srgb, var(--parchment) 30%, transparent);
+  }
+
+  .wave-frame-corner--tl { top: 0; left: var(--wave-start); border-top: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
+  .wave-frame-corner--tr { top: 0; right: 0; border-top: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
+  .wave-frame-corner--bl { bottom: 0; left: var(--wave-start); border-bottom: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
+  .wave-frame-corner--br { bottom: 0; right: 0; border-bottom: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
+
+  /* ├/┤ -- a vertical line (border-left/-right, spanning this element's
+     own height so it reaches equally above and below center) plus a
+     short horizontal tick pointing inward, positioned via ::after
+     rather than a second real element. */
+  .wave-frame-tee {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .wave-frame-tee--left { left: var(--wave-start); border-left: 1px solid var(--wave-frame-color); }
+  .wave-frame-tee--right { right: 0; border-right: 1px solid var(--wave-frame-color); }
+  .wave-frame-tee::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 0;
+    border-top: 1px solid var(--wave-frame-color);
+  }
+  .wave-frame-tee--left::after { left: 0; }
+  .wave-frame-tee--right::after { right: 0; }
+
   main {
+    position: relative; /* anchors .play-row's own absolute positioning -- see its CSS */
     flex: 1;
     display: grid;
     place-items: center;
@@ -749,12 +807,6 @@
   }
 
   @media (aspect-ratio > 1) {
-    /* Landscape (width > height -- a perfect square counts as portrait,
-       see .play-container). Makes room for .play-container's fixed left
-       rail: place-items:center then centers the cylinder within what's
-       left, instead of the rail overlapping it. */
-    main { margin-left: var(--play-rail); }
-
     /* Shifts the 3D vanishing point down by the same amount .stage
        itself moves (see its own transform) -- JS-set --stage-offset,
        see updatePlayY() -- so the perspective origin stays centered ON
@@ -767,63 +819,46 @@
     .stage { transform: translateY(var(--stage-offset, 0px)); }
   }
 
-  /* The play button's lane -- .play-container -- a transparent box the
-     button is centered within, sized off the same --play-size/--play-pad
-     as the button itself (see :root) so the two can't drift apart.
-     Orientation is decided by aspect-ratio, not the `orientation` media
-     feature: a perfect square (ratio exactly 1) must fall to the
-     portrait branch below, but `orientation` itself calls a tie
-     landscape. */
-  .play-container {
+  /* The play button's own row, lower-left, just above .tracks' own
+     waveform headers -- the same in both orientations now (no more
+     aspect-ratio split: it used to float via position:fixed in
+     landscape, pinned to a JS-computed height; see updatePlayY's own
+     --play-y, still computed but no longer consumed by anything --
+     left alone rather than ripped out, since it also drives
+     --stage-offset below, which is unrelated and stays as it is).
+
+     Lives in <main> now, not <footer>: a transparent, bottom-aligned
+     overlay on top of .stage (main's own position:relative anchors
+     it) rather than a row of its own taking up space in footer's
+     column stack -- footer now starts directly with .tracks. Its own
+     padding matches footer's (1rem), so the button/credits land at
+     the exact same spot on screen as when this was still part of
+     footer's flow.
+
+     pointer-events:none here, opted back in below on .play-container
+     and .footer-credits specifically (same pattern as .track-row/
+     .mute-btn and .facet elsewhere): the empty space between the
+     button and the credits trigger must NOT catch clicks/swipes meant
+     for the stage underneath, the way a real footer row never had to
+     worry about (nothing used to sit behind it). */
+  .play-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 1rem;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 1rem;
     background: transparent;
+    pointer-events: none;
   }
 
-  @media (aspect-ratio > 1) {
-    .play-container {
-      position: fixed;
-      left: 0;
-      top: var(--play-y, 50%); /* JS-set, see updatePlayY() -- 40% of
-        the way from the header's bottom edge (0 if it's hidden, see its
-        own media query) down to the footer's top edge, not simply the
-        viewport's vertical center. */
-      transform: translateY(-50%);
-      width: var(--play-rail);
-      height: var(--play-size); /* exactly the button's own height, so
-        centering it in this box (its parent's display:flex) and then
-        shifting the box up by half of THIS height (the transform above)
-        lands the button's own center exactly at --play-y. */
-    }
-  }
-
-  @media (aspect-ratio <= 1) {
-    /* In portrait, .play-container no longer gets its own full-width
-       row -- it now shares .play-row with .footer-credits, centered
-       there regardless of that row's width, while .footer-credits (see
-       its own media-query-free CSS, still display:flex;justify-content:
-       flex-end) sits right-aligned in the same row via its own absolute
-       positioning below. (Landscape is untouched: .play-container still
-       escapes this entirely via its own position:fixed above, leaving
-       .play-row around .footer-credits alone, same as before.) */
-    .play-row {
-      position: relative;
-      height: var(--play-rail);
-    }
-    .play-container {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: auto;
-      height: auto;
-    }
-    .footer-credits {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-    }
+  .play-container {
+    display: flex;
+    background: transparent;
+    pointer-events: auto; /* opts back in -- see .play-row's own comment */
   }
 
   .play-overlay {
@@ -914,12 +949,11 @@
 
   footer {
     display: flex;
-    flex-direction: column; /* in portrait, stacks .play-row (play button
-      + footer-credits, see their own CSS) above .tracks (full-width),
-      itself above the scrub bar (also full-width) -- not side by side,
-      unlike the old .transport+scrub row this replaced. In landscape
-      .play-container escapes this entirely via its own position:fixed,
-      leaving .play-row around .footer-credits alone. */
+    flex-direction: column; /* stacks .tracks (full-width) above the
+      scrub bar (also full-width) -- not side by side, unlike the old
+      .transport+scrub row this replaced. .play-row used to be a
+      third row here (play button + footer-credits); it's an overlay
+      on <main> now instead -- see its own CSS. */
     gap: 1rem;
     padding: 1rem 1rem;
     /* border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent); */
@@ -1027,32 +1061,34 @@
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
   </div>
+  <div class="play-row">
+    <div class="play-container">
+      <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="#icon-play"></use></svg></button>
+    </div>
+    <div class="footer-credits">
+      <span class="info-credit">
+        <button class="credit-link" aria-label="Crédits" aria-describedby="creditsTip">ℹ</button>
+        <span class="info-credit-tip" id="creditsTip" role="tooltip">
+          <span class="info-credit-tip-inner">
+            <div class="info-credit-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
+            <div class="info-credit-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
+            <div class="info-credit-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="#icon-link"></use></svg></a></div>
+          </span>
+        </span>
+      </span>
+    </div>
+  </div>
 </main>
 
 <audio id="audio" src="bateau_instrumental.mp3" preload="auto"></audio>
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
-  <div class="play-row">
-  <div class="play-container">
-    <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="#icon-play"></use></svg></button>
-  </div>
-  <div class="footer-credits">
-    <span class="info-credit">
-      <button class="credit-link" aria-label="Crédits" aria-describedby="creditsTip">ℹ</button>
-      <span class="info-credit-tip" id="creditsTip" role="tooltip">
-        <span class="info-credit-tip-inner">
-          <div class="info-credit-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
-          <div class="info-credit-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
-          <div class="info-credit-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="#icon-link"></use></svg></a></div>
-        </span>
-      </span>
-    </span>
-  </div>
-  </div>
   <div class="tracks">
-    <div class="timeline-map" id="timelineMap"></div>
-    <div class="balance-center-dot" aria-hidden="true"></div>
-    <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
+    <div class="timeline-map" id="timelineMap" style="border: 1px red dotted;"></div>
+    <div class="balance-slider-wrap">
+      <div class="balance-center-dot" aria-hidden="true"></div>
+      <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
+    </div>
     <div class="track-row">
       <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
       <div class="waveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
@@ -1074,6 +1110,12 @@
       <div class="waveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     </div>
     <div class="playhead" id="playhead"></div>
+    <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
+    <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
+    <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
+    <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>
+    <span class="wave-frame-corner wave-frame-corner--bl" aria-hidden="true"></span>
+    <span class="wave-frame-corner wave-frame-corner--br" aria-hidden="true"></span>
   </div>
   <input type="range" id="scrub" min="0" max="112" value="0" />
 </footer>
@@ -2421,23 +2463,34 @@
   function updateBgTintClip() {
     const vw = window.innerWidth, vh = window.innerHeight;
     const r = timelineMapEl.getBoundingClientRect();
+    // Inset by 1px on every side -- a hole exactly the size of the
+    // element left a visible hairline along its edges (the clip-path's
+    // own anti-aliasing softens that boundary over about a device
+    // pixel, thinning .bg-tint's coverage right there and letting the
+    // raw, untinted background image show through). Cutting a hole
+    // very slightly smaller than #timelineMap's own box instead means
+    // .bg-tint's tint extends a touch further in than the hole's own
+    // edge, covered by #timelineMap itself (painted on top, same
+    // --tint-opacity) rather than left as a gap neither layer tints.
     bgTintClipPathEl.setAttribute('d',
-      `M0,0 H${vw} V${vh} H0 Z M${r.left},${r.top} H${r.right} V${r.bottom} H${r.left} Z`);
+      `M0,0 H${vw} V${vh} H0 Z M${r.left + 1},${r.top + 1} H${r.right - 1} V${r.bottom - 1} H${r.left + 1} Z`);
   }
 
-  // Where .play-container's landscape rail centers the button vertically
-  // (see its CSS) -- 40% of the way down from <header>'s bottom edge (0
-  // if it's hidden -- see its own small-screen media query) to the
-  // waveforms' own top edge. Neither edge is a fixed value, so this is
-  // measured, not assumed.
+  // --play-y itself no longer positions anything (the play button now
+  // sits in normal flow, see .play-row's own CSS) -- only --stage-offset
+  // below, computed from it, still does. Left as -- is rather than
+  // trimmed down to just that: 40% of the way down from <header>'s
+  // bottom edge (0 if it's hidden -- see its own small-screen media
+  // query) to the waveforms' own top edge. Neither edge is a fixed
+  // value, so this is measured, not assumed.
   function updatePlayY() {
     const headerEl = document.querySelector('header');
     const headerBottom = getComputedStyle(headerEl).display === 'none'
       ? 0
       : headerEl.getBoundingClientRect().bottom;
     // tracksEl's top, not footer's own -- footer's box starts higher
-    // than that (its own top padding, then .footer-credits' row), which
-    // is still visually part of the image, not yet the waveforms.
+    // than that (its own top padding), which is still visually part of
+    // the image, not yet the waveforms.
     const tracksTop = tracksEl.getBoundingClientRect().top;
     const y = headerBottom + 0.4 * (tracksTop - headerBottom);
     document.documentElement.style.setProperty('--play-y', `${y}px`);
