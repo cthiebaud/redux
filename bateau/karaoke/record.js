@@ -161,13 +161,26 @@
   const TRIM_ENABLED = true;
   // Re-enabled, but no longer by baking a gain into each take's own
   // stored file -- that was the problem: normalizing a take against
-  // only its OWN peak flattens its loudness relative to every OTHER
+  // only its OWN level flattens its loudness relative to every OTHER
   // take, erasing a difference that might be entirely intentional.
-  // Instead this file only ever MEASURES a take's peak (below) and
+  // Instead this file only ever MEASURES a take's RMS (below) and
   // hands it to addVocalTrack(); index.html is the one that turns a
-  // whole set of takes' peaks into a single shared gain -- see
+  // whole set of takes' RMS values into a single shared gain -- see
   // recomputeNormalizeGain() there. Turning this off just means no
-  // peak is ever supplied, so that computation naturally no-ops.
+  // RMS is ever supplied, so that computation naturally no-ops.
+  //
+  // RMS, not peak: peak-matching only guarantees the single loudest
+  // sample lines up, which says nothing about how loud everything else
+  // sounds. A mastered instrumental (compressed/limited) has a small
+  // gap between its peak and its average level; a raw, uncompressed
+  // vocal take has a much bigger one -- matching peaks still left a
+  // take sounding quieter overall, since most of it sits well under
+  // that single loudest instant. Matching RMS instead -- the signal's
+  // overall energy -- is what actually makes two takes feel equally
+  // loud. The tradeoff: RMS-driven gain can push an occasional loud
+  // moment past 0dBFS even when the average is right where it should
+  // be, which is what the limiter in index.html's own per-track chain
+  // (see addVocalTrack there) exists to catch.
   const NORMALIZE_ENABLED = true;
 
   // A fixed dB cutoff (tried at -50, then -40) kept failing because
@@ -187,14 +200,31 @@
   const MIN_SILENCE_THRESHOLD = 0.003; // never more sensitive than ~-50dBFS
   const MAX_SILENCE_THRESHOLD = 0.15; // never so lax a uniformly-quiet take gets eaten whole
 
+  // The RMS (root-mean-square) of a stretch of samples across every
+  // channel at once -- one number standing in for "how loud this
+  // sounds overall", as opposed to a single peak sample. Shared by
+  // trimAndNormalize (a fresh take, over its own just-trimmed region)
+  // and migrateRmsForRow (an existing stored take, over the whole
+  // thing -- it was trimmed when it was first saved).
+  function measureRms(channels, start, end) {
+    let sumSquares = 0, count = 0;
+    for (let c = 0; c < channels.length; c++) {
+      for (let i = start; i < end; i++) {
+        sumSquares += channels[c][i] * channels[c][i];
+        count++;
+      }
+    }
+    return Math.sqrt(sumSquares / Math.max(1, count));
+  }
+
   // Runs right after a take is captured: trims leading/trailing
-  // silence and measures what's left's peak amplitude (never bakes a
-  // gain into the file itself -- see NORMALIZE_ENABLED's own comment
-  // above for why). Returns a new WAV blob (simplest way to hand back
-  // edited PCM without a re-encoding library), how much was trimmed
-  // off the front (callers must add it to the take's own offset, or
-  // playback will drift out of sync with where it was really sung),
-  // and the measured peak (null if NORMALIZE_ENABLED is off).
+  // silence and measures what's left's RMS (never bakes a gain into
+  // the file itself -- see NORMALIZE_ENABLED's own comment above for
+  // why). Returns a new WAV blob (simplest way to hand back edited PCM
+  // without a re-encoding library), how much was trimmed off the front
+  // (callers must add it to the take's own offset, or playback will
+  // drift out of sync with where it was really sung), and the
+  // measured RMS (null if NORMALIZE_ENABLED is off).
   async function trimAndNormalize(blob) {
     const arrayBuffer = await blob.arrayBuffer();
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -244,20 +274,11 @@
       if (start >= end) { start = 0; end = length; }
     }
 
-    let peak = null;
-    if (NORMALIZE_ENABLED) {
-      peak = 0;
-      for (let c = 0; c < channels.length; c++) {
-        for (let i = start; i < end; i++) {
-          const v = Math.abs(channels[c][i]);
-          if (v > peak) peak = v;
-        }
-      }
-    }
+    const rms = NORMALIZE_ENABLED ? measureRms(channels, start, end) : null;
 
     const trimmedLength = end - start;
     const wavBlob = encodeWav(channels, start, trimmedLength, buffer.sampleRate);
-    return { blob: wavBlob, leadingTrimmedSeconds: start / buffer.sampleRate, peak };
+    return { blob: wavBlob, leadingTrimmedSeconds: start / buffer.sampleRate, rms };
   }
 
   function encodeWav(channels, start, length, sampleRate) {
@@ -297,6 +318,31 @@
     return new Blob([arrayBuffer], { type: 'audio/wav' });
   }
 
+  // Backfills rms for a take stored before this measurement existed
+  // (or before NORMALIZE_ENABLED was ever true) -- no re-recording
+  // needed, since the measurement only ever needs the take's own
+  // already-stored, already-trimmed audio. Measured over the whole
+  // blob (not re-trimmed): trimming already happened once, when this
+  // row was first saved. Fire-and-forget from syncTracksFromStorage;
+  // updates both the live track (so it counts toward
+  // recomputeNormalizeGain right away) and the stored row (so this
+  // never has to run again for the same take).
+  async function migrateRmsForRow(row) {
+    const arrayBuffer = await row.blob.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let buffer;
+    try {
+      buffer = await ctx.decodeAudioData(arrayBuffer);
+    } finally {
+      ctx.close();
+    }
+    const channels = [];
+    for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+    row.rms = measureRms(channels, 0, buffer.length);
+    await KaraokeDB.put(row);
+    window.Karaoke.addVocalTrack(row.id, { offset: row.offset, muted: row.muted, rms: row.rms });
+  }
+
   // ---- loads the original's + saved takes' mute state (first run)
   // and reconciles mute/delete changes made in manage.html (every run
   // after) -- mute toggles and deletions there only ever touch
@@ -327,10 +373,14 @@
       currentIds.add(r.id);
       if (!knownTakeIds.has(r.id)) {
         knownTakeIds.add(r.id);
-        // r.peak is undefined for a take saved before NORMALIZE_ENABLED
-        // existed -- addVocalTrack treats a missing peak as "don't
-        // count this one", same as this file passing none at all.
-        window.Karaoke.addVocalTrack(r.id, { url: URL.createObjectURL(r.blob), offset: r.offset, muted: r.muted, peak: r.peak });
+        // r.rms is undefined for a take saved before this ever existed
+        // (peak-based, or no measurement at all) -- addVocalTrack
+        // treats a missing rms as "don't count this one", same as this
+        // file passing none at all. migrateRmsForRow (below) backfills
+        // it from the take's own already-stored, already-trimmed blob,
+        // no re-recording needed.
+        window.Karaoke.addVocalTrack(r.id, { url: URL.createObjectURL(r.blob), offset: r.offset, muted: r.muted, rms: r.rms });
+        if (typeof r.rms !== 'number') migrateRmsForRow(r);
       } else {
         window.Karaoke.setVocalTrackMuted(r.id, r.muted);
       }
@@ -458,16 +508,16 @@
     const rawBlob = new Blob(chunks, { type: mimeType });
     chunks = [];
     if (rawBlob.size) {
-      const { blob, leadingTrimmedSeconds, peak } = (TRIM_ENABLED || NORMALIZE_ENABLED)
-        ? await trimAndNormalize(rawBlob).catch(() => ({ blob: rawBlob, leadingTrimmedSeconds: 0, peak: null }))
-        : { blob: rawBlob, leadingTrimmedSeconds: 0, peak: null };
+      const { blob, leadingTrimmedSeconds, rms } = (TRIM_ENABLED || NORMALIZE_ENABLED)
+        ? await trimAndNormalize(rawBlob).catch(() => ({ blob: rawBlob, leadingTrimmedSeconds: 0, rms: null }))
+        : { blob: rawBlob, leadingTrimmedSeconds: 0, rms: null };
       const offset = takeStartTime + leadingTrimmedSeconds;
       const id = `rec-${Date.now()}`;
-      const row = { id, builtin: false, blob, mimeType: blob.type, offset, muted: false, createdAt: Date.now(), peak };
+      const row = { id, builtin: false, blob, mimeType: blob.type, offset, muted: false, createdAt: Date.now(), rms };
       await KaraokeDB.put(row);
       knownTakeIds.add(id);
       decodedTakeIds.add(id);
-      window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false, peak });
+      window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false, rms });
       decodeAndSupplyWaveform(id, blob);
       manageNeedsReload = true;
     }

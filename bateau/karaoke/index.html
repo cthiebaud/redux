@@ -1786,19 +1786,46 @@
   // against only itself: every non-original track gets the SAME gain,
   // derived from whichever one is loudest, so a take that's quieter on
   // purpose stays quieter relative to the others -- only the
-  // collection's overall peak gets brought to a consistent level.
-  // Takes with no known peak (NORMALIZE_ENABLED was off in record.js
-  // when they were made) simply don't count toward that max. Recomputed
-  // whenever the set changes -- addVocalTrack/removeVocalTrack below.
-  const NORMALIZE_TARGET_PEAK = 0.9;
-  const NORMALIZE_MAX_GAIN = 10; // +20dB cap, same reasoning as record.js's own former one
-  function recomputeNormalizeGain() {
-    let maxPeak = 0;
-    vocalTracks.forEach((t, id) => {
-      if (id === 'vocals' || typeof t.peak !== 'number') return;
-      if (t.peak > maxPeak) maxPeak = t.peak;
+  // collection's overall RMS gets brought to a consistent level.
+  // Takes with no known rms (made before this measurement existed)
+  // simply don't count toward that max -- migrateRmsForRow in record.js
+  // backfills those in the background, each one triggering this again
+  // via addVocalTrack once it resolves. Recomputed whenever the set
+  // changes -- addVocalTrack/removeVocalTrack below -- or once
+  // normalizeTargetRms itself finishes measuring (also below).
+  //
+  // RMS (the signal's overall energy), not peak: peak-matching only
+  // guarantees the single loudest sample lines up, which says nothing
+  // about how loud everything else sounds -- a mastered instrumental
+  // (compressed/limited) has a small gap between its peak and its
+  // average level, a raw vocal take has a much bigger one, so matching
+  // peaks still left a take sounding quieter overall. No ceiling on
+  // the resulting gain either (an earlier version capped it at +20dB,
+  // specifically to avoid ever clipping) -- instead, the limiter in
+  // each extra track's own chain (see addVocalTrack) catches whatever
+  // the gain pushes past 0dBFS, which only an occasional loud moment
+  // should ever actually hit if the RMS match itself is right.
+  let normalizeTargetRms = 0.2; // a reasonable guess, used only until the real measurement below resolves
+  fetch('bateau_instrumental.mp3')
+    .then(r => r.arrayBuffer())
+    .then(data => vocalAudioCtx.decodeAudioData(data))
+    .then(buffer => {
+      const channels = [];
+      for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+      let sumSquares = 0, count = 0;
+      for (const data of channels) {
+        for (let i = 0; i < data.length; i++) { sumSquares += data[i] * data[i]; count++; }
+      }
+      normalizeTargetRms = Math.sqrt(sumSquares / count);
+      recomputeNormalizeGain();
     });
-    const gain = maxPeak > 0 ? Math.min(NORMALIZE_MAX_GAIN, NORMALIZE_TARGET_PEAK / maxPeak) : 1;
+  function recomputeNormalizeGain() {
+    let maxRms = 0;
+    vocalTracks.forEach((t, id) => {
+      if (id === 'vocals' || typeof t.rms !== 'number') return;
+      if (t.rms > maxRms) maxRms = t.rms;
+    });
+    const gain = maxRms > 0 ? normalizeTargetRms / maxRms : 1;
     vocalTracks.forEach((t, id) => {
       if (id === 'vocals') return;
       t.normalizeGain = gain;
@@ -1816,7 +1843,21 @@
       const local = audio.currentTime - t.offset;
       const within = local >= 0 && local < (t.el.duration || Infinity);
       t.el.muted = t.muted || vocalsMasterMuted || !within;
-      t.el.volume = Math.min(1, vocalBalanceGain * (t.normalizeGain ?? 1));
+      // t.dryGain, where it exists (every track but the original --
+      // see addVocalTrack), is a real Web Audio GainNode: unlike
+      // t.el.volume, which HTMLMediaElement caps at 1 regardless of
+      // what's assigned, a GainNode's own gain has no such ceiling, so
+      // this is the only lever that can actually amplify a take whose
+      // raw RMS came out quiet -- normalizeGain can compute well
+      // above 1 (recomputeNormalizeGain has no ceiling on it), and
+      // routing it through .volume instead silently threw away
+      // anything past unity. The original has no Web Audio graph of
+      // its own at all, and its normalizeGain is always 1 (excluded in
+      // recomputeNormalizeGain), so .volume alone is both correct and
+      // the only option left for it.
+      const gain = vocalBalanceGain * (t.normalizeGain ?? 1);
+      if (t.dryGain) t.dryGain.gain.value = gain;
+      else t.el.volume = Math.min(1, gain);
       if (!within) {
         if (!t.el.paused) t.el.pause();
         return;
@@ -1902,7 +1943,20 @@
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
     const t = value / 100;
-    const angle = t * (Math.PI / 2);
+    // Equal-power again (angle = eased*pi/2; sin/cos) -- sin(angle)^2 +
+    // cos(angle)^2 = 1 always, for ANY angle, so remapping *which*
+    // angle a given slider position produces can't reintroduce the
+    // linear version's -3dB midpoint dip no matter what the remap
+    // looks like. That freedom is what eased below uses: plain
+    // (angle = t*pi/2) has zero slope exactly at each extreme (that's
+    // what flattened the back half of the travel, per the linear A/B
+    // just before this); eased is its own arc-cosine inverse,
+    // engineered so the slope is *infinite* at t=0 and t=1 instead and
+    // passes through the same (0, 0.5, 1) points, so the middle is
+    // unaffected and full strength on either side now arrives with the
+    // fastest change of the whole travel instead of the slowest.
+    const eased = Math.acos(1 - 2 * t) / Math.PI;
+    const angle = eased * (Math.PI / 2);
     instrumentalBalanceGain = Math.sin(angle);
     vocalBalanceGain = Math.cos(angle);
     applyInstrumentalMuteState();
@@ -2428,28 +2482,45 @@
     isPlaying: () => playing,
     on: (event, handler) => audio.addEventListener(event, handler),
     off: (event, handler) => audio.removeEventListener(event, handler),
-    addVocalTrack(id, { url, offset = 0, muted = false, waveform = null, peak = null } = {}) {
+    addVocalTrack(id, { url, offset = 0, muted = false, waveform = null, rms = null } = {}) {
       let t = vocalTracks.get(id);
       if (!t) {
         const el = new Audio();
         el.preload = 'auto';
-        t = { el, offset: 0, muted: false, deletable: true, waveform: null, peak: null, normalizeGain: 1 };
+        t = { el, offset: 0, muted: false, deletable: true, waveform: null, rms: null, normalizeGain: 1 };
         vocalTracks.set(id, t);
-        // Routed through the shared reverb bus -- dry straight to the
-        // destination, plus a send into reverbSendGain -- the moment
-        // this track exists, once, since createMediaElementSource()
-        // can only ever be called once per element.
+        // Routed through the shared reverb bus -- dry (through a
+        // limiter, see below) straight to the destination, plus a send
+        // into reverbSendGain -- the moment this track exists, once,
+        // since createMediaElementSource() can only ever be called
+        // once per element.
         const source = vocalAudioCtx.createMediaElementSource(el);
         const dryGain = vocalAudioCtx.createGain();
+        // normalizeGain has no ceiling (see recomputeNormalizeGain's
+        // own comment on why), so dryGain's own value can legitimately
+        // exceed what 0dBFS allows for an occasional loud moment even
+        // when the take's overall RMS lands right on target -- this
+        // catches that instead of letting it hard-clip. Near-limiting
+        // settings (low threshold, high ratio, fast attack) rather
+        // than general-purpose compression: it should be inaudible
+        // unless normalizeGain is actually doing real work.
+        const limiter = vocalAudioCtx.createDynamicsCompressor();
+        limiter.threshold.value = -1;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.1;
         source.connect(dryGain);
-        dryGain.connect(vocalAudioCtx.destination);
+        dryGain.connect(limiter);
+        limiter.connect(vocalAudioCtx.destination);
         source.connect(reverbSendGain);
+        t.dryGain = dryGain; // a real GainNode, unlike t.el.volume -- see syncVocalTracks's own comment on why that matters for normalizeGain specifically
       }
       if (url) t.el.src = url;
       t.offset = offset;
       t.muted = muted;
       if (waveform) t.waveform = waveform;
-      if (typeof peak === 'number') t.peak = peak;
+      if (typeof rms === 'number') t.rms = rms;
       recomputeNormalizeGain();
       syncVocalTracks(true);
       renderVocalWaveforms();
