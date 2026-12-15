@@ -456,6 +456,29 @@
     pointer-events: auto; /* opts back in, against .tracks' children defaulting to none via .track-row (this isn't one, but stays explicit) */
   }
 
+  /* A fixed marker at the slider's own dead center -- not tied to the
+     thumb's current position, unlike the thumb itself, so it stays put
+     as the one visual reference for where the magnet (see
+     BALANCE_SNAP_RANGE in JS) actually catches the cursor. Drawn on
+     TOP of the whole slider (higher z-index), not behind it: a themed
+     native control (-webkit-appearance: slider-vertical, not "none")
+     paints its track and thumb as one atomic native-drawn widget, so
+     there's no such thing as "between the track and the thumb" for
+     this to sit in -- z-index can only put it in front of or behind
+     the entire control, nothing finer. */
+  .balance-center-dot {
+    position: absolute;
+    top: 50%;
+    left: calc(7rem + 1.2rem); /* #balanceSlider's own left+width/2 -- its horizontal center */
+    width: 4px;
+    height: 4px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: slateblue;
+    z-index: 12; /* above #balanceSlider (2) -- see above for why it can't be "between" its track and thumb */
+    pointer-events: none;
+  }
+
   .timeline-map {
     position: absolute;
     top: 0;
@@ -1027,6 +1050,7 @@
   </div>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
+    <div class="balance-center-dot" aria-hidden="true"></div>
     <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     <div class="track-row">
       <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
