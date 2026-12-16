@@ -186,6 +186,7 @@
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
+    background: transparent;
     margin-left: auto; /* a flex-item property -- only meaningful on
       mobile portrait, the one case .readout actually lives in
       <header> (see .tracks .readout's own CSS for its usual, grid-
@@ -648,6 +649,7 @@
     width: 8px;
     height: 8px;
     pointer-events: none;
+    z-index: 13;
     /* Every border-* declaration below spells out --wave-frame-color
        (inherited from .tracks) explicitly, rather than relying on a
        shared border-color here -- a border-top/-left/-right/-bottom
