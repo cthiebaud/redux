@@ -52,7 +52,18 @@
    on purpose -- deliberately kept reachable (and clickable, to close
    again) while the offcanvas is open, rather than left to vanish
    under the panel it controls, at the cost of this one floating over
-   a sliver of the open panel's own right edge. */
+   a sliver of the open panel's own right edge.
+
+   Still full viewport height (for that reachability), but the button
+   itself now sits at the bottom, just above <footer> -- roughly where
+   the old [i] credits trigger used to be, before it moved to
+   manage.html (see index.html's own commit history). --footer-height
+   is index.html's own (updatePlayY(), kept live on resize), not
+   something this file could know on its own -- footer's real height
+   isn't a fixed rem sum (it's content-driven, e.g. the phase-table
+   readout relocating into it on small-screen landscape), so this
+   stays correct across orientations without duplicating that math
+   here. */
 .rec-manage-handle {
   position: fixed;
   top: 0;
@@ -60,8 +71,9 @@
   bottom: 0;
   width: 2rem;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
+  padding-bottom: calc(var(--footer-height, 0px));
   background: transparent;
   pointer-events: none;
   z-index: 1050;
@@ -72,16 +84,24 @@
   appearance: none;
   background: none;
   border: none;
-  padding: 0.75rem 0.3rem;
+  padding: 0.25rem;
+  margin-right: 1.25rem;
   display: flex;
   align-items: center;
   gap: 0.15rem;
-  color: var(--parchment-dim);
+  color: var(--parchment); /* always clickable -- unlike .mute-btn's
+    actual dim/bright toggle (muted vs audible), there's no "off" state
+    here for dim to mean, so this stays at the same bright default
+    those use for "on" rather than looking disabled at rest. */
   cursor: pointer;
 }
 
 .rec-manage-btn:hover {
-  color: var(--parchment);
+  /* Same subtle hover affordance as index.html's own nav-btn/mute-btn/
+     play-overlay (see its shared rule) -- duplicated, not joined into
+     that selector list, to keep this optional add-on's CSS
+     self-contained (see this file's own top comment). */
+  filter: drop-shadow(0 0 0.35px currentColor);
 }
 
 /* "‹⚙" while closed (click to reveal), "⚙›" while open (click to

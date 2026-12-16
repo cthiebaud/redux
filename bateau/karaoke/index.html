@@ -2259,6 +2259,13 @@
     const mainRect = mainEl.getBoundingClientRect();
     const mainCenter = mainRect.top + mainRect.height / 2;
     document.documentElement.style.setProperty('--stage-offset', `${y - mainCenter}px`);
+
+    // Not consumed by anything of this page's own -- record.js's
+    // manage-offcanvas reveal tab (record.css's .rec-manage-handle)
+    // reads this to sit its button just above <footer>, wherever that
+    // actually is (footer's own height is content-driven, not a fixed
+    // rem sum, so this has to be measured rather than assumed there).
+    document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
   }
 
   function handleResize() {
