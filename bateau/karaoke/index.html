@@ -121,14 +121,16 @@
       translucent layer (its own), not this one stacked on top of it too. */
   }
 
-  /* Its two children -- .title (left) and .readout (phase-table, right)
-     -- are its only job: position itself (and, on small-screen
-     landscape, disappear as a whole -- see the media query below) and
-     get out of their way. On narrow-but-tall viewports where the two
-     don't fit on one line, flex-wrap drops .readout to a line of its
-     own rather than overlapping .title -- .readout's own margin-left:
-     auto (see its CSS) keeps it right-aligned whichever line it ends
-     up sharing, or not, with .title. */
+  /* .title (left) lives here always; .readout (phase-table, right)
+     only joins it on mobile portrait, the one case narrow enough that
+     .tracks can't spare it a column of its own -- see
+     updateReadoutPlacement() and .tracks .readout's own CSS, where it
+     lives the rest of the time instead. flex-wrap is for exactly that
+     one case: narrow-but-tall enough that the two don't fit side by
+     side, dropping .readout to a line of its own rather than
+     overlapping .title -- .readout's own margin-left:auto (see its
+     CSS) keeps it right-aligned whichever line it ends up sharing, or
+     not, with .title. */
   header {
     position: fixed;
     top: 1.25rem;
@@ -146,17 +148,14 @@
 
   @media (aspect-ratio > 1) and (max-height: 480px) {
     /* Small-screen mobile landscape: the title bar eats a large share of
-       the little vertical space there is, for not much value -- drop it.
-       .readout moves into .tracks' own grid instead of disappearing
-       along with it -- see updateReadoutPlacement() and the matching
-       override of this same media query, further down past .tracks'/
-       .balance-slider-wrap's own base rules (same specificity, so it
-       has to come after them in source order to actually win -- a
-       plain cascade fact easy to get backwards, as a first pass here
-       did). aspect-ratio, not the `orientation` media feature, for the
-       same reason as elsewhere (.play-container etc.) -- a perfect
-       square must count as portrait, but `orientation` calls a tie
-       landscape. */
+       the little vertical space there is, for not much value -- drop
+       it. Unrelated to where .readout lives (see .tracks .readout's
+       own CSS/updateReadoutPlacement()) -- it's never in here to begin
+       with on this orientation, .tracks has plenty of width to spare
+       it a column regardless. aspect-ratio, not the `orientation`
+       media feature, for the same reason as elsewhere (.play-container
+       etc.) -- a perfect square must count as portrait, but
+       `orientation` calls a tie landscape. */
     header { display: none; }
   }
 
@@ -187,11 +186,15 @@
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
-    margin-left: auto; /* pushes it to the right edge of whichever
-      flex line it's on -- the same line as .title, when there's room,
-      or its own wrapped line otherwise (see header's own CSS) -- not
-      just whichever justify-content: space-between would do with two
-      items sharing a line, which stops applying once there's only one. */
+    margin-left: auto; /* a flex-item property -- only meaningful on
+      mobile portrait, the one case .readout actually lives in
+      <header> (see .tracks .readout's own CSS for its usual, grid-
+      item home instead, where this is simply inert). Pushes it to the
+      right edge of whichever flex line it's on -- the same line as
+      .title, when there's room, or its own wrapped line otherwise
+      (see header's own CSS) -- not just whichever justify-content:
+      space-between would do with two items sharing a line, which
+      stops applying once there's only one. */
   }
 
   .phase-table {
@@ -312,7 +315,9 @@
       its children contained here instead of comparing directly
       against the page's root stacking order. */
     display: grid;
-    grid-template-columns: auto 1rem 1fr 1rem 1.4rem; /* header | gap | waveform | gap | balance-slider lane */
+    grid-template-columns: auto 1rem 1fr 1rem auto 1rem 1.4rem; /* header
+      | gap | waveform | gap | .readout's own column (its default home
+      now -- see updateReadoutPlacement()) | gap | balance-slider lane */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
     row-gap: 0.4rem; /* between the two rows only -- anything spanning
       grid-row: 1 / -1 (.timeline-map, .playhead, the bracket marks,
@@ -327,16 +332,20 @@
       (.wave-frame-corner/.wave-frame-tee) and .balance-center-dot alike. */
   }
 
-  /* The instrumental/vocal balance fader -- its own grid column (the
-     4th, see .tracks), spanning every row so it visually governs both
-     at once rather than belonging to either one. A real, native
+  /* The instrumental/vocal balance fader -- its own grid column (see
+     .tracks' own grid-template-columns), spanning every row so it
+     visually governs both at once rather than belonging to either
+     one. A real, native
      vertical range input, not a rotated horizontal one --
      -webkit-appearance for Chrome/Safari and the orient="vertical"
      attribute (set in the markup) for Firefox are both long-standing,
      well-supported ways to get this, and need no transform/centering
      math between them. */
   .balance-slider-wrap {
-    grid-column: 5;
+    grid-column: 7; /* pushed one column past its old, simpler 5th
+      slot by .readout's own column + gap (see .tracks' own
+      grid-template-columns) -- stays the rightmost thing regardless,
+      reachable by a thumb resting on the screen edge. */
     grid-row: 1 / -1;
     position: relative; /* #balanceSlider/.balance-center-dot's own
       position:absolute resolves against THIS box -- which a grid item
@@ -344,32 +353,44 @@
       -- rather than skipping past it to .tracks itself. */
   }
 
-  /* Small-screen mobile landscape again (see header's own media query,
-     above) -- .readout lands here, as a column of its own inserted
-     right after the waveforms, rather than disappearing along with
-     header. Has to come AFTER .tracks'/.balance-slider-wrap's own base
-     rules above, not before: equal specificity (one class each) means
-     the cascade breaks ties by source order alone, media query or not
-     -- an override written earlier in the file loses to a later
-     unconditional rule even while its own condition holds. */
-  @media (aspect-ratio > 1) and (max-height: 480px) {
+  /* .readout's default home (see updateReadoutPlacement()) -- a
+     column of its own, inserted right after the waveforms, rather
+     than wherever .title's own header happens to be. Scoped to an
+     actual descendant of .tracks, not a bare .readout rule: these
+     grid-* properties would otherwise leak onto it even while it's
+     sitting inside <header> instead (a plain flex container, where
+     grid-column/-row are no-ops, but align-self is very much not --
+     it'd silently override header's own align-items for just this
+     one child). */
+  .tracks .readout {
+    grid-column: 5;
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+
+  /* Mobile portrait: the one case narrow enough that .tracks can't
+     spare .readout's own column (header, right above, has nothing
+     BUT width to spare there, the opposite of landscape's own
+     problem) -- reverts .tracks/.balance-slider-wrap to their
+     simpler, readout-less shape, matching updateReadoutPlacement()
+     moving .readout itself back into <header> under this exact same
+     condition. max-width, mirroring the small-screen-landscape media
+     query's own max-height elsewhere -- both are really the same
+     "this phone's short edge is small" check, just on whichever
+     dimension is short in each orientation. Has to come AFTER
+     .tracks'/.balance-slider-wrap's own base rules above, not before:
+     equal specificity (one class each) means the cascade breaks ties
+     by source order alone, media query or not -- an override written
+     earlier in the file loses to a later unconditional rule even
+     while its own condition holds (got this backwards once already,
+     the first time .readout moved around). */
+  @media (aspect-ratio <= 1) and (max-width: 480px) {
     .tracks {
-      /* Same 5 columns as the default, plus a gap + .readout's own
-         column inserted right after the waveforms -- pushing
-         .balance-slider-wrap (overridden below) one column further
-         right, so it stays the rightmost thing regardless, reachable
-         by a thumb resting on the screen edge. */
-      grid-template-columns: auto 1rem 1fr 1rem auto 1rem 1.4rem;
+      grid-template-columns: auto 1rem 1fr 1rem 1.4rem;
     }
 
     .balance-slider-wrap {
-      grid-column: 7;
-    }
-
-    .readout {
       grid-column: 5;
-      grid-row: 1 / -1;
-      align-self: center;
     }
   }
 
@@ -1953,30 +1974,30 @@
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // .readout (the quatrain/verse/bar/section table) never actually
-  // disappears anymore -- on narrow-but-tall viewports it just wraps
-  // to its own line under .title (plain CSS, see header's flex-wrap),
-  // and on small-screen landscape, where header (and .title with it)
-  // is hidden entirely for lack of height (see header's own media
-  // query), it moves into .tracks' own grid instead, landing as a
-  // column between the waveforms and the balance slider (CSS again --
-  // see .tracks'/.readout's own rules in that same media query). This
-  // only moves the one existing #phaseTable element back and forth
-  // between <header> and .tracks as that media query starts/stops
-  // matching -- not a toggle of anything else, and not a clone: there's
-  // only ever one, so its own ids (#quatrainCell etc.) stay meaningful
-  // wherever it currently lives.
+  // .readout (the quatrain/verse/bar table) lives in .tracks' own
+  // grid by default -- a column of its own between the waveforms and
+  // the balance slider (see .tracks .readout's own CSS) -- joining
+  // .title in <header> instead only on mobile portrait, the one case
+  // narrow enough that .tracks can't spare it that column (CSS again
+  // -- see the matching override, same media query, right after
+  // .tracks'/.balance-slider-wrap's own base rules). This only moves
+  // the one existing #phaseTable element back and forth between
+  // <header> and .tracks as that media query starts/stops matching --
+  // not a toggle of anything else, and not a clone: there's only ever
+  // one, so its own ids (#quatrainCell etc.) stay meaningful wherever
+  // it currently lives.
+  const MOBILE_PORTRAIT_QUERY = '(aspect-ratio <= 1) and (max-width: 480px)';
   function updateReadoutPlacement() {
     const readoutEl = document.querySelector('.readout');
     const headerEl = document.querySelector('header');
     const tracksEl = document.querySelector('.tracks');
-    const inFooter = getComputedStyle(headerEl).display === 'none';
-    if (inFooter) {
-      if (readoutEl.parentElement !== tracksEl) {
-        tracksEl.insertBefore(readoutEl, document.querySelector('.balance-slider-wrap'));
+    const inHeader = window.matchMedia(MOBILE_PORTRAIT_QUERY).matches;
+    if (inHeader) {
+      if (readoutEl.parentElement !== headerEl) {
+        headerEl.appendChild(readoutEl);
       }
-    } else if (readoutEl.parentElement !== headerEl) {
-      headerEl.appendChild(readoutEl);
+    } else if (readoutEl.parentElement !== tracksEl) {
+      tracksEl.insertBefore(readoutEl, document.querySelector('.balance-slider-wrap'));
     }
   }
 
