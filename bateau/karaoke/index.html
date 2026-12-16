@@ -2254,13 +2254,25 @@
   // intermediate step during a drag (which would just stutter play/pause),
   // only once the whole gesture ends. beginScrub()/endScrub() bookend a
   // gesture; a discrete action (a button click, a single wheel tick) is
-  // just both calls back to back. ----
+  // just both calls back to back.
+  //
+  // The scrubStart/scrubEnd events (dispatched on the same <audio>
+  // window.Karaoke.on() already listens on) exist for exactly one
+  // consumer: record.js, telling the difference between THIS pause
+  // (a scrub, expected to resume right away) and a real one -- without
+  // it, pause()'s own native 'pause' event looks identical either way,
+  // and record.js's own one-take-per-arm-cycle auto-disarm (see its
+  // own onRecorderStopped()) would silently drop the mic on every
+  // single scrub during a take instead of just starting a fresh one
+  // when playback resumes. ----
   let resumeAfterScrub = false;
   function beginScrub() {
     if (playing) resumeAfterScrub = true;
+    audio.dispatchEvent(new Event('scrubStart'));
     pause();
   }
   function endScrub() {
+    audio.dispatchEvent(new Event('scrubEnd'));
     if (resumeAfterScrub) {
       resumeAfterScrub = false;
       play();

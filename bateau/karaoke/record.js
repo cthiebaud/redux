@@ -488,9 +488,10 @@
     // in the same tick cuts the hardware feed before that finishes,
     // producing an abrupt discontinuity (an audible click/pop) right
     // at the cut point. onRecorderStopped() calls disarm() again once
-    // the 'stop' event actually fires -- recording is false by then,
-    // so this falls into the else branch and releases the mic at a
-    // point that's genuinely safe to.
+    // the 'stop' event actually fires (unless it was a scrub, see its
+    // own comment) -- recording is false by then, so this falls into
+    // the else branch and releases the mic at a point that's
+    // genuinely safe to.
     if (recording) {
       stopCapture();
     } else {
@@ -500,6 +501,28 @@
     armed = false;
     armBtn.setAttribute('aria-pressed', 'false');
   }
+
+  // index.html's own scrubStart/scrubEnd (dispatched on the same
+  // <audio> window.Karaoke.on() listens on either way) bracket a
+  // pause+resume pair that's expected to resume right away -- moving
+  // the playhead, not actually stopping to do something else.
+  // Distinguishing the two matters because the native 'pause' event
+  // below looks identical regardless: without this, scrubbing during
+  // a take would hit the exact same one-take-per-arm-cycle auto-
+  // disarm (see onRecorderStopped()) that's there to stop a real
+  // pause from silently starting another take later, dropping the
+  // mic for the rest of the song over a single playhead nudge.
+  let scrubbing = false;
+  window.Karaoke.on('scrubStart', () => { scrubbing = true; });
+  window.Karaoke.on('scrubEnd', () => { scrubbing = false; });
+
+  // Captured at the moment recording actually stops, not read again
+  // later inside onRecorderStopped() -- recorder.stop() is async, and
+  // a quick scrub (a single click, not a drag) can easily run its own
+  // beginScrub()/stepTo()/endScrub() start-to-finish, flipping
+  // `scrubbing` back to false, before the recorder's own 'stop' event
+  // ever fires.
+  let stoppedForScrub = false;
 
   armBtn.addEventListener('click', () => { armed ? disarm() : arm(); });
 
@@ -529,7 +552,12 @@
   // take, since capture is now driven entirely by the page's own
   // playback lifecycle rather than by anything this file starts.
   window.Karaoke.on('play', () => { if (armed && !recording) startCapture(); });
-  window.Karaoke.on('pause', () => { if (recording) stopCapture(); });
+  window.Karaoke.on('pause', () => {
+    if (recording) {
+      stoppedForScrub = scrubbing;
+      stopCapture();
+    }
+  });
   window.Karaoke.on('ended', () => { if (recording) stopCapture(); });
 
   async function onRecorderStopped() {
@@ -550,6 +578,13 @@
       decodeAndSupplyWaveform(id, blob);
       manageNeedsReload = true;
     }
-    disarm(); // one take per arm cycle -- avoids silently re-recording every later play
+    // One take per arm cycle -- avoids silently re-recording every
+    // later play -- EXCEPT when this stop was just a scrub: playback
+    // resuming right after is still the same singing attempt, not a
+    // later, separate one, so staying armed lets the next 'play'
+    // start a fresh take for the resumed segment instead of silently
+    // dropping the mic for the rest of the song.
+    if (!stoppedForScrub) disarm();
+    stoppedForScrub = false;
   }
 })();
