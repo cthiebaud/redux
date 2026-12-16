@@ -56,18 +56,14 @@
   height: 14px;
 }
 
-/* The "manage" button opens manage.html inside a Bootstrap modal
-   (Bootstrap itself is loaded by record.js, not referenced here) --
-   sized to fill most of the screen rather than any of Bootstrap's own
-   built-in modal-size classes, which top out far smaller. */
-.rec-manage-modal-dialog {
-  max-width: 92vw;
-  height: 90vh;
-  margin: 5vh auto;
-}
-
-.rec-manage-modal-dialog .modal-content {
-  height: 100%;
+/* The "manage" button opens manage.html inside a Bootstrap offcanvas
+   (Bootstrap itself is loaded by index.html, not referenced here),
+   sliding in from the right -- full viewport height by default
+   (offcanvas-end's own behavior, untouched), just widened well past
+   Bootstrap's own default (--bs-offcanvas-width: 400px), which is too
+   narrow for a track list with waveforms in it. */
+.rec-manage-offcanvas {
+  --bs-offcanvas-width: min(92vw, 1100px);
 }
 
 .rec-manage-iframe {

@@ -56,8 +56,8 @@
   // Chrome-tab juggling (named windows, window.open reuse, window.name
   // surviving navigation...) turned out to be more trouble than it's
   // worth for what's really just "show the manager over this page."
-  // A Bootstrap modal + iframe sidesteps all of it: no tab identity to
-  // track, no stale reference, no interaction with manage.html's own
+  // A Bootstrap offcanvas + iframe sidesteps all of it: no tab identity
+  // to track, no stale reference, no interaction with manage.html's own
   // "Retour au karaoké" link -- that link still works exactly as
   // before for anyone who opens manage.html directly/in its own tab,
   // which remains fully supported, just no longer this button's job.
@@ -68,38 +68,35 @@
   // major version -- two at once on one page was a real conflict, not
   // just redundant bytes).
 
-  const manageModalEl = document.createElement('div');
-  manageModalEl.className = 'modal fade';
-  manageModalEl.id = 'recManageModal';
-  manageModalEl.tabIndex = -1;
-  manageModalEl.setAttribute('aria-hidden', 'true');
-  manageModalEl.setAttribute('data-bs-theme', 'dark'); // closer to this page's own ink/parchment look than Bootstrap's default light modal
-  manageModalEl.innerHTML = `
-    <div class="modal-dialog rec-manage-modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Gérer mes enregistrements</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-        </div>
-        <div class="modal-body p-0">
-          <iframe class="rec-manage-iframe" title="Gérer mes enregistrements"></iframe>
-        </div>
-      </div>
+  const manageOffcanvasEl = document.createElement('div');
+  manageOffcanvasEl.className = 'offcanvas offcanvas-end rec-manage-offcanvas';
+  manageOffcanvasEl.id = 'recManageOffcanvas';
+  manageOffcanvasEl.tabIndex = -1;
+  manageOffcanvasEl.setAttribute('aria-hidden', 'true');
+  manageOffcanvasEl.setAttribute('aria-labelledby', 'recManageOffcanvasLabel');
+  manageOffcanvasEl.setAttribute('data-bs-theme', 'dark'); // closer to this page's own ink/parchment look than Bootstrap's default light offcanvas
+  manageOffcanvasEl.innerHTML = `
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="recManageOffcanvasLabel">Gérer mes enregistrements</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+      <iframe class="rec-manage-iframe" title="Gérer mes enregistrements"></iframe>
     </div>
   `;
-  document.body.appendChild(manageModalEl);
-  const manageIframe = manageModalEl.querySelector('.rec-manage-iframe');
+  document.body.appendChild(manageOffcanvasEl);
+  const manageIframe = manageOffcanvasEl.querySelector('.rec-manage-iframe');
   // Loaded lazily on first open, not eagerly at page load -- manage.html
   // decodes every unmuted take's waveform on its own load, work worth
   // skipping entirely for a visit that never opens the manager. Once
-  // loaded it stays loaded across repeated opens (the modal only hides
-  // it), so reopening doesn't lose whatever state manage.html itself holds
-  // -- except when a new take was saved since the last load, which it
-  // has no way of knowing about on its own (it only reads storage once,
-  // at its own load time): manageNeedsReload, set in onRecorderStopped,
-  // forces exactly that one case to reload instead.
+  // loaded it stays loaded across repeated opens (the offcanvas only
+  // hides it), so reopening doesn't lose whatever state manage.html
+  // itself holds -- except when a new take was saved since the last
+  // load, which it has no way of knowing about on its own (it only
+  // reads storage once, at its own load time): manageNeedsReload, set
+  // in onRecorderStopped, forces exactly that one case to reload instead.
   let manageNeedsReload = false;
-  manageModalEl.addEventListener('show.bs.modal', () => {
+  manageOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
     if (!manageIframe.src) {
       manageIframe.src = 'manage.html';
     } else if (manageNeedsReload) {
@@ -117,8 +114,8 @@
   manageBtn.className = 'vocal-toolbar-btn rec-manage-btn';
   manageBtn.title = 'Gérer mes enregistrements';
   manageBtn.setAttribute('aria-label', 'Gérer mes enregistrements');
-  manageBtn.setAttribute('data-bs-toggle', 'modal');
-  manageBtn.setAttribute('data-bs-target', '#recManageModal');
+  manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
+  manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
   manageBtn.innerHTML = '<svg aria-hidden="true"><use href="#rec-icon-mixer"></use></svg>';
 
   vocalToolbar.appendChild(armBtn);
@@ -349,9 +346,9 @@
   // IndexedDB, never this page directly, so something here has to
   // re-read it. Re-running this on every page load would be enough on
   // its own (and still is, for manage.html opened in its own separate
-  // tab), but the modal never reloads this page at all, so without
+  // tab), but the offcanvas never reloads this page at all, so without
   // this it would look like manage.html's mute/delete simply doesn't
-  // do anything. 'hidden.bs.modal' -- closing the dialog -- is the
+  // do anything. 'hidden.bs.offcanvas' -- closing the panel -- is the
   // natural point to call it again.
   //
   // setVocalTrackMuted('vocals', ...) below only ever reflects what
@@ -404,7 +401,7 @@
   }
 
   syncTracksFromStorage();
-  manageModalEl.addEventListener('hidden.bs.modal', syncTracksFromStorage);
+  manageOffcanvasEl.addEventListener('hidden.bs.offcanvas', syncTracksFromStorage);
 
   let armed = false;
   let recording = false;

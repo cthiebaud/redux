@@ -218,7 +218,7 @@
   .info-credit {
     position: relative;
     display: inline-flex;
-    border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--parchment) 35%, transparent);
   }
 
   .info-credit-tip {
@@ -577,16 +577,6 @@
     color: var(--parchment-dim);
   }
 
-  /* Disabled when there's no unmuted extra track for reverb to reach
-     (see updateReverbAvailability()) -- same dimmed look as .reverb-off
-     above (whether "no effect because off" or "no effect because
-     nothing's there to affect" reads the same at a glance), same
-     convention as .nav-btn:disabled elsewhere on the page. */
-  #reverbBtn:disabled {
-    color: color-mix(in srgb, var(--parchment-dim) 45%, transparent);
-    cursor: default;
-  }
-
   /* Unlike #muteVocal's icon (wrapped in .mute-icon, sized there),
      this one's svg is a direct child with no wrapper -- without an
      explicit size an <svg> with no width/height attributes falls back
@@ -873,7 +863,7 @@
     appearance: none;
     cursor: pointer;
     background: color-mix(in srgb, var(--ink) 55%, transparent);
-    border: 2px solid color-mix(in srgb, var(--parchment) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--parchment) 35%, transparent);
     color: var(--parchment);
     transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }
@@ -1073,6 +1063,10 @@
             <div class="info-credit-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
             <div class="info-credit-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
             <div class="info-credit-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="#icon-link"></use></svg></a></div>
+            <div class="info-credit-line dropdown" data-bs-theme="dark">
+              Réverbération<button class="vocal-toolbar-btn" id="reverbBtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir ou couper la réverbération des prises enregistrées" title="Réverbération des prises enregistrées"><svg><use href="#icon-reverb"></use></svg></button>
+              <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
+            </div>
           </span>
         </span>
       </span>
@@ -1102,10 +1096,6 @@
            more of its own alongside it, with no change needed here. -->
       <span class="mute-btn" id="vocalToolbar" title="Pistes chantées">
         <button class="vocal-toolbar-btn" id="muteVocal" aria-pressed="true" aria-label="Couper toutes les pistes chantées"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span></button>
-        <div class="dropdown" data-bs-theme="dark">
-          <button class="vocal-toolbar-btn" id="reverbBtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir ou couper la réverbération des prises enregistrées" title="Réverbération des prises enregistrées"><svg><use href="#icon-reverb"></use></svg></button>
-          <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
-        </div>
       </span>
       <div class="waveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     </div>
@@ -1788,20 +1778,6 @@
     writeStoredString('reverbPreset', name);
   }
 
-  // Reverb only ever reaches extra (recorded) tracks -- never the
-  // original, see the reverb bus's own top comment -- so with no
-  // unmuted extra track to carry it, the menu couldn't change
-  // anything anyone can actually hear. Disabled rather than left
-  // clickable for no audible effect. Called from every place that can
-  // change what's audible: addVocalTrack/removeVocalTrack (a track
-  // appearing/disappearing), setVocalTrackMuted (one track's own mute),
-  // and setVocalsMasterMuted (every vocal track's shared mute).
-  function updateReverbAvailability() {
-    const hasAudibleExtra = !vocalsMasterMuted &&
-      [...vocalTracks].some(([id, t]) => id !== 'vocals' && !t.muted);
-    reverbBtn.disabled = !hasAudibleExtra;
-  }
-
   // No debounce here on purpose, after trying one: it gated the fetch
   // itself behind a delay meant to spare a fast sweep from firing a
   // fetch per item it merely passed over, but that meant every *first*
@@ -2069,7 +2045,6 @@
     t.muted = muted;
     syncVocalTracks(false);
     renderVocalWaveforms();
-    updateReverbAvailability();
   }
 
   // #muteVocal's own handler -- the one function that changes
@@ -2085,7 +2060,6 @@
     vocalWaveformCanvas.classList.toggle('muted', muted);
     syncVocalTracks(false);
     writeStoredBool('vocalsMasterMuted', muted);
-    updateReverbAvailability();
   }
 
   muteInstrumentalBtn.addEventListener('click', () => { instrumentalMuted = !instrumentalMuted; applyInstrumentalMuteState(); });
@@ -2602,7 +2576,6 @@
       recomputeNormalizeGain();
       syncVocalTracks(true);
       renderVocalWaveforms();
-      updateReverbAvailability();
     },
     removeVocalTrack(id) {
       const t = vocalTracks.get(id);
@@ -2613,7 +2586,6 @@
       recomputeNormalizeGain(); // removing the loudest take changes the shared gain for whoever's left
       syncVocalTracks(false);
       renderVocalWaveforms();
-      updateReverbAvailability();
     },
     setVocalTrackMuted,
     // A plain getter, read live rather than cached -- lets a caller
