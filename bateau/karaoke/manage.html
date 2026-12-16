@@ -260,9 +260,7 @@
 
   /* Same two-state icon toggle as index.html's own #muteVocal/
      #muteInstrumental (aria-pressed swapping #icon-audible/#icon-muted)
-     -- this page has its own copy of those two symbols (see the
-     hidden svg below) since <use> only resolves within one document,
-     and index.html's are a separate one. */
+     -- the same two symbols, from the shared svg/icons.svg sprite. */
   .mute-toggle-btn {
     appearance: none;
     background: none;
@@ -339,29 +337,6 @@
   }
 </style>
 
-<svg style="display:none" aria-hidden="true">
-  <symbol id="icon-audible" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
-    <path d="M10.5 5.5a3 3 0 0 1 0 5"/>
-    <path d="M12.5 3.5a6 6 0 0 1 0 9"/>
-  </symbol>
-  <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
-    <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
-  </symbol>
-  <symbol id="icon-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 4.5h10"/>
-    <path d="M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5"/>
-    <path d="M4.5 4.5l.5 8.3a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8.3"/>
-    <path d="M6.5 7v4M9.5 7v4"/>
-  </symbol>
-  <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-    <polyline points="15 3 21 3 21 9"/>
-    <line x1="10" y1="14" x2="21" y2="3"/>
-  </symbol>
-</svg>
-
 
 
 <header>
@@ -375,9 +350,9 @@
 </div>
 
 <div class="manage-footer" style="display: none;">
-  <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
-  <div class="manage-footer-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
-  <div class="manage-footer-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="#icon-link"></use></svg></a>
+  <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+  <div class="manage-footer-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+  <div class="manage-footer-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="svg/icons.svg#icon-link"></use></svg></a>
     <select id="reverbSelect" aria-label="Réverbération des prises enregistrées" disabled title="Pas encore raccordé"></select>
   </div>
 </div>
@@ -524,7 +499,7 @@
         row.muted = muted;
         muteBtn.setAttribute('aria-pressed', String(muted));
         muteBtn.setAttribute('aria-label', muted ? 'Rendre audible' : 'Couper le son');
-        muteBtn.querySelector('use').setAttribute('href', muted ? '#icon-muted' : '#icon-audible');
+        muteBtn.querySelector('use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
         rowEl.classList.toggle('is-muted', muted);
       }
       applyMuted(!!row.muted);
@@ -540,7 +515,7 @@
         del.className = 'delete-btn';
         del.setAttribute('aria-label', 'Supprimer cet enregistrement');
         del.title = 'Supprimer';
-        del.innerHTML = '<svg aria-hidden="true"><use href="#icon-trash"></use></svg>';
+        del.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
         del.addEventListener('click', async () => {
           if (!confirm('Supprimer cet enregistrement ?')) return;
           await KaraokeDB.remove(row.id);
@@ -620,7 +595,7 @@
       bulkDeleteBtn.className = 'bulk-btn';
       bulkDeleteBtn.setAttribute('aria-label', 'Supprimer la sélection');
       bulkDeleteBtn.title = 'Supprimer la sélection';
-      bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="#icon-trash"></use></svg>';
+      bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
 
       bulkRow.appendChild(selectAllLabel);
       bulkRow.appendChild(bulkMuteBtn);
@@ -641,7 +616,7 @@
         const willMute = !refs.length || refs.some(r => !r.row.muted);
         bulkMuteBtn.setAttribute('aria-label', willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection');
         bulkMuteBtn.title = willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection';
-        bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? '#icon-muted' : '#icon-audible');
+        bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
       }
 
       const takeRefs = [];

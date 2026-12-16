@@ -914,35 +914,6 @@
   </clipPath>
 </svg>
 
-<!-- Shared icon defs, referenced by <use> below instead of repeating
-     each path inline (8 nav-btn chevrons use the first two; the mute
-     buttons swap which of the last two their <use> points at). -->
-<svg style="display:none" aria-hidden="true">
-  <symbol id="chevron-left" viewBox="0 0 16 16"><path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></symbol>
-  <symbol id="chevron-right" viewBox="0 0 16 16"><path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></symbol>
-  <symbol id="icon-audible" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
-    <path d="M10.5 5.5a3 3 0 0 1 0 5"/>
-    <path d="M12.5 3.5a6 6 0 0 1 0 9"/>
-  </symbol>
-  <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
-    <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
-  </symbol>
-  <symbol id="icon-reverb" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
-    <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>
-    <circle cx="8" cy="8" r="4" opacity="0.7"/>
-    <circle cx="8" cy="8" r="6.5" opacity="0.4"/>
-  </symbol>
-  <!-- A drawn shape, not the ▶/❚❚ text glyphs these replaced: a font's
-       own glyph metrics rarely center the visible ink within its
-       character cell, so centering the TEXT doesn't center the SHAPE --
-       exactly the asymmetry those glyphs showed. A symmetric viewBox
-       here means flexbox centering on .play-overlay actually centers it. -->
-  <symbol id="icon-play" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l11 6-11 6z"/></symbol>
-  <symbol id="icon-pause" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></symbol>
-</svg>
-
 <header>
 <div class="title">
   <b>Le Bateau ivre</b>
@@ -954,19 +925,19 @@
     <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th></tr>
     <tr class="values">
       <td class="col-quatrain">
-        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="#chevron-left"></use></svg></button>
+        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="svg/icons.svg#chevron-left"></use></svg></button>
         <span id="quatrainCell">—</span>
-        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg><use href="#chevron-right"></use></svg></button>
+        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg><use href="svg/icons.svg#chevron-right"></use></svg></button>
       </td>
       <td class="col-verse">
-        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg><use href="#chevron-left"></use></svg></button>
+        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg><use href="svg/icons.svg#chevron-left"></use></svg></button>
         <span id="verseCell">—</span>
-        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg><use href="#chevron-right"></use></svg></button>
+        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg><use href="svg/icons.svg#chevron-right"></use></svg></button>
       </td>
       <td class="col-bar">
-        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="#chevron-left"></use></svg></button>
+        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="svg/icons.svg#chevron-left"></use></svg></button>
         <span id="barCell">—</span>
-        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="#chevron-right"></use></svg></button>
+        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="svg/icons.svg#chevron-right"></use></svg></button>
       </td>
     </tr>
   </table>
@@ -979,7 +950,7 @@
   </div>
   <div class="play-row">
     <div class="play-container">
-      <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="#icon-play"></use></svg></button>
+      <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="svg/icons.svg#icon-play"></use></svg></button>
     </div>
   </div>
 </main>
@@ -989,9 +960,9 @@
 <footer>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
-    <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
+    <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-audible"></use></svg></span>Musique</button>
     <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
-    <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span>Texte</button>
+    <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     <div class="balance-slider-wrap">
       <div class="balance-center-dot" aria-hidden="true"></div>
@@ -1783,7 +1754,7 @@
     audio.muted = instrumentalMuted;
     audio.volume = instrumentalBalanceGain;
     muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
-    muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? '#icon-muted' : '#icon-audible');
+    muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
   }
@@ -1870,7 +1841,7 @@
   function setVocalsMasterMuted(muted) {
     vocalsMasterMuted = muted;
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
-    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? '#icon-muted' : '#icon-audible');
+    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     muteVocalBtn.classList.toggle('muted', muted);
     vocalWaveformCanvas.classList.toggle('muted', muted);
     syncVocalTracks(false);
@@ -2039,7 +2010,7 @@
 
   function play() {
     playing = true;
-    playBtnUse.setAttribute('href', '#icon-pause');
+    playBtnUse.setAttribute('href', 'svg/icons.svg#icon-pause');
     playBtn.setAttribute('aria-label', 'Pause'); // same word in French
     // No special-casing needed: currentBar starts at 0 (a real, held
     // state through the pre-roll), so 0->1 is just an ordinary single
@@ -2056,7 +2027,7 @@
 
   function pause() {
     playing = false;
-    playBtnUse.setAttribute('href', '#icon-play');
+    playBtnUse.setAttribute('href', 'svg/icons.svg#icon-play');
     playBtn.setAttribute('aria-label', 'Lecture');
     audio.pause();
     syncVocalTracks(false); // playing is already false, so this is what actually pauses every vocal track

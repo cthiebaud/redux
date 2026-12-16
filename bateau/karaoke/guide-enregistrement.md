@@ -4,11 +4,11 @@
 
 | Icône | Où la trouver | Rôle |
 |---|---|---|
-| <svg class="guide-icon"><use href="#icon-play"></use></svg> | En bas à gauche, juste au-dessus du footer | Lance/mets en pause la lecture — **c'est aussi lui qui déclenche l'enregistrement** si le micro est armé |
+| <svg class="guide-icon"><use href="svg/icons.svg#icon-play"></use></svg> | En bas à gauche, juste au-dessus du footer | Lance/mets en pause la lecture — **c'est aussi lui qui déclenche l'enregistrement** si le micro est armé |
 | <span class="guide-arm-square"></span> | Juste au-dessus du bouton de lecture | Arme/désarme le micro. Clignote pendant l'enregistrement réel |
-| <svg class="guide-icon"><use href="#icon-audible"></use></svg> / <svg class="guide-icon"><use href="#icon-muted"></use></svg> | En bas à gauche, boutons « Musique » et « Texte » | Coupe/rétablit respectivement la musique et l'ensemble des pistes chantées |
-| <svg class="guide-icon"><use href="#rec-icon-manage"></use></svg> | Onglet fixe sur le bord droit de l'écran, au-dessus du footer | Ouvre/ferme **Gérer mes enregistrements** : mute/unmute, supprimer ses prises |
-| <svg class="guide-icon"><use href="#guide-balance"></use></svg> | Tout à droite, juste après les ondes sonores | Équilibre musique / voix |
+| <svg class="guide-icon"><use href="svg/icons.svg#icon-audible"></use></svg> / <svg class="guide-icon"><use href="svg/icons.svg#icon-muted"></use></svg> | En bas à gauche, boutons « Musique » et « Texte » | Coupe/rétablit respectivement la musique et l'ensemble des pistes chantées |
+| <svg class="guide-icon"><use href="svg/icons.svg#icon-gear"></use></svg> | Onglet fixe sur le bord droit de l'écran, au-dessus du footer | Ouvre/ferme **Gérer mes enregistrements** : mute/unmute, supprimer ses prises |
+| <svg class="guide-icon"><use href="svg/icons.svg#guide-balance"></use></svg> | Tout à droite, juste après les ondes sonores | Équilibre musique / voix |
 
 ## Les étapes
 
