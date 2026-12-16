@@ -58,6 +58,31 @@
     color: var(--parchment-dim);
   }
 
+  /* Independent of <header> (hidden when embedded -- see the script
+     below), so it stays reachable either way. Opens the recording
+     guide in a separate, consistently NAMED tab/window (the target
+     attribute below, not _blank) -- repeat clicks focus that same
+     tab instead of spawning a new one each time. */
+  .help-link {
+    position: fixed;
+    top: 0.75rem;
+    right: 1rem;
+    z-index: 5;
+    width: 1.5rem;
+    height: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
+    border-radius: 50%;
+    color: var(--parchment-dim);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .help-link:hover { color: var(--parchment); border-color: var(--parchment); }
+
   .timeline-scroll {
     overflow: hidden; /* belt-and-braces -- percentages below should
       never add up to more than 100%, but this guarantees no scrollbar
@@ -337,6 +362,8 @@
   </symbol>
 </svg>
 
+<a class="help-link" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+
 <header>
   <h1>Gérer mes enregistrements</h1>
   <a href="index.html" id="backLink">← Retour au karaoké</a>
@@ -346,7 +373,7 @@
   <div id="tracks"></div>
 </div>
 
-<div class="manage-footer">
+<div class="manage-footer" style="display: none;">
   <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="#icon-link"></use></svg></a></div>
   <div class="manage-footer-line"><b>Image de fond</b> — Telemaco Signorini, <i>L'Alzaia</i> (Le Halage), 1864<a class="credit-link" href="https://it.wikipedia.org/wiki/L%27Alzaia" target="_blank" rel="noopener" title="Wikipedia" aria-label="Wikipedia"><svg><use href="#icon-link"></use></svg></a></div>
   <div class="manage-footer-line">Comment s'enregistrer<a class="credit-link" href="guide-enregistrement.html" target="_blank" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer"><svg><use href="#icon-link"></use></svg></a>
