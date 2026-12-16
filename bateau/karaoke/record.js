@@ -3,10 +3,12 @@
 // page only through window.Karaoke (play/pause/on/addVocalTrack/...)
 // and window.KaraokeDB (db.js) -- never by id into index.html's own
 // elements or closures, except to find #vocalToolbar (the Texte row's
-// own mute-toggle box) to drop its own two controls into, reusing its
-// .vocal-toolbar-btn reset class so they sit borderless inside that
-// shared box exactly like the mute toggle already does. That's what
-// makes this droppable at zero cost: delete this file, db.js,
+// own mute-toggle box) to drop its own arm toggle into, reusing its
+// .vocal-toolbar-btn reset class so it sits borderless inside that
+// shared box exactly like the mute toggle already does (the manage
+// button lives on its own, as a fixed edge handle -- see
+// .rec-manage-handle below -- not in this toolbar at all). That's
+// what makes this droppable at zero cost: delete this file, db.js,
 // record.css, manage.html and the handful of tags that reference
 // them -- #vocalToolbar simply goes back to holding one icon, nothing
 // else needs to change.
@@ -42,8 +44,6 @@
   const vocalToolbar = document.getElementById('vocalToolbar');
   const muteVocalBtn = document.getElementById('muteVocal');
   if (!vocalToolbar || !muteVocalBtn) return;
-
-  injectIcons();
 
   const armBtn = document.createElement('button');
   armBtn.className = 'vocal-toolbar-btn rec-arm-btn';
@@ -109,17 +109,48 @@
     manageNeedsReload = false;
   });
 
+  // A plain edge tab, not a toolbar icon -- .rec-manage-handle itself
+  // is full viewport height and transparent, fixed over everything
+  // else (including the offcanvas/its backdrop, see its own CSS for
+  // the z-index reasoning -- deliberately kept reachable while open,
+  // rather than left to vanish under the panel it controls), but
+  // pointer-events:none: it claims no real screen space of its own
+  // (nothing to click except the button inside, which opts back in),
+  // rather than reserving a visible strip the way a real sidebar rail
+  // would. Both the chevron and the gear/chevron order flip to
+  // reflect which way the offcanvas would move if clicked right now
+  // ("‹⚙" closed -- reveal -- vs "⚙›" open -- hide), not a fixed glyph.
+  const manageHandle = document.createElement('div');
+  manageHandle.className = 'rec-manage-handle';
+
   const manageBtn = document.createElement('button');
   manageBtn.type = 'button';
-  manageBtn.className = 'vocal-toolbar-btn rec-manage-btn';
+  manageBtn.className = 'rec-manage-btn';
   manageBtn.title = 'Gérer mes enregistrements';
   manageBtn.setAttribute('aria-label', 'Gérer mes enregistrements');
   manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
   manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
-  manageBtn.innerHTML = '<svg aria-hidden="true"><use href="#rec-icon-mixer"></use></svg>';
+  manageBtn.innerHTML = `
+    <span class="rec-manage-chevron" aria-hidden="true">‹</span>
+    <svg class="rec-manage-gear" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+      <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+    </svg>
+  `;
+  const manageChevron = manageBtn.querySelector('.rec-manage-chevron');
+
+  manageHandle.appendChild(manageBtn);
+  document.body.appendChild(manageHandle);
+  manageOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
+    manageChevron.textContent = '›';
+    manageBtn.classList.add('rec-manage-btn--open');
+  });
+  manageOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
+    manageChevron.textContent = '‹';
+    manageBtn.classList.remove('rec-manage-btn--open');
+  });
 
   vocalToolbar.appendChild(armBtn);
-  vocalToolbar.appendChild(manageBtn);
 
   async function decodePeaks(blob, numBuckets) {
     const arrayBuffer = await blob.arrayBuffer();
@@ -519,22 +550,5 @@
       manageNeedsReload = true;
     }
     disarm(); // one take per arm cycle -- avoids silently re-recording every later play
-  }
-
-  function injectIcons() {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('style', 'display:none');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = `
-      <symbol id="rec-icon-mixer" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-        <line x1="2" y1="4" x2="14" y2="4"/>
-        <circle cx="6" cy="4" r="1.3" fill="currentColor" stroke="none"/>
-        <line x1="2" y1="8" x2="14" y2="8"/>
-        <circle cx="10" cy="8" r="1.3" fill="currentColor" stroke="none"/>
-        <line x1="2" y1="12" x2="14" y2="12"/>
-        <circle cx="7" cy="12" r="1.3" fill="currentColor" stroke="none"/>
-      </symbol>
-    `;
-    document.body.appendChild(svg);
   }
 })();

@@ -43,17 +43,63 @@
   .rec-arm-btn.rec-recording .rec-arm-square { animation: none; }
 }
 
+/* A typical reveal tab, not a toolbar icon: fixed to the right edge of
+   the viewport, full height, but transparent and pointer-events:none
+   -- it claims no real screen space of its own (nothing underneath it
+   is blocked from clicks/scroll except where the button itself sits),
+   rather than reserving a visible rail the way an actual sidebar
+   would. ABOVE Bootstrap's own offcanvas/backdrop z-index (1045/1040)
+   on purpose -- deliberately kept reachable (and clickable, to close
+   again) while the offcanvas is open, rather than left to vanish
+   under the panel it controls, at the cost of this one floating over
+   a sliver of the open panel's own right edge. */
+.rec-manage-handle {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+  z-index: 1050;
+}
+
 .rec-manage-btn {
+  pointer-events: auto; /* opts back in against .rec-manage-handle's own none */
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0.75rem 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
   color: var(--parchment-dim);
+  cursor: pointer;
 }
 
 .rec-manage-btn:hover {
   color: var(--parchment);
 }
 
-.rec-manage-btn svg {
-  width: 14px;
-  height: 14px;
+/* "‹⚙" while closed (click to reveal), "⚙›" while open (click to
+   hide) -- row-reverse swaps the two children's visual order to match
+   whichever the current state is, rather than keeping the gear fixed
+   and only the chevron glyph/meaning flipping. */
+.rec-manage-btn--open {
+  flex-direction: row-reverse;
+}
+
+.rec-manage-chevron {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rec-manage-gear {
+  width: 16px;
+  height: 16px;
 }
 
 /* The "manage" button opens manage.html inside a Bootstrap offcanvas
