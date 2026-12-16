@@ -76,7 +76,9 @@
   manageOffcanvasEl.setAttribute('data-bs-theme', 'dark'); // closer to this page's own ink/parchment look than Bootstrap's default light offcanvas
   manageOffcanvasEl.innerHTML = `
     <div class="offcanvas-header">
-      <h5 class="offcanvas-title" id="recManageOffcanvasLabel">Gérer mes enregistrements</h5>
+      <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Gérer mes enregistrements
+        <a type="button" class="btn btn-outline-secondary float-end me-2" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+      </h5>
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
     </div>
     <div class="offcanvas-body p-0">
