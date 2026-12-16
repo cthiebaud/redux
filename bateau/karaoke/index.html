@@ -122,8 +122,13 @@
   }
 
   /* Its two children -- .title (left) and .readout (phase-table, right)
-     -- are its only job: position and show/hide itself as a whole, then
-     get out of their way. */
+     -- are its only job: position itself (and, on small-screen
+     landscape, disappear as a whole -- see the media query below) and
+     get out of their way. On narrow-but-tall viewports where the two
+     don't fit on one line, flex-wrap drops .readout to a line of its
+     own rather than overlapping .title -- .readout's own margin-left:
+     auto (see its CSS) keeps it right-aligned whichever line it ends
+     up sharing, or not, with .title. */
   header {
     position: fixed;
     top: 1.25rem;
@@ -133,17 +138,25 @@
       otherwise ties with this at the same effective stacking level and
       wins on DOM order (it comes after header in the markup) */
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
+    row-gap: 0.3rem;
   }
 
   @media (aspect-ratio > 1) and (max-height: 480px) {
     /* Small-screen mobile landscape: the title bar eats a large share of
-       the little vertical space there is, for not much value -- drop it
-       (and .readout along with it, see updateReadoutClash()). aspect-
-       ratio, not the `orientation` media feature, for the same reason as
-       elsewhere (.play-container etc.) -- a perfect square must count as
-       portrait, but `orientation` calls a tie landscape. */
+       the little vertical space there is, for not much value -- drop it.
+       .readout moves into .tracks' own grid instead of disappearing
+       along with it -- see updateReadoutPlacement() and the matching
+       override of this same media query, further down past .tracks'/
+       .balance-slider-wrap's own base rules (same specificity, so it
+       has to come after them in source order to actually win -- a
+       plain cascade fact easy to get backwards, as a first pass here
+       did). aspect-ratio, not the `orientation` media feature, for the
+       same reason as elsewhere (.play-container etc.) -- a perfect
+       square must count as portrait, but `orientation` calls a tie
+       landscape. */
     header { display: none; }
   }
 
@@ -174,9 +187,11 @@
     text-align: right;
     font-size: 0.7rem;
     letter-spacing: 0.1em;
-    display: none; /* shown by JS (updateReadoutClash()) only once it's
-      confirmed not to clash with the title - default hidden so there's
-      nothing to flash before that check runs. */
+    margin-left: auto; /* pushes it to the right edge of whichever
+      flex line it's on -- the same line as .title, when there's room,
+      or its own wrapped line otherwise (see header's own CSS) -- not
+      just whichever justify-content: space-between would do with two
+      items sharing a line, which stops applying once there's only one. */
   }
 
   .phase-table {
@@ -185,7 +200,7 @@
     margin-left: auto; /* right-aligned within .readout, like the old plain label */
     letter-spacing: 0.02em;
     table-layout: fixed;
-    width: 22.2rem; /* = sum of column widths below -- pinning it explicitly
+    width: 15.9rem; /* = sum of column widths below -- pinning it explicitly
       keeps columns truly fixed-width; without it, a table with auto
       width still grows a column to fit its content despite table-layout:
       fixed, as soon as a cell's text doesn't fit the declared width. */
@@ -207,20 +222,17 @@
   .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
   .phase-table td { color: var(--parchment); }
 
-  /* Quatrain, Verse, Bar: numeric, right-aligned. Section: text,
-     left-aligned. Fixed widths (not content-based) so the column layout
-     never shifts between bars -- just the digits/word inside it change.
-     Each is 1.3rem wider than its header-row content strictly needs --
-     that's the room reserved for the value row's hover-reveal nav
-     buttons (see tr.values below), which the header row doesn't carry. */
-  .phase-table col.col-quatrain, .phase-table col.col-verse { width: 5.3rem; }
-  .phase-table col.col-section { width: 6.3rem; }
-  .phase-table col.col-bar { width: 5.3rem; }
+  /* Quatrain, Verse, Bar: numeric, right-aligned. Fixed widths (not
+     content-based) so the column layout never shifts between bars --
+     just the digits inside it change. Each is 1.3rem wider than its
+     header-row content strictly needs -- that's the room reserved for
+     the value row's hover-reveal nav buttons (see tr.values below),
+     which the header row doesn't carry. */
+  .phase-table col.col-quatrain, .phase-table col.col-verse, .phase-table col.col-bar { width: 5.3rem; }
   .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .phase-table .col-section { text-align: left; }
 
   /* Each value-row cell is "framed" by a pair of hover-reveal buttons
      that jump to the previous/next element of that column's kind (or to
@@ -264,6 +276,23 @@
      affordance at all (see the shared hover rule below), since there's
      genuinely no action here. */
   .nav-btn:disabled { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); cursor: default; }
+
+  /* Hover-reveal is the whole mechanism above -- on a touchscreen
+     there's no hover to reveal them with, just an unreliable tap-first
+     quirk some mobile browsers do instead, so they'd sit permanently
+     invisible (or flash on, confusingly, right before the tap they're
+     meant to receive) for no real benefit. (hover: none), not a
+     screen-size guess -- this is about hover capability, same as the
+     actual reason they're pointless here. */
+  @media (hover: none) {
+    .nav-btn { display: none; }
+
+    /* Reclaims exactly the 1.3rem/column the comments above set aside
+       for these buttons specifically (not the padding -- that's the
+       ordinary header/value gutter, unrelated to them, and stays). */
+    .phase-table { width: 12rem; }
+    .phase-table col.col-quatrain, .phase-table col.col-verse, .phase-table col.col-bar { width: 4rem; }
+  }
 
 
   /* A real CSS Grid, not nested flexboxes + absolutely-positioned
@@ -313,6 +342,35 @@
       position:absolute resolves against THIS box -- which a grid item
       stretches, by default, to exactly fill its assigned column/rows
       -- rather than skipping past it to .tracks itself. */
+  }
+
+  /* Small-screen mobile landscape again (see header's own media query,
+     above) -- .readout lands here, as a column of its own inserted
+     right after the waveforms, rather than disappearing along with
+     header. Has to come AFTER .tracks'/.balance-slider-wrap's own base
+     rules above, not before: equal specificity (one class each) means
+     the cascade breaks ties by source order alone, media query or not
+     -- an override written earlier in the file loses to a later
+     unconditional rule even while its own condition holds. */
+  @media (aspect-ratio > 1) and (max-height: 480px) {
+    .tracks {
+      /* Same 5 columns as the default, plus a gap + .readout's own
+         column inserted right after the waveforms -- pushing
+         .balance-slider-wrap (overridden below) one column further
+         right, so it stays the rightmost thing regardless, reachable
+         by a thumb resting on the screen edge. */
+      grid-template-columns: auto 1rem 1fr 1rem auto 1rem 1.4rem;
+    }
+
+    .balance-slider-wrap {
+      grid-column: 7;
+    }
+
+    .readout {
+      grid-column: 5;
+      grid-row: 1 / -1;
+      align-self: center;
+    }
   }
 
   /* Flush with the lane's own right edge (grid-template-columns' own
@@ -870,8 +928,8 @@
 </div>
 <div class="readout">
   <table class="phase-table" id="phaseTable">
-    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"><col class="col-section"></colgroup>
-    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th><th class="col-section">Section</th></tr>
+    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"></colgroup>
+    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th></tr>
     <tr class="values">
       <td class="col-quatrain">
         <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="#chevron-left"></use></svg></button>
@@ -887,11 +945,6 @@
         <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="#chevron-left"></use></svg></button>
         <span id="barCell">—</span>
         <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="#chevron-right"></use></svg></button>
-      </td>
-      <td class="col-section">
-        <button class="nav-btn prev" data-col="section" data-dir="-1" aria-label="Section précédente"><svg><use href="#chevron-left"></use></svg></button>
-        <span id="sectionCell">Intro</span>
-        <button class="nav-btn next" data-col="section" data-dir="1" aria-label="Section suivante"><svg><use href="#chevron-right"></use></svg></button>
       </td>
     </tr>
   </table>
@@ -1063,9 +1116,11 @@
   })();
 
   // The position readout (#phaseTable) is static markup -- a fixed
-  // quatrain/verse/section table -- updated in place by setting these
-  // three cells' text, not by rebuilding any HTML.
-  const SECTION_LABELS = { intro: 'Intro', vamp: 'Vamp', sequence: 'Sequence', climax: 'Climax', outro: 'Outro' };
+  // quatrain/verse/bar table -- updated in place by setting these two
+  // cells' text, not by rebuilding any HTML. (It used to be a third,
+  // Section, column too -- dropped as more puzzling than useful; the
+  // phase/section itself still drives the body background and
+  // timeline gradient colors, see phaseToVar's other call sites.)
 
   // The overall verse number, counting straight through the poem (not
   // reset per quatrain) -- quatrain 15's 4th verse is verse 60 (14 full
@@ -1077,11 +1132,6 @@
   function renderPhaseTable(info, bar) {
     quatrainCellEl.textContent = info.quatrain ? info.quatrain : '—';
     verseCellEl.textContent = info.quatrain ? verseNumber(info) : '—';
-    sectionCellEl.textContent = SECTION_LABELS[info.phase] || info.phase;
-    // A light tint of the phase's own background color (body's bg
-    // tracks the same phase -- see render()), so the word itself echoes
-    // the section's color while staying readable against it.
-    sectionCellEl.style.color = `var(--${phaseToVar(info.phase)}-light)`;
     barCellEl.textContent = (bar < 1 || bar > TOTAL_BARS) ? '—' : bar; // not a counted bar (see stepTo/NAV_MIN/MAX_BAR)
   }
 
@@ -1182,7 +1232,6 @@
     quatrain: buildSegments(bar => barInfo(bar).quatrain ?? null),
     verse: buildSegments(bar => { const info = barInfo(bar); return info.quatrain ? verseNumber(info) : null; }),
     bar: buildSegments(bar => bar),
-    section: buildSegments(bar => barInfo(bar).phase),
   };
 
   // Index (within `segments`) of the segment containing `bar` -- the
@@ -1242,7 +1291,6 @@
 
   const quatrainCellEl = document.getElementById('quatrainCell');
   const verseCellEl = document.getElementById('verseCell');
-  const sectionCellEl = document.getElementById('sectionCell');
   const barCellEl = document.getElementById('barCell');
   const scrub = document.getElementById('scrub');
   const playBtn = document.getElementById('playBtn');
@@ -1892,32 +1940,31 @@
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // On narrow viewports .title and .readout (the quatrain/verse/section
-  // table), header's two flex children, can run into each other --
-  // drop the table rather than let it overlap the title.
-  // #phaseTable is static, fixed-width markup (only its cells' text ever
-  // changes), so a single measurement is representative regardless of
-  // what's currently showing -- this is purely a function of viewport
-  // size, decided here on load/resize.
-  function updateReadoutClash() {
+  // .readout (the quatrain/verse/bar/section table) never actually
+  // disappears anymore -- on narrow-but-tall viewports it just wraps
+  // to its own line under .title (plain CSS, see header's flex-wrap),
+  // and on small-screen landscape, where header (and .title with it)
+  // is hidden entirely for lack of height (see header's own media
+  // query), it moves into .tracks' own grid instead, landing as a
+  // column between the waveforms and the balance slider (CSS again --
+  // see .tracks'/.readout's own rules in that same media query). This
+  // only moves the one existing #phaseTable element back and forth
+  // between <header> and .tracks as that media query starts/stops
+  // matching -- not a toggle of anything else, and not a clone: there's
+  // only ever one, so its own ids (#quatrainCell etc.) stay meaningful
+  // wherever it currently lives.
+  function updateReadoutPlacement() {
     const readoutEl = document.querySelector('.readout');
-
-    // The header's own small-screen-landscape visibility (see its media
-    // query) governs .readout first, independently of the width-based
-    // clash below: once the header's hidden, .title contributes no
-    // width at all, so that check alone would actually conclude "no
-    // clash" and show .readout anyway -- the opposite of what's wanted.
-    if (getComputedStyle(document.querySelector('header')).display === 'none') {
-      readoutEl.style.display = 'none';
-      return;
+    const headerEl = document.querySelector('header');
+    const tracksEl = document.querySelector('.tracks');
+    const inFooter = getComputedStyle(headerEl).display === 'none';
+    if (inFooter) {
+      if (readoutEl.parentElement !== tracksEl) {
+        tracksEl.insertBefore(readoutEl, document.querySelector('.balance-slider-wrap'));
+      }
+    } else if (readoutEl.parentElement !== headerEl) {
+      headerEl.appendChild(readoutEl);
     }
-
-    const titleEl = document.querySelector('.title');
-    readoutEl.style.display = 'block'; // reveal to measure (CSS default is none)
-    const titleRect = titleEl.getBoundingClientRect();
-    const readoutRect = readoutEl.getBoundingClientRect();
-    const clash = titleRect.right + 16 > readoutRect.left;
-    readoutEl.style.display = clash ? 'none' : 'block';
   }
 
   function layoutTimelineMap() {
@@ -2217,7 +2264,7 @@
   function handleResize() {
     updateCylinderGeometry();
     render(currentBar);
-    updateReadoutClash();
+    updateReadoutPlacement();
     layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
@@ -2237,7 +2284,7 @@
   // started yet). The real 0->1 rotation happens later, inside
   // followAudio, exactly when playback reaches that timestamp.
   render(0);
-  updateReadoutClash();
+  updateReadoutPlacement();
   layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   renderVocalWaveforms();
   layoutTimelineMap();
