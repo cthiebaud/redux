@@ -505,11 +505,99 @@
     text-decoration: line-through;
   }
 
+  /* A plain, borderless layout box -- #muteVocal and #reverbBtn each
+     carry their OWN distinct border (.mute-btn, .reverb-btn below)
+     rather than sharing one drawn around both, so the two read as two
+     separate controls sitting next to each other, not one wider
+     control. align-items:stretch (flex's own default) is what makes
+     .reverb-btn's own height match #muteVocal's, despite having no
+     text of its own to size against. */
+  #vocalHeaderCell {
+    display: flex;
+    gap: 0.5rem;
+  }
+
   /* .mute-btn's own grid-column:1 is shared, but which ROW each one
      lands in is specific to that row -- same two lines .waveform's own
      instrumental/vocal ids need right below, for the same reason. */
   #muteInstrumental { grid-row: 1; }
-  #muteVocal { grid-row: 2; }
+  #vocalHeaderCell { grid-row: 2; }
+
+  /* A small square icon button, .mute-btn's own border/radius/color
+     but without its text-sized padding/min-width -- #muteVocal's own
+     box is the "real" control in this row, this is a narrower,
+     visually distinct second one right next to it, not a clone of it. */
+  .reverb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%; /* its direct parent is .dropdown (Bootstrap's own
+      wrapper, position:relative only) -- THAT'S what #vocalHeaderCell's
+      own align-items:stretch actually stretches, so this is what
+      passes that height on down to the button itself. */
+    padding: 0 0.5rem;
+    appearance: none;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
+    border-radius: 2px;
+    color: var(--parchment);
+    cursor: pointer;
+  }
+
+  /* "Aucune" picked in the menu -- same "dimmed = off" convention as
+     the mute buttons elsewhere, just scoped to this one button rather
+     than the whole row (muting vocals and disabling reverb are
+     independent, so dimming the whole row for this one wouldn't be
+     accurate). A plain class, not aria-pressed: this button opens a
+     menu (aria-expanded, managed by Bootstrap itself), it doesn't
+     toggle a single on/off state the way #muteVocal's own button
+     does. */
+  .reverb-btn.reverb-off {
+    color: var(--parchment-dim);
+    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+  }
+
+  /* Unlike #muteVocal's icon (wrapped in .mute-icon, sized there),
+     this one's svg is a direct child with no wrapper -- without an
+     explicit size an <svg> with no width/height attributes falls back
+     to a large intrinsic default, not anything related to its own
+     viewBox. */
+  .reverb-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Bootstrap's own .dropdown-menu, just capped -- "Aucune", a
+     divider, then 38 presets is a long list, and letting it grow
+     unbounded would run off the bottom of the viewport on a short
+     window. data-bs-theme="dark" (on the wrapping .dropdown, see the
+     markup) gets Bootstrap's own dark palette, close enough to this
+     page's ink/parchment look without hand-styling every menu state. */
+  .reverb-dropdown-menu {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  /* Replaces Bootstrap's own hover/focus fill (a solid background tint)
+     with a dotted bottom border instead -- quieter, closer to this
+     page's general preference for outlines over fills (.delete-btn,
+     .mute-toggle-btn, .bulk-btn elsewhere). A real border, not
+     text-decoration: Bootstrap never resets .dropdown-item's (it's a
+     <button>) native appearance, and native buttons can be unreliable
+     about rendering text-decoration on their own label in some
+     browsers -- a border has no such ambiguity. Reserved at the base
+     state as transparent so gaining a visible one on hover/focus
+     doesn't shift the row by a pixel. Also applies while keyboard-
+     focused, since focus previews the same way hover does (see
+     previewReverb's own callers). */
+  .reverb-dropdown-menu .dropdown-item {
+    border-bottom: 1px dotted transparent;
+  }
+  .reverb-dropdown-menu .dropdown-item:hover,
+  .reverb-dropdown-menu .dropdown-item:focus {
+    background-color: transparent;
+    border-bottom-color: var(--phosphor);
+  }
 
   /* Hover affordance -- see the shared rule below -- is the same, muted
      or not, as .play-overlay's: all three controls (play/pause, two
@@ -552,7 +640,7 @@
   }
 
   /* Which ROW each .waveform lands in -- same reasoning as
-     #muteInstrumental/#muteVocal's own grid-row just above. */
+     #muteInstrumental/#vocalHeaderCell's own grid-row just above. */
   #instrumentalWaveform { grid-row: 1; }
   #vocalWaveform { grid-row: 2; }
 
@@ -964,7 +1052,13 @@
     <div class="timeline-map" id="timelineMap"></div>
     <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-audible"></use></svg></span>Musique</button>
     <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
-    <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
+    <div id="vocalHeaderCell">
+      <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
+      <div class="dropdown" data-bs-theme="dark">
+        <button class="reverb-btn" id="reverbBtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir ou couper la réverbération des prises enregistrées" title="Réverbération des prises enregistrées"><svg><use href="svg/icons.svg#icon-reverb"></use></svg></button>
+        <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
+      </div>
+    </div>
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     <div class="balance-slider-wrap">
       <div class="balance-center-dot" aria-hidden="true"></div>
@@ -1532,35 +1626,93 @@
 
   // ---- reverb bus for extra tracks only -- the original already
   // carries its own baked-in reverb from the source recording, so it
-  // never gets routed through this. One shared convolver + send gain
-  // for every extra track at once, not per track. The impulse response
-  // is a real recorded space, not a generated noise burst -- one of
-  // IMreverbs/*.wav (Voxengo's free IR library, see
-  // IMreverbs/license.txt -- "royalty-free for any purpose, including
-  // commercial usage"), decoded once and reused by every track that
-  // ever connects to reverbSendGain.
-  //
-  // FIXME: there used to be a dropdown here (in the credits popup) to
-  // pick a preset or turn this off, with a live hover preview --
-  // removed along with that popup when its other 3 lines moved to
-  // manage.html. The bus itself still runs (DEFAULT_REVERB_PRESET,
-  // or whatever was last committed to localStorage), there's just no
-  // control surface for it anymore until manage.html grows one that
-  // can reach across the iframe boundary into this page's audio
-  // graph. ----
+  // never gets routed through this. One shared convolver + send gain:
+  // #reverbBtn's menu (next to #muteVocal/"Texte" -- it only ever
+  // applies to the sung tracks, so it lives right where those are
+  // controlled, not floating somewhere unconnected to them) flips the
+  // send (and picks what feeds it) for every extra track at once, not
+  // per track. The impulse response is a real recorded space, not a
+  // generated noise burst -- one of IMreverbs/*.wav (Voxengo's free
+  // IR library, see IMreverbs/license.txt -- "royalty-free for any
+  // purpose, including commercial usage"), decoded once per menu
+  // choice and reused by every track that ever connects to
+  // reverbSendGain. ----
   const vocalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-  const NONE_PRESET = ''; // reverb off
+  // Exactly the .wav basenames under IMreverbs/ and their durations
+  // (read from each file's own header, once, offline) -- there's no
+  // directory listing available to a static page, so this is a plain
+  // duplicate of what's on disk rather than something read at runtime.
+  // Sorted short to long: that order is the menu's own order too.
+  const REVERB_PRESETS = [
+    ['Direct Cabinet N1', 0.02], ['Direct Cabinet N2', 0.04],
+    ['Direct Cabinet N4', 0.04], ['Direct Cabinet N3', 0.09],
+    ['Deep Space', 0.16], ['Bottle Hall', 0.64], ['Small Drum Room', 0.76],
+    ['Chateau de Logne, Outside', 0.88], ['Highly Damped Large Room', 0.95],
+    ['Trig Room', 1.05], ['In The Silo Revised', 1.08],
+    ['Small Prehistoric Cave', 1.10], ['Nice Drum Room', 1.12],
+    ['Masonic Lodge', 1.21], ['Ruby Room', 1.26], ['Greek 7 Echo Hall', 1.27],
+    ['Narrow Bumpy Space', 1.28], ['Block Inside', 1.42],
+    ['Cement Blocks 1', 1.50], ['Rays', 1.99],
+    ['French 18th Century Salon', 2.00], ['Five Columns', 2.01],
+    ['Scala Milan Opera Hall', 2.01], ['Cement Blocks 2', 2.17],
+    ['In The Silo', 2.59], ['Vocal Duo', 3.00], ['Musikvereinsaal', 3.00],
+    ['On a Star', 3.50], ['Parking Garage', 3.73],
+    ['Right Glass Triangle', 4.00], ['Conic Long Echo Hall', 4.00],
+    ['Going Home', 4.00], ['Five Columns Long', 4.00],
+    ['Derlon Sanctuary', 4.00], ['Large Bottle Hall', 4.00],
+    ['Large Long Echo Hall', 4.00], ['Large Wide Echo Hall', 4.00],
+    ['St Nicolaes Church', 7.99],
+  ];
+  const NONE_PRESET = ''; // the menu's own "Aucune" item -- reverb off
   const DEFAULT_REVERB_PRESET = 'St Nicolaes Church';
 
   const reverbConvolver = vocalAudioCtx.createConvolver();
+  const reverbMenu = document.getElementById('reverbMenu');
+  // Hover/focus on an item previews it live (including while playing --
+  // that's the whole point, a quick A/B by ear) without touching the
+  // actually-committed choice below; mouseenter/mouseleave don't
+  // bubble, so these go on each button itself rather than one
+  // delegated listener the way the click handler further down is.
+  function addReverbMenuItem(value, label) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dropdown-item';
+    btn.textContent = label;
+    btn.dataset.reverb = value;
+    btn.addEventListener('mouseenter', () => previewReverb(value));
+    btn.addEventListener('focus', () => previewReverb(value));
+    btn.addEventListener('mouseleave', endReverbPreview);
+    btn.addEventListener('blur', endReverbPreview);
+    li.appendChild(btn);
+    reverbMenu.appendChild(li);
+  }
+  function addReverbMenuDivider() {
+    const li = document.createElement('li');
+    li.innerHTML = '<hr class="dropdown-divider">';
+    reverbMenu.appendChild(li);
+  }
+  addReverbMenuItem(NONE_PRESET, 'Aucune');
+  addReverbMenuDivider();
+  for (const [name, duration] of REVERB_PRESETS) {
+    addReverbMenuItem(name, `${name} — ${duration.toFixed(2).replace('.', ',')} s`);
+  }
+
+  const reverbBtn = document.getElementById('reverbBtn');
   const reverbSendGain = vocalAudioCtx.createGain();
   const reverbWetGain = vocalAudioCtx.createGain();
-  reverbWetGain.gain.value = 0.5; // fixed mix level while engaged -- noticeable, not drowning
+  reverbWetGain.gain.value = 1; // fixed mix level while engaged -- noticeable, not drowning
   reverbSendGain.connect(reverbConvolver);
   reverbConvolver.connect(reverbWetGain);
   reverbWetGain.connect(vocalAudioCtx.destination);
 
+  // Decoded impulse responses, kept around once fetched -- a hover
+  // preview that's already cached applies instantly (no network/decode
+  // delay breaking the "quick A/B by ear" the whole feature is for),
+  // and repeatedly previewing the same handful of candidates (the
+  // realistic way anyone actually compares them) only ever pays the
+  // fetch/decode cost once each.
   const reverbBufferCache = new Map();
   function getReverbBuffer(name) {
     if (reverbBufferCache.has(name)) return Promise.resolve(reverbBufferCache.get(name));
@@ -1574,11 +1726,15 @@
   // cuts reverbSendGain (whatever's already in reverbConvolver.buffer,
   // if anything, is simply left unused), any preset name both opens
   // the send and decodes/applies that preset's impulse response.
-  // Guarded by a token against a slow fetch from an already-abandoned
-  // choice landing after a newer one has moved on.
+  // Shared by committing a choice and merely previewing one -- it has
+  // no opinion on which this call is, so it never touches .active or
+  // localStorage itself (see commitReverbSelection for that). Guarded
+  // by a token against a slow fetch from an already-abandoned preview
+  // landing after a newer hover (or a commit) has moved on.
   let reverbGraphToken = 0;
   function applyReverbToGraph(name) {
     const enabled = name !== NONE_PRESET;
+    reverbBtn.classList.toggle('reverb-off', !enabled);
     const now = vocalAudioCtx.currentTime;
     reverbSendGain.gain.cancelScheduledValues(now);
     reverbSendGain.gain.setTargetAtTime(enabled ? 1 : 0, now, 0.03); // short ramp, avoids a click
@@ -1589,12 +1745,50 @@
     });
   }
 
+  // The actually-selected preset -- what a hover preview reverts back
+  // to once it ends, and the only thing ever persisted to localStorage.
   let committedReverbPreset = null;
   function commitReverbSelection(name) {
     applyReverbToGraph(name);
+    for (const item of reverbMenu.querySelectorAll('.dropdown-item')) {
+      const active = item.dataset.reverb === name;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    }
     committedReverbPreset = name;
     writeStoredString('reverbPreset', name);
   }
+
+  // No debounce here on purpose, after trying one: it gated the fetch
+  // itself behind a delay meant to spare a fast sweep from firing a
+  // fetch per item it merely passed over, but that meant every *first*
+  // preview of a given preset was audible only once the pointer held
+  // still past both that delay and the fetch/decode it then gated --
+  // in practice, no noticeable preview at all. Nothing preloads the
+  // other 37 presets to compensate, either: these files are small
+  // (mostly well under a megabyte, same origin) and getReverbBuffer's
+  // own cache already makes a repeat hover of anything instant, so
+  // fetching only what's actually hovered, when it's hovered, is
+  // enough without loading an asset nobody asked to hear yet.
+  function previewReverb(name) {
+    applyReverbToGraph(name);
+  }
+  function endReverbPreview() {
+    applyReverbToGraph(committedReverbPreset);
+  }
+
+  // Delegated, not one listener per item -- 39 entries, one list,
+  // reverbMenu never changes after the loop above so this never needs
+  // rebinding. Bootstrap's own dropdown JS (data-bs-toggle="dropdown"
+  // on #reverbBtn, in the markup) handles opening/closing/positioning
+  // entirely on its own; this only reacts to the resulting click.
+  // click does bubble (unlike the per-item mouseenter/focus above),
+  // so this one stays delegated.
+  reverbMenu.addEventListener('click', (e) => {
+    const item = e.target.closest('.dropdown-item');
+    if (item) commitReverbSelection(item.dataset.reverb);
+  });
   commitReverbSelection(readStoredString('reverbPreset', DEFAULT_REVERB_PRESET));
 
   // #muteVocal's own state: a master switch over every vocal track at
@@ -1844,7 +2038,7 @@
     vocalsMasterMuted = muted;
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
-    muteVocalBtn.classList.toggle('muted', muted);
+    document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     vocalWaveformCanvas.classList.toggle('muted', muted);
     syncVocalTracks(false);
     writeStoredBool('vocalsMasterMuted', muted);

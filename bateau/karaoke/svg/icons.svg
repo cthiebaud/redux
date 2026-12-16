@@ -15,7 +15,8 @@
      Bootstrap Icons' own paths (bi-play-fill/bi-pause-fill/bi-gear/
      bi-chevron-left/bi-chevron-right), copied in rather than loading
      that whole library for five glyphs. icon-audible/icon-muted/
-     icon-trash/icon-link are hand-drawn, a consistent stroke-outlined
+     icon-reverb/icon-trash/icon-link are hand-drawn, a consistent
+     stroke-outlined
      style of their own — not Bootstrap Icons (which draws solid
      fills, no strokes), so swapping them in would be a visible style
      change, not just a quieter source, and is left alone on purpose.
@@ -45,6 +46,11 @@
   <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
     <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
+  </symbol>
+  <symbol id="icon-reverb" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
+    <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+    <circle cx="8" cy="8" r="4" opacity="0.7"/>
+    <circle cx="8" cy="8" r="6.5" opacity="0.4"/>
   </symbol>
   <symbol id="icon-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 4.5h10"/>
