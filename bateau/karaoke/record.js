@@ -2,16 +2,14 @@
 // kept out of the main inline <script> in index.html. It talks to the
 // page only through window.Karaoke (play/pause/on/addVocalTrack/...)
 // and window.KaraokeDB (db.js) -- never by id into index.html's own
-// elements or closures, except to find #vocalToolbar (the Texte row's
-// own mute-toggle box) to drop its own arm toggle into, reusing its
-// .vocal-toolbar-btn reset class so it sits borderless inside that
-// shared box exactly like the mute toggle already does (the manage
-// button lives on its own, as a fixed edge handle -- see
-// .rec-manage-handle below -- not in this toolbar at all). That's
-// what makes this droppable at zero cost: delete this file, db.js,
-// record.css, manage.html and the handful of tags that reference
-// them -- #vocalToolbar simply goes back to holding one icon, nothing
-// else needs to change.
+// elements or closures, except to find .play-container (to drop its
+// own arm toggle into, stacked right above #playBtn -- same
+// horizontal center, same size as the play/pause glyph itself, see
+// .rec-arm-square's own CSS; the manage button is its own fixed edge
+// handle instead, see .rec-manage-handle below, not here at all).
+// That's what makes this droppable at zero cost: delete this file,
+// db.js, record.css, manage.html and the handful of tags that
+// reference them -- nothing else needs to change.
 //
 // This file does NOT draw anything -- index.html's own
 // renderVocalWaveforms() is the one and only place any vocal track's
@@ -41,17 +39,18 @@
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return;
   if (!window.Karaoke || !window.KaraokeDB) return;
 
-  const vocalToolbar = document.getElementById('vocalToolbar');
-  const muteVocalBtn = document.getElementById('muteVocal');
-  if (!vocalToolbar || !muteVocalBtn) return;
+  const playContainer = document.querySelector('.play-container');
+  const playBtnEl = document.getElementById('playBtn');
+  if (!playContainer || !playBtnEl) return;
 
   const armBtn = document.createElement('button');
-  armBtn.className = 'vocal-toolbar-btn rec-arm-btn';
+  armBtn.className = 'rec-arm-btn';
   armBtn.type = 'button';
   armBtn.setAttribute('aria-pressed', 'false');
   armBtn.setAttribute('aria-label', 'Activer l’enregistrement pour la prochaine lecture');
   armBtn.title = 'Enregistrer ma voix à la prochaine lecture';
   armBtn.innerHTML = '<span class="rec-arm-square" aria-hidden="true"></span>';
+  playContainer.insertBefore(armBtn, playBtnEl);
 
   // Chrome-tab juggling (named windows, window.open reuse, window.name
   // surviving navigation...) turned out to be more trouble than it's
@@ -149,8 +148,6 @@
     manageChevron.textContent = '‹';
     manageBtn.classList.remove('rec-manage-btn--open');
   });
-
-  vocalToolbar.appendChild(armBtn);
 
   async function decodePeaks(blob, numBuckets) {
     const arrayBuffer = await blob.arrayBuffer();

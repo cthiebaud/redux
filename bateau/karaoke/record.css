@@ -1,22 +1,31 @@
 /* "Record yourself" feature -- entirely optional add-on.
    Self-contained: everything here is prefixed rec- and reuses the
    page's own custom properties (--phosphor isn't needed here, but
-   --parchment-dim/--parchment are) and the .vocal-toolbar-btn reset
-   class index.html's own stylesheet provides for icons living inside
-   #vocalToolbar -- otherwise this never touches a selector the main
-   stylesheet defines. Dropping the feature means deleting this file
-   plus record.js, db.js, manage.html and their tags in index.html --
-   #vocalToolbar simply goes back to holding one icon. */
+   --parchment-dim/--parchment are) -- otherwise this never touches a
+   selector the main stylesheet defines. Dropping the feature means
+   deleting this file plus record.js, db.js, manage.html and their
+   tags in index.html. */
 
 /* Record-arm toggle: a plain square indicator, red when armed, dim
    when not -- deliberately not a record button. Clicking it only asks
    for the mic and lights the square; actual capture rides along with
-   the page's own single play button (see record.js). Box/border come
-   from .vocal-toolbar-btn + the shared #vocalToolbar frame; this only
-   adds the square itself. */
+   the page's own single play button (see record.js, which stacks this
+   right above #playBtn, inside .play-container). Sized to match the
+   play/pause glyph itself (same clamp as index.html's own
+   .play-overlay svg) rather than some arbitrary fixed size, so the
+   two read as one matched pair, not an icon and an afterthought. */
+.rec-arm-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  cursor: pointer;
+}
+
 .rec-arm-square {
-  width: 10px;
-  height: 10px;
+  width: clamp(0.95rem, 3.4vmin, 1.55rem);
+  height: clamp(0.95rem, 3.4vmin, 1.55rem);
   border-radius: 2px;
   background: #e0453a;
   opacity: 0.25;

@@ -483,39 +483,11 @@
     text-decoration: line-through;
   }
 
-  /* Reset for an icon button living inside a .mute-btn-styled wrapper
-     (see #vocalToolbar above) -- the wrapper already carries the
-     border/padding/min-width, so each icon inside it (the mute toggle,
-     and whatever record.js adds alongside it) is just bare and
-     borderless, sized by its own svg. */
-  .vocal-toolbar-btn {
-    appearance: none;
-    background: none;
-    border: none;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  /* Spreads #vocalToolbar's own icon buttons to its two edges (like
-     .nav-btn's prev/next elsewhere on the page) instead of .mute-btn's
-     shared justify-content:center, which would just cluster them in
-     the middle -- scoped to this one id so #muteInstrumental's own
-     icon+text content (also .mute-btn, just the one style of control)
-     is untouched. Reads fine with one button (nothing to space, see
-     .mute-btn's own centering) or three. */
-  #vocalToolbar {
-    justify-content: space-around;
-  }
-
   /* .mute-btn's own grid-column:1 is shared, but which ROW each one
      lands in is specific to that row -- same two lines .waveform's own
      instrumental/vocal ids need right below, for the same reason. */
   #muteInstrumental { grid-row: 1; }
-  #vocalToolbar { grid-row: 2; }
+  #muteVocal { grid-row: 2; }
 
   /* Hover affordance -- see the shared rule below -- is the same, muted
      or not, as .play-overlay's: all three controls (play/pause, two
@@ -558,7 +530,7 @@
   }
 
   /* Which ROW each .waveform lands in -- same reasoning as
-     #muteInstrumental/#vocalToolbar's own grid-row just above. */
+     #muteInstrumental/#muteVocal's own grid-row just above. */
   #instrumentalWaveform { grid-row: 1; }
   #vocalWaveform { grid-row: 2; }
 
@@ -762,6 +734,13 @@
 
   .play-container {
     display: flex;
+    flex-direction: column; /* stacks the optional record-arm toggle
+      (record.js, if loaded) directly above #playBtn, rather than
+      beside it -- align-items centers it to the same horizontal
+      center regardless of the two differing in width. A no-op with
+      just #playBtn alone (one child, nothing for gap to apply to). */
+    align-items: center;
+    gap: 1rem;
     background: transparent;
     pointer-events: auto; /* opts back in -- see .play-row's own comment */
   }
@@ -828,7 +807,15 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    padding-left: 7vw;
+    padding-left: 7vw; /* purely aesthetic, viewport-relative inset --
+      plenty clear of .play-container whenever there's real vertical
+      room between it (bottom-left) and the text (vertically centered,
+      see .stage's own transform), which is normally the case. Bumped
+      on small-screen landscape instead, where that vertical room
+      mostly disappears -- see the override further down, after this
+      rule (same cascade-ordering reason as .tracks'/.balance-slider-
+      wrap's own landscape override above: equal specificity means
+      source order decides, media query or not). */
     backface-visibility: hidden;
     pointer-events: none; /* purely decorative; the rotating 3D facets
       can geometrically extend over the footer (esp. in landscape) and
@@ -837,6 +824,20 @@
       wheel/swipe gestures that scrub the playhead. */
     transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
     will-change: transform, opacity, filter;
+  }
+
+  /* Small-screen landscape again (see header's own media query, way
+     above) -- the one case where 7vw isn't enough to actually clear
+     .play-container: #playBtn's own diameter (--play-size) starting
+     1rem from main's left edge (.play-row's own padding), plus a 1rem
+     gap past it. Plain addition, not a measurement: .play-container's
+     width IS #playBtn's (align-items:center in a column -- see its
+     own CSS -- means the optional arm-square stacked above it,
+     narrower at every viewport, never widens it). */
+  @media (aspect-ratio > 1) and (max-height: 480px) {
+    .facet {
+      padding-left: calc(1rem + var(--play-size) + 1rem);
+    }
   }
 
   .facet .text {
@@ -969,15 +970,7 @@
     <div class="timeline-map" id="timelineMap"></div>
     <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="#icon-audible"></use></svg></span>Musique</button>
     <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
-    <!-- A small toolbar, not just a mute button: carries .mute-btn's
-         own border/padding/min-width (so both rows' header columns
-         still resolve to the same width) around one or more
-         borderless icon buttons -- here just the mute toggle, but
-         the optional "record yourself" feature (record.js) adds two
-         more of its own alongside it, with no change needed here. -->
-    <span class="mute-btn" id="vocalToolbar" title="Pistes chantées">
-      <button class="vocal-toolbar-btn" id="muteVocal" aria-pressed="true" aria-label="Couper toutes les pistes chantées"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span></button>
-    </span>
+    <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="#icon-muted"></use></svg></span>Texte</button>
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     <div class="balance-slider-wrap">
       <div class="balance-center-dot" aria-hidden="true"></div>
@@ -1321,6 +1314,9 @@
   // that size instead of a fixed px value that only looked right at
   // whatever viewport width it was tuned against. ----
   function computeUniformFontSize() {
+    // Step 1: how wide the single longest of the 100 lines renders at
+    // an arbitrary reference size (100px) -- a plain flat measurement,
+    // no 3D transform involved yet.
     const probe = document.createElement('div');
     probe.style.position = 'absolute';
     probe.style.visibility = 'hidden';
@@ -1330,18 +1326,35 @@
     probe.style.letterSpacing = '0.01em';
     probe.style.fontSize = '100px';
     document.body.appendChild(probe);
-    let maxWidth = 0;
+    let widestLineAt100px = 0;
     for (const line of LINES) {
       probe.textContent = line;
-      maxWidth = Math.max(maxWidth, probe.scrollWidth);
+      widestLineAt100px = Math.max(widestLineAt100px, probe.scrollWidth);
     }
     document.body.removeChild(probe);
-    // The front facet sits at translateZ(RADIUS), which under `perspective`
-    // makes it render ~frontScale times BIGGER than this flat, untransformed
-    // measurement - compensate, or the front line overflows the frame.
+
+    // Step 2: how much room that longest line actually has to fit
+    // into -- the viewport, minus .facet's own padding-left (reserved
+    // for .play-container, see its CSS -- read back here rather than
+    // recomputing that same formula a second time, so this stays
+    // correct even if that CSS changes again later), minus a fixed
+    // margin on the right so even the longest line doesn't touch
+    // that edge either.
+    const leftReservedForPlayButton = parseFloat(getComputedStyle(document.querySelector('.facet')).paddingLeft) || 0;
+    const rightMargin = window.innerWidth * 0.09;
+    const availableWidth = window.innerWidth - leftReservedForPlayButton - rightMargin;
+
+    // Step 3: scale the 100px reference so the longest line fits
+    // exactly that available width.
+    const fontSizeBeforePerspective = 100 * (availableWidth / widestLineAt100px);
+
+    // Step 4: the front-facing facet sits at translateZ(RADIUS), which
+    // under `perspective` renders it ~frontScale times BIGGER than
+    // the flat measurement above -- shrink the font by that same
+    // factor up front, so it lands back on the size from step 3 once
+    // that magnification applies, instead of overflowing past it.
     const frontScale = PERSPECTIVE / (PERSPECTIVE - RADIUS);
-    const available = window.innerWidth * 0.84;
-    return (100 * (available / maxWidth)) / frontScale;
+    return fontSizeBeforePerspective / frontScale;
   }
 
   // Font size and FACET_H/RADIUS are mutually dependent (font size is
@@ -1837,7 +1850,7 @@
     vocalsMasterMuted = muted;
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? '#icon-muted' : '#icon-audible');
-    document.getElementById('vocalToolbar').classList.toggle('muted', muted);
+    muteVocalBtn.classList.toggle('muted', muted);
     vocalWaveformCanvas.classList.toggle('muted', muted);
     syncVocalTracks(false);
     writeStoredBool('vocalsMasterMuted', muted);
