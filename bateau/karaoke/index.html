@@ -32,6 +32,84 @@
      the hard way once -- it just hadn't bitten this particular
      override yet. -->
 <link rel="stylesheet" href="record.css">
+<!-- Video.js, for .bg-media's background video (see its own CSS/JS
+     below). This is a real, normal video -- plays/pauses/seeks like
+     any other -- just fully controlled from this page's own existing
+     transport (play button, playhead) rather than any visible UI of
+     its own.
+
+     No skin at all -- <media-container> (wrapping the media element
+     directly) is the real, minimal "bring your own UI" building
+     block, confirmed straight from `npx @videojs/cli agents init
+     --framework html --media youtube --skin none`'s own generated
+     instructions (its `ui/container.js` is the one script this page
+     was missing in every earlier attempt -- <video-skin>/
+     <video-scaffold-skin> were never actually the right piece).
+
+     Reading/calling play()/pause()/currentTime/duration straight off
+     <video-player>'s own .store.state (a plain, ad-hoc snapshot read)
+     attaches fine but is NOT reliable for actions -- seek() in
+     particular would silently settle on the wrong position. The
+     actually-reliable path, confirmed against Video.js's own
+     reference ("build your own component") and verified isolated from
+     this page entirely before adopting it here, is a tiny bridge
+     custom element (#bgVideoBridge below) using the real
+     PlayerController + selectPlayback/selectTime reactive
+     subscriptions -- a proper subscription into the same state/update
+     cycle the library's own built-in buttons use, not a side-channel
+     read of it. That controller pair needs importing from
+     @videojs/html directly (not @videojs/cdn's bundled equivalent,
+     which doesn't expose them) -- so the player/container/media
+     elements below are ALSO loaded from @videojs/html's own
+     per-component paths now, consistently, rather than mixing two
+     separately-bundled copies of the same library and risking its
+     context-provider/consumer matching not lining up across them. -->
+<script type="importmap">
+{
+  "imports": {
+    "@videojs/html": "https://cdn.jsdelivr.net/npm/@videojs/html@10.9.0/+esm",
+    "@videojs/html/video/player": "https://cdn.jsdelivr.net/npm/@videojs/html@10.9.0/video/player/+esm",
+    "@videojs/html/ui/container": "https://cdn.jsdelivr.net/npm/@videojs/html@10.9.0/ui/container/+esm",
+    "@videojs/html/media/youtube-video": "https://cdn.jsdelivr.net/npm/@videojs/html@10.9.0/media/youtube-video/+esm",
+    "@videojs/core/dom": "https://cdn.jsdelivr.net/npm/@videojs/core@10.9.0/dom/+esm"
+  }
+}
+</script>
+<script type="module">
+  import '@videojs/html/video/player';
+  import '@videojs/html/ui/container';
+  import '@videojs/html/media/youtube-video';
+  import { PlayerController, playerContext, UIElement } from '@videojs/html';
+  import { selectPlayback, selectTime } from '@videojs/core/dom';
+
+  // The one thing this page's own transport-linking script (further
+  // down) actually touches: play()/pause()/seek(t), and
+  // paused/ended/currentTime/duration readouts, all reliable because
+  // they're real reactive subscriptions, not .store.state snapshots.
+  // Dispatches 'statechange' (bubbling) whenever either subscription's
+  // own value changes, so the outside script never has to poll.
+  class BgVideoBridgeElement extends UIElement {
+    static tagName = 'bg-video-bridge';
+    #playback = new PlayerController(this, playerContext, selectPlayback);
+    #time = new PlayerController(this, playerContext, selectTime);
+
+    get ready() { return !!(this.#playback.value && this.#time.value); }
+    get paused() { return this.#playback.value?.paused ?? true; }
+    get ended() { return this.#playback.value?.ended ?? false; }
+    get currentTime() { return this.#time.value?.currentTime ?? 0; }
+    get duration() { return this.#time.value?.duration ?? 0; }
+
+    play() { this.#playback.value?.play(); }
+    pause() { this.#playback.value?.pause(); }
+    seek(t) { return this.#time.value?.seek(t); }
+
+    update(changed) {
+      super.update(changed);
+      this.dispatchEvent(new Event('statechange', { bubbles: true }));
+    }
+  }
+  customElements.define(BgVideoBridgeElement.tagName, BgVideoBridgeElement);
+</script>
 
 <style>
   /* *:not(#timelineMap):not(:has(#timelineMap)):not(#timelineMap *) { display: none; } */
@@ -41,7 +119,7 @@
     --intro: #070707;    /* intro: much darker neutral grey, for
       contrast against --outro below */
     --outro: #2d2d2d;    /* outro: dark too (at --tint-opacity, a light
-      color here washes .bg-image toward white, not "closest to
+      color here washes .bg-media toward white, not "closest to
       original") -- just a touch lighter than intro, not a bright one */
     --vamp: #140f1e;     /* vamp: held, violet-dark */
     --sequence: #0a1b1c; /* sequence: moving, teal-dark */
@@ -51,7 +129,7 @@
     --phosphor: #8fe3cf;
 
     /* Shared transparency for every phase-color background painted over
-       .bg-image: .bg-tint itself and #timelineMap's section-color
+       .bg-media: .bg-tint itself and #timelineMap's section-color
        gradient (see layoutTimelineMap()), so both fade the same amount
        and the painting keeps showing through underneath. */
     --tint-opacity: 0.666;
@@ -92,20 +170,51 @@
     transition: background-color 0.7s ease;
   }
 
-  .bg-image {
+  /* A YouTube video (see the Vidstack <media-player> markup below)
+     standing in for what used to be a static panned photograph --
+     the video supplies its own motion now, so unlike the old
+     .bg-image there's nothing here for JS to drive off playback
+     progress; it just runs. overflow:hidden crops whatever the
+     oversized player spills past the viewport (see media-player's
+     own sizing just below) -- the standard fixed-aspect-embed cover
+     technique, since object-fit doesn't apply to the <iframe> a
+     YouTube provider renders. */
+  .bg-media {
     position: fixed;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: auto; /* intrinsic ratio preserved -- the scaled image is
-      wider than the viewport, so it overflows left/right instead of
-      being cropped top/bottom the way object-fit:cover would. */
+    inset: 0;
     z-index: -2;
+    overflow: hidden;
     pointer-events: none;
-    transform: translateX(var(--bg-pan, 0px)); /* JS-set, see
-      updateBgPan() -- pans across that overflow as the playhead moves,
-      right edge flush with the viewport at progress 0, left edge flush
-      at progress 1. */
+  }
+
+  /* Oversized on whichever axis the viewport's own aspect ratio would
+     otherwise letterbox, then centered and clipped by .bg-media's own
+     overflow:hidden -- width/min-width and height/min-height each
+     pair a viewport-relative size with the OTHER axis's size scaled
+     by the video's fixed 16:9 ratio, so whichever pair is larger wins
+     and the smaller pair's own sizing is simply never visible.
+
+     Sized directly on <youtube-video> itself -- both <video-player>
+     and <media-container> are display:contents (no skin in this
+     page's own markup at all, see the head comments), so neither adds
+     a box of its own to size instead. */
+  .bg-media youtube-video {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100vw;
+    height: 56.25vw;   /* 100vw * 9/16 */
+    min-width: 177.78vh; /* 100vh * 16/9 */
+    min-height: 100vh;
+  }
+
+  /* Non-visual -- see head comments/BgVideoBridgeElement -- so it
+     never takes up box space or ends up intercepting pointer events
+     as a stray default-display inline element. */
+  bg-video-bridge {
+    display: none;
   }
 
   .bg-tint {
@@ -117,7 +226,7 @@
       current phase's own color (--intro/--vamp/--sequence/--climax/
       --outro, see :root and phaseToVar()); this value only shows
       before the first render() call ever runs. */
-    opacity: var(--tint-opacity); /* over .bg-image, kept in sync with
+    opacity: var(--tint-opacity); /* over .bg-media, kept in sync with
       it (see render()) instead of body's own background-color, which
       still sits further back as a fallback. */
     transition: background-color 0.7s ease;
@@ -475,7 +584,7 @@
     /* border-radius: 2px; */
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
-    opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-image */
+    opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-media */
     /* background (only) set from JS: one horizontal section map
        (intro/vamp/sequence/climax/outro, each its own page bg color)
        spanning the full height of .tracks -- both rows and the gap.
@@ -1010,7 +1119,14 @@
   }
 </style>
 
-<img class="bg-image" src="SUG-563-middle-third.webp" alt="">
+<div class="bg-media">
+  <video-player id="bgVideoPlayer">
+    <media-container style="display: contents;">
+      <youtube-video src="youtube/WR9ZR1ZKHKs" muted playsinline></youtube-video>
+    </media-container>
+    <bg-video-bridge id="bgVideoBridge"></bg-video-bridge>
+  </video-player>
+</div>
 <div class="bg-tint" id="bgTint"></div>
 <!-- Punches a #timelineMap-shaped hole in .bg-tint (see its clip-path
      and updateBgTintClip()) so that strip isn't darkened by two stacked
@@ -2120,29 +2236,83 @@
   audio.addEventListener('loadedmetadata', updateBarRange);
 
   const tracksEl = document.querySelector('.tracks');
-  const bgImageEl = document.querySelector('.bg-image');
-
-  // Pans .bg-image across its own left/right overflow (see its CSS --
-  // height:100%/width:auto keeps it wider than the viewport) in lockstep
-  // with the same progress fraction as the playhead: right edge flush at
-  // progress 0, left edge flush at progress 1.
-  function updateBgPan(progress) {
-    if (!bgImageEl.naturalWidth) return; // not decoded/laid out yet -- 'load' below retries
-    const overflow = window.innerWidth - bgImageEl.offsetWidth; // <= 0
-    bgImageEl.style.setProperty('--bg-pan', `${overflow * (1 - progress)}px`);
-  }
-  bgImageEl.addEventListener('load', () => updateBgPan(audio.duration ? audio.currentTime / audio.duration : 0));
 
   // Just the number .playhead's CSS (--pct, see its own margin-left)
   // turns into a position -- no geometry read here at all.
-  // Also drives .bg-image's pan (updateBgPan() above) off the same
-  // progress fraction, so any way the playhead can move -- scrubbing,
-  // stepping, resize, playback itself -- moves the background too.
   function updatePlayhead() {
     const progress = audio.duration ? audio.currentTime / audio.duration : 0;
     tracksEl.style.setProperty('--pct', progress);
-    updateBgPan(progress);
   }
+
+  // .bg-media's own video runs on its own clock, deliberately
+  // decoupled from the song's (same "no re-sync" reasoning as the
+  // Pitoëff reading, just for a picture instead of a voice): it
+  // starts at BG_VIDEO_START rather than 0:00 (where this particular
+  // clip doesn't have the look we want yet). No autoplay attribute --
+  // it sits paused at that position until the real play button is
+  // pressed for the first time, same as the song itself.
+  const BG_VIDEO_START = 120; // 2:00
+  // #bgVideoBridge (see head comments/BgVideoBridgeElement) is what
+  // this page actually calls play()/pause()/seek() on and reads
+  // paused/ended/currentTime/duration from -- reliable because it's a
+  // real reactive subscription into the player's own state, not a
+  // .store.state snapshot read (seek() in particular would silently
+  // settle on the wrong position that way).
+  const bgVideoBridge = document.getElementById('bgVideoBridge');
+  let bgVideoReady = false;
+  let bgVideoEndedHandled = false;
+  bgVideoBridge.addEventListener('statechange', () => {
+    if (!bgVideoReady && bgVideoBridge.ready) {
+      bgVideoReady = true;
+      bgVideoBridge.seek(BG_VIDEO_START);
+      // No autoplay attribute, so this should already be paused by
+      // default -- asserted directly anyway, cheap insurance against
+      // this still being new, less-tested territory.
+      bgVideoBridge.pause();
+      return;
+    }
+    if (!bgVideoReady) return;
+
+    // Loops back to BG_VIDEO_START -- not 0:00 -- once it plays out
+    // (see BG_VIDEO_START's own comment above for why 0:00 is wrong
+    // for this clip), rather than the loop attribute (which always
+    // restarts at 0:00).
+    if (bgVideoBridge.ended && !bgVideoEndedHandled) {
+      bgVideoEndedHandled = true;
+      bgVideoBridge.seek(BG_VIDEO_START);
+      bgVideoBridge.play();
+    } else if (!bgVideoBridge.ended) {
+      bgVideoEndedHandled = false;
+    }
+  });
+
+  // Own clock/position, but not its own transport -- paused/resumed
+  // in step with the real stop button and with scrubbing (which
+  // already pauses via this same play()/pause() path, see
+  // beginScrub()/endScrub() above), rather than left running right
+  // through either as if the on-screen controls didn't exist.
+  audio.addEventListener('play', () => { if (bgVideoReady) bgVideoBridge.play(); });
+  audio.addEventListener('pause', () => { if (bgVideoReady) bgVideoBridge.pause(); });
+
+  // Scrubbing the song's own playhead should visibly move the
+  // picture too, not leave it running as if nothing happened --
+  // nudges the video by the same delta rather than remapping it to
+  // an absolute position, so it still runs on its own clock the rest
+  // of the time (see BG_VIDEO_START above). 'seeked' is the right hook
+  // for this specifically: native, and fired only by a discontinuous
+  // jump (scrubbing, stepTo) -- never by ordinary real-time playback,
+  // which is handled by 'timeupdate' instead and is also what keeps
+  // lastAudioTimeForVideo fresh for the next delta.
+  let lastAudioTimeForVideo = audio.currentTime;
+  audio.addEventListener('timeupdate', () => { lastAudioTimeForVideo = audio.currentTime; console.log('timeupdate', lastAudioTimeForVideo)});
+  audio.addEventListener('seeked', () => {
+    console.log('seeked', lastAudioTimeForVideo, bgVideoReady)
+    const delta = audio.currentTime - lastAudioTimeForVideo;
+    lastAudioTimeForVideo = audio.currentTime;
+    if (!bgVideoReady) return;
+    const duration = bgVideoBridge.duration || Infinity;
+    bgVideoBridge.seek(Math.min(Math.max(bgVideoBridge.currentTime + delta, 0), duration));
+  });
 
   // ---- timeline map: a static, horizontal section map (one color per
   // phase, each spanning its own real time range) behind both waveform
