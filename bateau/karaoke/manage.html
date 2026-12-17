@@ -447,6 +447,28 @@
       }
     }
 
+    // Same bucketing as record.js's own decodePeaks() -- the format
+    // index.html's renderVocalWaveforms() expects from a 'peaks'
+    // waveform (an array of [min, max] pairs). A plain duplicate
+    // of that math, not a shared import: there's no module system
+    // between these pages to share it through, and it's a handful of
+    // lines either way.
+    function peaksFromChannelData(channelData, numBuckets) {
+      const step = Math.max(1, Math.floor(channelData.length / numBuckets));
+      const peaks = new Array(numBuckets);
+      for (let b = 0; b < numBuckets; b++) {
+        let min = 0, max = 0;
+        const start = b * step;
+        for (let i = 0; i < step; i++) {
+          const v = channelData[start + i] || 0;
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        peaks[b] = [min, max];
+      }
+      return peaks;
+    }
+
     function loadDuration(url) {
       return new Promise(resolve => {
         const a = new Audio();
@@ -491,6 +513,15 @@
       const controls = document.createElement('div');
       controls.className = 'track-controls';
 
+      // Assigned once decoded, further down -- isVocals never gets
+      // one (it has no blob of its own to decode; index.html already
+      // has its own waveform_vocal.png regardless). Declared up here,
+      // not where it's actually decoded, purely so applyMuted's own
+      // closure below can see it: by the time a real click ever calls
+      // applyMuted (after this whole function has long since
+      // returned), it's populated either way.
+      let decodedBuffer = null;
+
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
       muteBtn.className = 'mute-toggle-btn';
@@ -501,6 +532,33 @@
         muteBtn.setAttribute('aria-label', muted ? 'Rendre audible' : 'Couper le son');
         muteBtn.querySelector('use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
         rowEl.classList.toggle('is-muted', muted);
+        // Same-origin iframe, so this is a direct call, not postMessage
+        // -- updates index.html's own waveform immediately instead of
+        // leaving it to notice only once this offcanvas closes (see
+        // record.js's own syncTracksFromStorage(), which calls this
+        // same API for the exact same reason, just on a delay). Guarded
+        // for the standalone-tab case, where there's no parent page to
+        // reach -- KaraokeDB.put(row) below is still this row's only
+        // persistence either way.
+        const parentKaraoke = window.parent.Karaoke;
+        parentKaraoke?.setVocalTrackMuted?.(row.id, muted);
+        // index.html only ever learns a track's waveform from a fresh
+        // recording (record.js's own onRecorderStopped()) or from
+        // syncTracksFromStorage() on offcanvas close -- a track that
+        // was muted at every sync so far never got decoded there, so
+        // the mute toggle above would otherwise flip t.muted with
+        // nothing yet to actually draw. decodedBuffer is already
+        // decoded (for this row's own clip, just above) regardless of
+        // mute state, so supplying it here costs nothing extra and
+        // keeps index.html's copy current without waiting for a close
+        // that may not come for a while.
+        if (decodedBuffer) {
+          parentKaraoke?.setVocalTrackWaveform?.(row.id, {
+            type: 'peaks',
+            peaks: peaksFromChannelData(decodedBuffer.getChannelData(0), 200),
+            duration: decodedBuffer.duration,
+          });
+        }
       }
       applyMuted(!!row.muted);
       muteBtn.addEventListener('click', async () => {
@@ -519,6 +577,7 @@
         del.addEventListener('click', async () => {
           if (!confirm('Supprimer cet enregistrement ?')) return;
           await KaraokeDB.remove(row.id);
+          window.parent.Karaoke?.removeVocalTrack?.(row.id); // same reasoning as applyMuted's own call -- see there
           rowEl.remove();
         });
         controls.appendChild(del);
@@ -542,7 +601,7 @@
         img.alt = '';
         clip.appendChild(img);
       } else {
-        const buffer = await decodeBlob(row.blob).catch(() => null);
+        const buffer = decodedBuffer = await decodeBlob(row.blob).catch(() => null);
         const dur = buffer ? buffer.duration : 1;
         clip.style.left = `${(row.offset / totalDuration) * 100}%`;
         clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
@@ -646,6 +705,7 @@
         if (!confirm(`Supprimer les ${refs.length} enregistrement(s) sélectionné(s) ?`)) return;
         for (const r of refs) {
           await KaraokeDB.remove(r.row.id);
+          window.parent.Karaoke?.removeVocalTrack?.(r.row.id);
           r.rowEl.remove();
         }
         if (!live().length) {

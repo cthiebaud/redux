@@ -2014,13 +2014,18 @@
   });
 
   // The one function that mutes/unmutes a specific vocal track by id
-  // -- what manage.html's checkboxes drive, via record.js, for the
-  // tracks it knows about. Never called for 'vocals': that one has no
-  // per-track mute of its own at all (see setVocalsMasterMuted below),
-  // with no storage/persistence involved on this page's part either
-  // way -- whatever adds a track (e.g. record.js, for recorded takes)
-  // manages its own persistence however it likes; this page neither
-  // knows nor cares.
+  // -- what manage.html's own mute toggles drive, directly (same-
+  // origin iframe, see its own applyMuted()) rather than waiting for
+  // record.js's syncTracksFromStorage() to notice on the next
+  // offcanvas close. Works the same for 'vocals' as for any recorded
+  // take -- t.muted is read generically in syncVocalTracks()/
+  // renderVocalWaveforms() regardless of which track it belongs to --
+  // orthogonal to vocalsMasterMuted (see setVocalsMasterMuted below),
+  // which is index.html's own separate, all-tracks-at-once switch. No
+  // storage/persistence involved on this page's part either way --
+  // whatever adds a track (e.g. record.js, for recorded takes) or
+  // manage.html (for 'vocals') manages its own persistence however it
+  // likes; this page neither knows nor cares.
   function setVocalTrackMuted(id, muted) {
     const t = vocalTracks.get(id);
     if (!t) return;
