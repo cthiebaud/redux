@@ -434,6 +434,8 @@
 
     async function renderRow(row, totalDuration, onSelectChange) {
       const isVocals = row.id === KaraokeDB.VOCALS_ID;
+      const isPitoeff = row.id === KaraokeDB.PITOEFF_ID;
+      const isBuiltin = isVocals || isPitoeff; // no select checkbox, no delete button -- see each below
 
       const rowEl = document.createElement('div');
       rowEl.className = 'track-row' + (row.muted ? ' is-muted' : '');
@@ -444,11 +446,11 @@
       const titleRow = document.createElement('div');
       titleRow.className = 'track-title-row';
 
-      // Selection for the bulk actions above the list -- the original
-      // has no row there and no selection checkbox here, same as it
-      // has no delete button below.
+      // Selection for the bulk actions above the list -- a built-in
+      // row (the original, or the Pitoëff reading) has no selection
+      // checkbox here, same as it has no delete button below.
       let selectInput = null;
-      if (!isVocals) {
+      if (!isBuiltin) {
         selectInput = document.createElement('input');
         selectInput.type = 'checkbox';
         selectInput.className = 'select-checkbox';
@@ -459,7 +461,7 @@
 
       const title = document.createElement('div');
       title.className = 'track-title';
-      title.textContent = isVocals ? 'Original' : `${new Date(row.createdAt).toLocaleString('fr-FR')}`;
+      title.textContent = isVocals ? 'Original' : isPitoeff ? 'Sacha Pitoëff' : `${new Date(row.createdAt).toLocaleString('fr-FR')}`;
       titleRow.appendChild(title);
       label.appendChild(titleRow);
 
@@ -520,7 +522,7 @@
       });
       controls.appendChild(muteBtn);
 
-      if (!isVocals) {
+      if (!isBuiltin) {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'delete-btn';
@@ -543,7 +545,7 @@
       lane.className = 'track-lane';
 
       const clip = document.createElement('div');
-      clip.className = 'track-clip' + (isVocals ? ' builtin' : '');
+      clip.className = 'track-clip' + (isBuiltin ? ' builtin' : '');
 
       if (isVocals) {
         const dur = await loadDuration(KaraokeDB.VOCALS_URL);
@@ -554,7 +556,11 @@
         img.alt = '';
         clip.appendChild(img);
       } else {
-        const buffer = decodedBuffer = await decodeBlob(row.blob).catch(() => null);
+        // isPitoeff: no stored blob (it's a static asset, not
+        // something recorded into IndexedDB) -- fetched fresh instead,
+        // same decodeBlob() either way once there's one to decode.
+        const blob = isPitoeff ? await fetch(KaraokeDB.PITOEFF_URL).then(r => r.blob()) : row.blob;
+        const buffer = decodedBuffer = await decodeBlob(blob).catch(() => null);
         const dur = buffer ? buffer.duration : 1;
         clip.style.left = `${(row.offset / totalDuration) * 100}%`;
         clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
@@ -574,11 +580,17 @@
 
     const totalDuration = await KaraokeDB.getTotalDuration().catch(() => 180) || 180;
     const vocalsRow = await KaraokeDB.ensureVocalsRow();
+    await KaraokeDB.ensurePitoeffRow();
     const takeRows = (await KaraokeDB.getAll())
       .filter(r => r.id !== KaraokeDB.VOCALS_ID)
       .sort((a, b) => a.createdAt - b.createdAt);
+    // The Pitoëff reading is always one of takeRows (anything that
+    // isn't the sung original) but isn't a personal recording -- the
+    // empty-state hint and the bulk row below are both about THOSE,
+    // so neither should count it.
+    const personalRows = takeRows.filter(r => !r.builtin);
 
-    if (!takeRows.length) {
+    if (!personalRows.length) {
       const empty = document.createElement('p');
       empty.className = 'empty';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le micro, sur la page du karaoké, permet d’en ajouter.';
@@ -587,7 +599,22 @@
 
     await renderRow(vocalsRow, totalDuration);
 
-    if (takeRows.length) {
+    // Declared out here, not just inside the `if` below, so the
+    // render loop further down (which always runs -- the Pitoëff
+    // reading has to show up even with zero personal takes) always
+    // has a real onSelectChange to pass every row, whether or not
+    // there's any actual bulk UI for it to call into right now.
+    const takeRefs = [];
+    // Only ever acts on refs still actually in the list -- a take
+    // deleted individually since page load is skipped rather than
+    // (via its own still-referenced row object) written back to
+    // storage and resurrected. Builtin rows (no selectInput of their
+    // own) are never "live" for bulk purposes either, same reasoning
+    // they get no checkbox to begin with.
+    const live = () => takeRefs.filter(r => r.rowEl.isConnected && !r.row.builtin);
+    let refreshBulkControls = () => {};
+
+    if (personalRows.length) {
       const bulkRow = document.createElement('div');
       bulkRow.className = 'bulk-row';
 
@@ -614,14 +641,9 @@
       bulkRow.appendChild(bulkDeleteBtn);
       tracksEl.appendChild(bulkRow);
 
-      // Only ever acts on refs still actually in the list -- a take
-      // deleted individually since page load is skipped rather than
-      // (via its own still-referenced row object) written back to
-      // storage and resurrected.
-      const live = () => takeRefs.filter(r => r.rowEl.isConnected);
       const selected = () => live().filter(r => r.selectInput.checked);
 
-      function refreshBulkControls() {
+      refreshBulkControls = function() {
         const refs = selected();
         bulkMuteBtn.disabled = refs.length === 0;
         bulkDeleteBtn.disabled = refs.length === 0;
@@ -629,13 +651,7 @@
         bulkMuteBtn.setAttribute('aria-label', willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection');
         bulkMuteBtn.title = willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection';
         bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
-      }
-
-      const takeRefs = [];
-      for (const row of takeRows) {
-        takeRefs.push(await renderRow(row, totalDuration, refreshBulkControls));
-      }
-      refreshBulkControls();
+      };
 
       selectAllInput.addEventListener('change', () => {
         live().forEach(r => { r.selectInput.checked = selectAllInput.checked; });
@@ -673,5 +689,10 @@
         }
       });
     }
+
+    for (const row of takeRows) {
+      takeRefs.push(await renderRow(row, totalDuration, refreshBulkControls));
+    }
+    refreshBulkControls();
   })();
 </script>

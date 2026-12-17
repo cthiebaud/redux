@@ -14,6 +14,9 @@
 // controls that both affect the same audio, not one shared flag
 // wearing two faces (that way lay several very real bugs).
 //
+// 'pitoeff' (Sacha Pitoëff's own reading) is a second, otherwise
+// identical built-in row -- same reasoning, same shape.
+//
 // A take's (and the original's) offset is only meaningful against the
 // song's total duration, and that total IS shared, read-only context
 // both sides need: index.html already has it (it has the actual
@@ -31,6 +34,16 @@ window.KaraokeDB = (() => {
   // describe the same fixed asset, duplicated because index.html and
   // manage.html are separate pages/windows with no shared JS state.
   const VOCALS_OFFSET = 17.9356;
+
+  // A second built-in reading, alongside the sung original -- Sacha
+  // Pitoëff's own recitation of the poem. Deliberately NOT re-timed to
+  // this song's own bar grid (a different performer, at his own pace,
+  // reading cold rather than singing to this arrangement): offset 0,
+  // just an alternate track to mute/unmute like any other, muted by
+  // default so it doesn't play over the sung original unasked.
+  const PITOEFF_ID = 'pitoeff';
+  const PITOEFF_URL = 'bateau_vocals_pitoeff.mp3';
+  const PITOEFF_OFFSET = 0;
 
   function getTotalDuration() {
     return new Promise(resolve => {
@@ -91,5 +104,23 @@ window.KaraokeDB = (() => {
     return row;
   }
 
-  return { VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, getAll, put, remove, getTotalDuration, ensureVocalsRow };
+  // Same idea, for the Pitoëff reading -- its own row, so manage.html
+  // can list/mute it exactly like the sung original or any take,
+  // muted by default on first creation only (a user's later choice,
+  // once this row exists, persists the normal way).
+  async function ensurePitoeffRow() {
+    const all = await getAll();
+    let row = all.find(r => r.id === PITOEFF_ID);
+    if (!row) {
+      row = { id: PITOEFF_ID, builtin: true, muted: true, offset: PITOEFF_OFFSET, createdAt: 0 };
+      await put(row);
+    }
+    return row;
+  }
+
+  return {
+    VOCALS_ID, VOCALS_URL, VOCALS_OFFSET,
+    PITOEFF_ID, PITOEFF_URL, PITOEFF_OFFSET,
+    getAll, put, remove, getTotalDuration, ensureVocalsRow, ensurePitoeffRow,
+  };
 })();

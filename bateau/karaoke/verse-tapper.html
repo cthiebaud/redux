@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Verse tapper</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #1a1a1a;
+    color: #eee;
+    max-width: 640px;
+    margin: 2rem auto;
+    padding: 0 1rem 4rem;
+  }
+  h1 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+  p.hint { color: #999; font-size: 0.85rem; margin-top: 0; }
+  input[type="file"] { margin: 1rem 0; }
+  #clock {
+    font-family: 'Courier New', monospace;
+    font-size: 1.4rem;
+    text-align: center;
+    margin: 0.5rem 0;
+  }
+  /* Breaks the waveform out of body's centered 640px column so it
+     spans the full viewport width -- more horizontal room means more
+     lead-in before each verse, which is the whole point of showing it. */
+  .full-bleed {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    margin-left: -50vw;
+  }
+  #waveform {
+    display: block;
+    width: 100%;
+    height: 160px;
+    cursor: pointer;
+    background: #111;
+  }
+  #status { color: #999; font-size: 0.8rem; text-align: center; margin: 0.35rem 0; min-height: 1em; }
+  #tapBtn {
+    display: block;
+    width: 100%;
+    padding: 1.25rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    background: #e0453a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    margin-top: 0.5rem;
+  }
+  #tapBtn:active { background: #b8392f; }
+  #tapBtn:disabled { background: #444; color: #888; cursor: not-allowed; }
+  .controls-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .controls-row button {
+    flex: 1;
+    padding: 0.5rem;
+    background: #333;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .controls-row button:hover { background: #3d3d3d; }
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.08s ease;
+  }
+  #flash.on { opacity: 0.15; transition: none; }
+  #count { color: #999; font-size: 0.85rem; margin: 1rem 0 0.25rem; }
+  #marks {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 40vh;
+    overflow-y: auto;
+    border: 1px solid #333;
+    border-radius: 6px;
+  }
+  #marks li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.6rem;
+    border-bottom: 1px solid #2a2a2a;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+  }
+  #marks li:last-child { border-bottom: none; }
+  #marks li .idx { color: #777; width: 2.5rem; }
+  #marks li .time { flex: 1; }
+  #marks li button {
+    background: none;
+    border: none;
+    color: #e0453a;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 0.3rem;
+  }
+  .export-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    align-items: center;
+  }
+  .export-row input[type="text"] {
+    flex: 1;
+    background: #222;
+    border: 1px solid #555;
+    color: #eee;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+  }
+  .export-row button {
+    padding: 0.5rem 1rem;
+    background: #2a6b4a;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .export-row button:hover { background: #35804f; }
+</style>
+</head>
+<body>
+
+<h1>Verse tapper</h1>
+<p class="hint">
+  Load an audio file, press <strong>P</strong> or the Play button, then hit
+  <strong>Space</strong> (or the red button) right as each verse starts --
+  playback keeps going, it never gets paused by the tap. The waveform
+  scrolls under a fixed centre line so you can see a verse coming before it
+  arrives. Backspace removes the last mark; click the waveform to jump
+  anywhere. Export when done, then reload this page for the other file.
+</p>
+
+<input type="file" id="fileInput" accept="audio/*">
+<audio id="player" style="display:none"></audio>
+
+<div id="clock">0:00.000</div>
+<div class="full-bleed"><canvas id="waveform"></canvas></div>
+<div id="status"></div>
+
+<button id="tapBtn" disabled>TAP (Space)</button>
+<div class="controls-row">
+  <button id="playBtn">▶ Play (P)</button>
+  <button id="backBtn">« -2s</button>
+  <button id="fwdBtn">+2s »</button>
+  <button id="undoBtn">⌫ Undo last</button>
+</div>
+
+<div id="count">0 marks</div>
+<ul id="marks"></ul>
+
+<div class="export-row">
+  <input type="text" id="baseName" value="marks" spellcheck="false">
+  <button id="exportBtn">Export JSON</button>
+</div>
+
+<div id="flash"></div>
+
+<script>
+(() => {
+  const PX_PER_SEC = 120; // waveform zoom -- fixed, not tied to canvas width
+
+  const fileInput = document.getElementById('fileInput');
+  const player = document.getElementById('player');
+  const clock = document.getElementById('clock');
+  const canvas = document.getElementById('waveform');
+  const ctx = canvas.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const tapBtn = document.getElementById('tapBtn');
+  const playBtn = document.getElementById('playBtn');
+  const undoBtn = document.getElementById('undoBtn');
+  const backBtn = document.getElementById('backBtn');
+  const fwdBtn = document.getElementById('fwdBtn');
+  const countEl = document.getElementById('count');
+  const marksEl = document.getElementById('marks');
+  const baseNameInput = document.getElementById('baseName');
+  const exportBtn = document.getElementById('exportBtn');
+  const flash = document.getElementById('flash');
+
+  let marks = [];
+  let peaksData = null;
+  let objectUrl = null;
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function fmt(t) {
+    const m = Math.floor(t / 60);
+    const s = (t - m * 60).toFixed(3).padStart(6, '0');
+    return `${m}:${s}`;
+  }
+
+  function render() {
+    countEl.textContent = `${marks.length} mark${marks.length === 1 ? '' : 's'}`;
+    marksEl.innerHTML = '';
+    marks.forEach((t, i) => {
+      const li = document.createElement('li');
+      const idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = i + 1;
+      const time = document.createElement('span');
+      time.className = 'time';
+      time.textContent = fmt(t);
+      const del = document.createElement('button');
+      del.textContent = '×';
+      del.title = 'Supprimer cette marque';
+      del.addEventListener('click', () => { marks.splice(i, 1); render(); });
+      li.appendChild(idx);
+      li.appendChild(time);
+      li.appendChild(del);
+      marksEl.appendChild(li);
+    });
+    marksEl.scrollTop = marksEl.scrollHeight;
+  }
+
+  function doFlash() {
+    flash.classList.add('on');
+    requestAnimationFrame(() => flash.classList.remove('on'));
+  }
+
+  function mark() {
+    if (!player.src) return;
+    // Marks stay sorted by time -- a tap normally lands after the
+    // previous one, but insert-in-order anyway so seeking back to
+    // redo a section can't scramble the exported list.
+    const t = player.currentTime;
+    let i = marks.length;
+    while (i > 0 && marks[i - 1] > t) i--;
+    marks.splice(i, 0, t);
+    render();
+    doFlash();
+  }
+
+  function undo() {
+    marks.pop();
+    render();
+  }
+
+  function seekBy(delta) {
+    if (!player.src) return;
+    player.currentTime = Math.max(0, player.currentTime + delta);
+  }
+
+  function togglePlay() {
+    if (!player.src) return;
+    if (player.paused) player.play(); else player.pause();
+  }
+
+  function updatePlayBtn() {
+    playBtn.textContent = player.paused ? '▶ Play (P)' : '⏸ Pause (P)';
+  }
+
+  // Resolves to a per-pixel [min,max] pair at a fixed PX_PER_SEC --
+  // independent of the canvas's own on-screen width/resolution, so
+  // resizing the window never requires redoing this work.
+  function computePeaks(buffer) {
+    const data = buffer.getChannelData(0);
+    const samplesPerPixel = buffer.sampleRate / PX_PER_SEC;
+    const totalPixels = Math.ceil(buffer.duration * PX_PER_SEC);
+    const mins = new Float32Array(totalPixels);
+    const maxs = new Float32Array(totalPixels);
+    for (let px = 0; px < totalPixels; px++) {
+      const start = Math.floor(px * samplesPerPixel);
+      const end = Math.min(data.length, Math.floor((px + 1) * samplesPerPixel));
+      let mn = 0, mx = 0;
+      for (let i = start; i < end; i++) {
+        const v = data[i];
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+      mins[px] = mn;
+      maxs[px] = mx;
+    }
+    return { mins, maxs, totalPixels };
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    canvas._dpr = dpr;
+  }
+
+  function drawWaveform() {
+    requestAnimationFrame(drawWaveform);
+    const dpr = canvas._dpr || 1;
+    const W = canvas.width / dpr, H = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!peaksData) return;
+
+    const startPx = player.currentTime * PX_PER_SEC - W / 2;
+    const mid = H / 2;
+    ctx.strokeStyle = '#6ab0ff';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x++) {
+      const bucket = Math.floor(startPx + x);
+      if (bucket < 0 || bucket >= peaksData.totalPixels) continue;
+      const y1 = mid - peaksData.maxs[bucket] * mid * 0.9;
+      const y2 = mid - peaksData.mins[bucket] * mid * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, y1);
+      ctx.lineTo(x + 0.5, y2);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#5ce06a';
+    ctx.lineWidth = 2;
+    marks.forEach(t => {
+      const x = t * PX_PER_SEC - startPx;
+      if (x >= 0 && x <= W) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+    });
+
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 0);
+    ctx.lineTo(W / 2, H);
+    ctx.stroke();
+  }
+
+  async function loadFile(file) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    player.src = objectUrl;
+    tapBtn.disabled = false;
+    marks = [];
+    peaksData = null;
+    render();
+    baseNameInput.value = file.name.replace(/\.[^.]+$/, '') || 'marks';
+
+    statusEl.textContent = 'Decoding waveform…';
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      peaksData = computePeaks(audioBuffer);
+      statusEl.textContent = '';
+    } catch (err) {
+      statusEl.textContent = 'Waveform unavailable -- tapping still works.';
+    }
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (file) loadFile(file);
+  });
+
+  player.addEventListener('timeupdate', () => { clock.textContent = fmt(player.currentTime); });
+  player.addEventListener('play', updatePlayBtn);
+  player.addEventListener('pause', updatePlayBtn);
+
+  canvas.addEventListener('click', (e) => {
+    if (!peaksData) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const startPx = player.currentTime * PX_PER_SEC - rect.width / 2;
+    const t = (startPx + x) / PX_PER_SEC;
+    player.currentTime = Math.max(0, Math.min(player.duration || t, t));
+  });
+
+  tapBtn.addEventListener('click', mark);
+  playBtn.addEventListener('click', togglePlay);
+  undoBtn.addEventListener('click', undo);
+  backBtn.addEventListener('click', () => seekBy(-2));
+  fwdBtn.addEventListener('click', () => seekBy(2));
+
+  window.addEventListener('keydown', (e) => {
+    // Space must never toggle play on a focused text field while
+    // renaming the export file -- let normal typing through there.
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      mark(); // deliberately does NOT touch playback -- see mark()
+    } else if (e.code === 'Backspace') {
+      e.preventDefault();
+      undo();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      seekBy(-2);
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      seekBy(2);
+    } else if (e.code === 'KeyP') {
+      e.preventDefault();
+      togglePlay();
+    }
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = { source: fileInput.files[0]?.name || null, marks };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseNameInput.value || 'marks'}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  requestAnimationFrame(drawWaveform);
+})();
+</script>
+
+</body>
+</html>
