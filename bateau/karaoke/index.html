@@ -508,10 +508,21 @@
     transition: border-color 0.2s ease, color 0.2s ease;
   }
 
-  .mute-btn.muted {
+  /* #muteInstrumental gets .muted directly (it has no sibling to
+     share the look with); #muteVocal never does -- its mute state
+     toggles .muted on #vocalHeaderCell instead (see
+     setVocalsMasterMuted), so the reverb button right next to it
+     dims along with it, not just the text button on its own. */
+  .mute-btn.muted,
+  #vocalHeaderCell.muted .mute-btn {
     color: var(--parchment-dim);
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
     text-decoration: line-through;
+  }
+
+  #vocalHeaderCell.muted .reverb-btn {
+    color: var(--parchment-dim);
+    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
   }
 
   /* A plain, borderless layout box -- #muteVocal and #reverbBtn each
