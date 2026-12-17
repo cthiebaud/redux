@@ -150,7 +150,7 @@
    Bootstrap's own default (--bs-offcanvas-width: 400px), which is too
    narrow for a track list with waveforms in it. */
 .rec-manage-offcanvas {
-  --bs-offcanvas-width: min(92vw, 1100px);
+  --bs-offcanvas-width: min(100vw, 480px);
 }
 
 .rec-manage-iframe {
