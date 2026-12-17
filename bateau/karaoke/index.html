@@ -83,7 +83,8 @@
       that -- including the play button's --play-y -- too high. */
     margin: 0;
     overflow: hidden;
-    font-family: 'Spectral', Georgia, serif;
+    /* font-family: 'Spectral', Georgia, serif; */
+    font-family: var(--bs-body-font-family);
     line-height: normal; /* Bootstrap's own reboot (loaded above, see its
       own <link>) sets body's line-height to 1.5 -- harmless for its own
       modal and dropdown components, which set their own, but it was
@@ -173,7 +174,8 @@
   }
 
   .title {
-    font-size: 1.25rem;
+    font-family: 'Spectral', Georgia, serif;
+    font-size: 1.5rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--parchment-dim);
@@ -190,7 +192,7 @@
   .title-author {
     text-transform: none; /* "Arthur Rimbaud" in natural case, against
       .title's own uppercase */
-    font-size: 0.9rem;
+    font-size: 1rem;
     color: var(--parchment); /* brighter than .title's own dim default */
     white-space: nowrap;
   }
@@ -236,7 +238,7 @@
       accidental text selection when clicking near the nav buttons */
   }
 
-  .phase-table th { color: var(--parchment-dim); font-size: 0.85em; }
+  .phase-table th { color: var(--parchment-dim); /* font-size: 0.85em; */}
   .phase-table td { color: var(--parchment); }
 
   /* Quatrain, Verse, Bar: numeric, right-aligned. Fixed widths (not
@@ -245,7 +247,9 @@
      header-row content strictly needs -- that's the room reserved for
      the value row's hover-reveal nav buttons (see tr.values below),
      which the header row doesn't carry. */
-  .phase-table col.col-quatrain, .phase-table col.col-verse, .phase-table col.col-bar { width: 5.3rem; }
+  .phase-table col.col-quatrain { width: 6rem; }
+  .phase-table col.col-verse { width: 3.5rem; }
+  .phase-table col.col-bar { width: 5rem; }
   .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -312,7 +316,9 @@
        for these buttons specifically (not the padding -- that's the
        ordinary header/value gutter, unrelated to them, and stays). */
     .phase-table { width: 12rem; }
-    .phase-table col.col-quatrain, .phase-table col.col-verse, .phase-table col.col-bar { width: 4rem; }
+    .phase-table col.col-quatrain { width: 6rem; }
+    .phase-table col.col-verse { width: 4rem; }
+    .phase-table col.col-bar { width: 5.3rem; }
   }
 
 
@@ -494,9 +500,9 @@
     grid-column: 1;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    min-width: 7rem; /* fixed, equal for both buttons despite "Musique"
+    justify-content: start;
+    gap: 0.5rem;
+    min-width: 6rem; /* fixed, equal for both buttons despite "Musique"
       vs "Texte" differing in length -- so both rows' header columns
       (grid-template-columns' own first track, an auto size -- see
       .tracks) resolve to the same width regardless of which row's
@@ -505,10 +511,11 @@
     appearance: none;
     background: none;
     border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
-    color: var(--parchment); /* audible (mute off) look -- bright border
+    color: var(--parchment-dim);
+    /*  color: var(--parchment); audible (mute off) look -- bright border
       and text; dimmed instead when actually muted, see .muted below */
-    font-family: 'Spectral', serif;
-    font-size: 0.65rem;
+    /* font-family: 'Spectral', serif; 
+    font-size: 0.65rem; */
     letter-spacing: 0.08em;
     padding: 0.25rem 0.6rem;
     border-radius: 2px;
@@ -633,8 +640,8 @@
 
   .mute-icon {
     display: inline-flex;
-    width: 12px;
-    height: 12px;
+    width: 15px;
+    height: 15px;
     flex: 0 0 auto;
   }
 
@@ -999,7 +1006,7 @@
       third row here (the play button); it's an overlay on <main> now
       instead -- see its own CSS. */
     gap: 1rem;
-    padding: 1rem 1rem;
+    padding: 1rem;
     /* border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent); */
   }
 
@@ -1093,12 +1100,14 @@
       <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     </div>
     <div class="playhead" id="playhead"></div>
-    <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
-    <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
     <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
     <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>
+    <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
+    <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
     <span class="wave-frame-corner wave-frame-corner--bl" aria-hidden="true"></span>
     <span class="wave-frame-corner wave-frame-corner--br" aria-hidden="true"></span>
+    <!-- 
+    -->
   </div>
   <input type="range" id="scrub" min="0" max="112" value="0" />
 </footer>
@@ -2480,8 +2489,18 @@
     // .bg-tint's tint extends a touch further in than the hole's own
     // edge, covered by #timelineMap itself (painted on top, same
     // --tint-opacity) rather than left as a gap neither layer tints.
-    bgTintClipPathEl.setAttribute('d',
-      `M0,0 H${vw} V${vh} H0 Z M${r.left + 1},${r.top + 1} H${r.right - 1} V${r.bottom - 1} H${r.left + 1} Z`);
+    const dpr = window.devicePixelRatio || 1;
+    const snap = (v) => Math.round(v * dpr) / dpr;
+
+    const left = snap(r.left);
+    const top = snap(r.top);
+    const right = snap(r.right);
+    const bottom = snap(r.bottom);
+
+    bgTintClipPathEl.setAttribute(
+      'd',
+      `M0,0 H${vw} V${vh} H0 Z M${left},${top} H${right} V${bottom} H${left} Z`
+    );  
   }
 
   // --play-y itself no longer positions anything (the play button now

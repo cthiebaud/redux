@@ -94,8 +94,9 @@
   appearance: none;
   background: none;
   border: none;
-  padding: 0.25rem;
-  margin-right: 1.25rem;
+  padding: 0.33rem;
+  margin-right: 1.67rem;
+  margin-bottom: 0.33rem;
   display: flex;
   align-items: center;
   color: var(--parchment); /* always clickable -- unlike .mute-btn's
