@@ -122,3 +122,156 @@ Je ne pui plu, bègné de vô langueurs, ô lame
 Anlevé leur siyage ô porteurs de cotons,
 Ni traversé l'orgueil dé drapô è dé flammes,
 Ni nagé sou lèz yeux horri bleu dé pontons.
+
+----
+
+1
+Comme je dessandè dé fleuve zinpassible,
+Je ne me santi plu guidé par lé alère :
+Dé Po-Rouje criar lé zavè pri pour sible,
+Lé zèyan cloué nu zo poto de couleur.
+ 
+2
+Jétè inssoucieu de tou lé zékipaje,
+Porteur de blé flaman ou de coton zanglè.
+Kan tavèk mé zaleur on fini sé tapaje,
+Lé fleuve mon lessé dessandre ou je voulè.
+ 
+3
+Dan lé clapotteman furieu dé marée,
+Moi lotre ivère, plu sour que lé sèrvo dan-fan,
+Je couru ! É lé pénin-sule démarée
+Non pa subi toü-boü plu triomfan.
+ 
+4
+La tanpète a béni mé zévèye maritime.
+Plu léjé kun bouchon jè dansé sur lé flo
+Kon apèle rouleur zéternèl de victime,
+Di nui, san regreté leuye niè dé falo !
+ 
+5
+Plu douce ko zanfan la chère dé pomme sure,
+Lo vèrte pénétra ma coque de sapin
+É dé tache de vin bleu é dé vomissure
+Me lava, dispersan gouvernaye é grapin.
+ 
+6
+É dé lor, je me sui bègné dan le Poème
+De la Mère, infuzé dastre, é laktèssan,
+Dévoran lé zazur vère ; ou, flotèzon blème
+É ravi, un noyé pansif parfoi dessan ;
+ 
+7
+Ou, tègnan tou ta cou lé bleu-ité, délire
+É ritme lan sou lé rutileman du jour,
+Plu forte que lalcol, plu vaste que no lire,
+Fèrmante lé rousseur zamère de lamour !
+ 
+8
+Je sè lé cieu crevan an éclère, é lé tronbe
+É lé ressac é lé couran : je sè le soir,
+Lobe égzalté inssi kun peuple de colonbe,
+É jè vu kèlkefoi ce que lomme a cru voir !
+ 
+9
+Jè vu le soleille ba, taché dorreur mistique,
+Iluminan de lon fijeman violè,
+Paraye a dé zacteur de drame trè-zantique
+Lé flo roulan o louin leur frisson de volè !
+ 
+10
+Jè rèvé la nui vèrte o nèje éblouï,
+Bèzé montan o zieu dé mère avèk lanteur,
+La sirculassion dé sève inouïe,
+É lévèye jone é bleu dé fosfore chanteur !
+ 
+11
+Jè suivi, dé moi plin, paraye o vacheri
+Istérique, la houle a lasso dé résif,
+San songé que lé pié lumineu dé Mari
+Puce forcé le mufle o zocéan poussif !
+ 
+12
+Jè eurté, savé-vou, dinkroyable Floride
+Mèlan o fleur dé zieu de pantère a po
+Dome ! Dé zarkansiel tandu come dé bride
+Sou lorizon dé mère, a de glauque troupo !
+ 
+13
+Jè vu fèrmanté lé marè, énorme nasse
+Ou pourri dan lé jon tou tun Lé-via-tan !
+Dé zécrouleman do o milieu dé bonasse,
+É lé louintin vèr lé goufre cataraktan !
+ 
+14
+Glacié, soleille dargan, flo nacreu, cieu de brèze !
+Échouaje ideu o fon dé golfe brun
+Ou lé sèrpan jéan dévoré de punèze
+Choa, dé zarbre tordu, avèk de noir parfun !
+ 
+15
+Joré voulu montré o zanfan sé dorade
+Du flo bleu, sé poisson dor, sé poisson chantan.
+— Dé zécume de fleur on bèrcé mé dérade
+É dinèfable van mon élé par instan.
+ 
+16
+Parfoi, martir lassé dé pole é dé zone,
+La mère don le sanglo fezè mon rouli dou
+Montè vèr moi sé fleur donbre o vantouse jone
+É je restè, inssi kune fame a jenou...
+ 
+17
+Près-kile, balotan sur mé bor lé kerèle
+É lé fiante doazo clabodeur o zieu blon
+É je vogué, lorska travèr mé lyin frèle
+Dé noyé dessandè dormir, a reculon !
+ 
+18
+Or moi, bato pèrdu sou lé cheveu dé zanse,
+Jeté par louragan dan létère san zoazo,
+Moi don lé Monitor é lé voilié dé Anse
+Norè pa repèché la carcasse ivre do ;
+ 
+19
+Libre, fuman, monté de brume violète,
+Moi ki trouè le ciel roujoyan come un mur
+Ki porte, confitur èkskize o bon poète,
+Dé liken de soleille é dé morve dazur,
+ 
+20
+Ki courè, taché de lunule élèctrique,
+Planche folle, èskorté dé zipocanpe noir,
+Kan lé juiyè fezè crouler a cou de trique
+Lé cieu zultramarin o zardan zantonoir ;
+ 
+21
+Moi ki tranblè, santan jindre a cinkante lieu
+Le rut dé Bé-é-mo é lé Mal-strom épè,
+Fileur étèrnèl dé zimobilité bleu,
+Je regrète leurope o zanssyin parapè !
+ 
+22
+Jè vu dé zarchipèl sidéro ! é dé zile
+Don lé cieu délirans son ouvèr o vogueur :
+— Èsse an sé nui san fon ke tu dor é tègzile,
+Milyon doazo dor, o futur vigueur ? —
+ 
+23
+Mè, vrè, jè tro pleuré ! Lé zobe son navrante.
+Toute lune è tatrosse é tou soleille amère :
+Lacre amour ma gonflé de torpeur zanivrante.
+O que ma kiye éclate ! O que jaye a la mère !
+ 
+24
+Si je désire une o deurope, sè la flache
+Noire é froide ou vèr le crépuscule anbomé
+Un anfan acroupi plin de tristèsse, lache
+Un bato frèle come un papiyon de mè.
+ 
+25
+Je ne pui plu, bègné de vo langueur, o lame,
+Anlevé leur siyaje o porteur de coton,
+Ni travèrsé lorgueuye dé drapo é dé flame,
+Ni najé sou lé zieu oribl dé ponton.
+ 
