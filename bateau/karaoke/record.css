@@ -97,7 +97,6 @@
   margin-right: 1.25rem;
   display: flex;
   align-items: center;
-  gap: 0.15rem;
   color: var(--parchment); /* always clickable -- unlike .mute-btn's
     actual dim/bright toggle (muted vs audible), there's no "off" state
     here for dim to mean, so this stays at the same bright default
@@ -113,22 +112,34 @@
   filter: drop-shadow(0 0 0.35px currentColor);
 }
 
-/* "‹⚙" while closed (click to reveal), "⚙›" while open (click to
-   hide) -- row-reverse swaps the two children's visual order to match
-   whichever the current state is, rather than keeping the gear fixed
-   and only the chevron glyph/meaning flipping. */
-.rec-manage-btn--open {
-  flex-direction: row-reverse;
+/* A fixed window exactly two glyphs wide (the svg itself is three --
+   see the markup), clipping it down to "‹⚙" at rest. */
+.rec-manage-icon-viewport {
+  display: block;
+  width: 32px;
+  height: 16px;
+  overflow: hidden;
 }
 
-.rec-manage-chevron {
-  width: 16px;
+/* The three-glyph strip itself, 1 viewBox unit == 1px here (viewBox
+   "0 0 48 16" over a 48x16 svg) specifically so the translateX below
+   is in plain, unambiguous CSS pixels -- not the SVG's own user-space
+   units, which a transform on an SVG element would otherwise resolve
+   against. */
+.rec-manage-icon {
+  display: block;
+  width: 48px;
   height: 16px;
+  transition: transform 0.2s ease;
+  transform: translateX(0);
 }
 
-.rec-manage-gear {
-  width: 16px;
-  height: 16px;
+/* Slides the strip left by exactly one glyph-width, swapping which
+   adjacent pair the viewport's own clip reveals: "⚙›" once open,
+   in place of "‹⚙" at rest -- a real transition between the two,
+   not an instant swap of which two glyphs exist. */
+.rec-manage-btn--open .rec-manage-icon {
+  transform: translateX(-16px);
 }
 
 /* The "manage" button opens manage.html inside a Bootstrap offcanvas

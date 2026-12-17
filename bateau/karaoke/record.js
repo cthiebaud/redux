@@ -118,9 +118,17 @@
   // pointer-events:none: it claims no real screen space of its own
   // (nothing to click except the button inside, which opts back in),
   // rather than reserving a visible strip the way a real sidebar rail
-  // would. Both the chevron and the gear/chevron order flip to
-  // reflect which way the offcanvas would move if clicked right now
-  // ("‹⚙" closed -- reveal -- vs "⚙›" open -- hide), not a fixed glyph.
+  // would.
+  //
+  // One svg, "‹⚙›" end to end -- not two separate ones reordered.
+  // .rec-manage-icon-viewport (see its own CSS) is a fixed-width
+  // window exactly two glyphs wide, clipping the three-glyph strip
+  // down to whichever adjacent pair reflects which way the offcanvas
+  // would move if clicked right now: "‹⚙" at rest (reveal), "⚙›" once
+  // open (hide). .rec-manage-btn--open slides the strip by exactly
+  // one glyph-width to swap which pair shows, with a real CSS
+  // transition doing the sliding -- not a swap of which two glyphs
+  // exist, the way reordering two separate elements would be.
   const manageHandle = document.createElement('div');
   manageHandle.className = 'rec-manage-handle';
 
@@ -132,24 +140,21 @@
   manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
   manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
   manageBtn.innerHTML = `
-    <svg class="rec-manage-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><use href="svg/icons.svg#chevron-left"></use></svg>
-    <svg class="rec-manage-gear" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><use href="svg/icons.svg#icon-gear"></use></svg>
+    <span class="rec-manage-icon-viewport">
+      <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 48 16" fill="currentColor">
+        <use href="svg/icons.svg#chevron-left" x="0" width="16" height="16"></use>
+        <use href="svg/icons.svg#icon-gear" x="16" width="16" height="16"></use>
+        <use href="svg/icons.svg#chevron-right" x="32" width="16" height="16"></use>
+      </svg>
+    </span>
   `;
-  // Both from the shared svg/icons.svg sprite (see its own comment) --
-  // not a copy: a <use> pointing at an external .svg file is shared by
-  // every consumer, unlike the plain #id form (same-document only),
-  // which is why index.html/manage.html/guide-enregistrement.html
-  // don't carry their own inline symbol defs for any of this either.
-  const manageChevronUse = manageBtn.querySelector('.rec-manage-chevron use');
 
   manageHandle.appendChild(manageBtn);
   document.body.appendChild(manageHandle);
   manageOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
-    manageChevronUse.setAttribute('href', 'svg/icons.svg#chevron-right');
     manageBtn.classList.add('rec-manage-btn--open');
   });
   manageOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
-    manageChevronUse.setAttribute('href', 'svg/icons.svg#chevron-left');
     manageBtn.classList.remove('rec-manage-btn--open');
   });
 
