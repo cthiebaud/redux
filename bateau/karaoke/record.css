@@ -27,13 +27,14 @@
   width: clamp(0.95rem, 3.4vmin, 1.55rem);
   height: clamp(0.95rem, 3.4vmin, 1.55rem);
   border-radius: 2px;
-  background: #e0453a;
-  opacity: 0.25;
-  transition: opacity 0.15s ease;
+  background: color-mix(in srgb, #e0453a 35%, var(--ink)); /* dimmed,
+    not armed -- a duller red, not a transparent one, so it never
+    shows whatever's behind it through the square itself. */
+  transition: background-color 0.15s ease;
 }
 
 .rec-arm-btn[aria-pressed="true"] .rec-arm-square {
-  opacity: 1;
+  background: #e0453a;
 }
 
 /* Once playback actually starts capturing (not just armed and
