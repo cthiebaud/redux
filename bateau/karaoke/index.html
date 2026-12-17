@@ -36,25 +36,19 @@
 <style>
   /* *:not(#timelineMap):not(:has(#timelineMap)):not(#timelineMap *) { display: none; } */
   :root {
-    --ink: #0a0e16;      /* intro / outro */
+    --ink: #0a0e16;      /* the page's own resting/default dark -- not
+      a phase color (see --intro/--outro below for those two). */
+    --intro: #070707;    /* intro: much darker neutral grey, for
+      contrast against --outro below */
+    --outro: #2d2d2d;    /* outro: dark too (at --tint-opacity, a light
+      color here washes .bg-image toward white, not "closest to
+      original") -- just a touch lighter than intro, not a bright one */
     --vamp: #140f1e;     /* vamp: held, violet-dark */
     --sequence: #0a1b1c; /* sequence: moving, teal-dark */
     --climax: #1c0d0c;   /* climax: peak, ember-dark */
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
-
-    /* Light tints of the section backgrounds above, for Section-column
-       text that reads against that same dark background (body's bg
-       tracks the current phase too -- see render()). Each keeps its
-       source color's hue (via relative color syntax) but at a fixed
-       light/pastel lightness+saturation -- mixing the dark bg hex
-       straight with white instead washes out almost all of its hue,
-       since it's so close to black to begin with. */
-    --ink-light: hsl(from var(--ink) h 45% 82%);
-    --vamp-light: hsl(from var(--vamp) h 45% 82%);
-    --sequence-light: hsl(from var(--sequence) h 45% 82%);
-    --climax-light: hsl(from var(--climax) h 45% 82%);
 
     /* Shared transparency for every phase-color background painted over
        .bg-image: .bg-tint itself and #timelineMap's section-color
@@ -119,7 +113,10 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: var(--ink);
+    background: var(--ink); /* JS-set per bar, in render() -- the
+      current phase's own color (--intro/--vamp/--sequence/--climax/
+      --outro, see :root and phaseToVar()); this value only shows
+      before the first render() call ever runs. */
     opacity: var(--tint-opacity); /* over .bg-image, kept in sync with
       it (see render()) instead of body's own background-color, which
       still sits further back as a fallback. */
@@ -1524,15 +1521,23 @@
 
   let currentBar = 0;
 
+  // Every phase (intro/vamp/sequence/climax/outro) has its own
+  // same-named CSS custom property (see :root) -- intro/outro used to
+  // both borrow --ink instead of having a color of their own, back
+  // when neither was meant to tint anything (see .bg-tint's own
+  // comment). Kept as the one named conversion point from here to
+  // there, even though it's a plain pass-through now, rather than
+  // inlining `var(--${phase})` at each call site -- if intro/outro
+  // ever need to borrow a shared color again, this is the one place
+  // that would change.
   function phaseToVar(phase) {
-    return (phase === 'intro' || phase === 'outro') ? 'ink' : phase;
+    return phase;
   }
 
   function render(bar) {
     currentBar = bar;
     const info = barInfo(bar);
-    const bgVar = `var(--${phaseToVar(info.phase)})`;
-    document.getElementById('bgTint').style.backgroundColor = bgVar;
+    document.getElementById('bgTint').style.backgroundColor = `var(--${phaseToVar(info.phase)})`;
     renderPhaseTable(info, bar);
     updateNavButtons();
     scrub.value = bar;
