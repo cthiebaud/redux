@@ -1,3 +1,6 @@
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gérer les enregistrements · Le Bateau ivre</title>
@@ -14,9 +17,9 @@
 
   html, body {
     margin: 0;
-    background: var(--ink);
-    color: var(--parchment);
-    font-family: Georgia, 'Spectral', serif;
+    /* background: var(--ink); */
+    /*color: var(--parchment);*/
+    /* font-family: Georgia, 'Spectral', serif; */
   }
 
   body {
@@ -37,7 +40,7 @@
     align-items: baseline;
     gap: 1.5rem;
     padding: 1rem 1.5rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
+    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent); */
   }
 
   header h1 {
@@ -47,15 +50,15 @@
   }
 
   header a {
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     font-size: 0.85rem;
   }
-  header a:hover { color: var(--parchment); }
+  header a:hover { /*color: var(--parchment);*/ }
 
   #hint {
     padding: 0.6rem 1.5rem;
     font-size: 0.8rem;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
   }
 
   /* Independent of <header> (hidden when embedded -- see the script
@@ -75,13 +78,13 @@
     justify-content: center;
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
     border-radius: 50%;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
   }
-  .help-link:hover { color: var(--parchment); border-color: var(--parchment); }
+  .help-link:hover { /*color: var(--parchment);*/ border-color: var(--parchment); }
 
   .timeline-scroll {
     overflow: hidden; /* belt-and-braces -- percentages below should
@@ -92,14 +95,14 @@
   .track-row {
     display: flex;
     align-items: stretch;
-    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent);
+    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent); */
   }
 
   .track-label {
     position: sticky;
     left: 0;
     z-index: 2;
-    background: var(--ink);
+    /* background: var(--ink); */
     flex: 0 0 220px;
     width: 220px;
     padding: 0.6rem 0.75rem;
@@ -121,7 +124,7 @@
     align-items: center;
     gap: 0.75rem;
     font-size: 0.75rem;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
   }
 
   .track-controls label {
@@ -139,7 +142,7 @@
     appearance: none;
     background: none;
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     border-radius: 2px;
     padding: 0.25rem;
     display: inline-flex;
@@ -147,7 +150,7 @@
     justify-content: center;
     cursor: pointer;
   }
-  .delete-btn:hover { color: var(--parchment); border-color: var(--parchment); }
+  .delete-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
   .delete-btn svg {
     width: 13px;
     height: 13px;
@@ -164,14 +167,14 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent);
+    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent); */
   }
 
   .bulk-btn {
     appearance: none;
     background: none;
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     border-radius: 2px;
     padding: 0.3rem;
     display: inline-flex;
@@ -179,14 +182,14 @@
     justify-content: center;
     cursor: pointer;
   }
-  .bulk-btn:hover { color: var(--parchment); border-color: var(--parchment); }
+  .bulk-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
 
   .bulk-btn:disabled {
     opacity: 0.4;
     cursor: default;
   }
   .bulk-btn:disabled:hover {
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
   }
 
@@ -201,7 +204,7 @@
     align-items: center;
     gap: 0.3rem;
     font-size: 0.75rem;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     cursor: pointer;
   }
 
@@ -233,12 +236,12 @@
     bottom: 4px;
     border-radius: 2px;
     overflow: hidden;
-    background: color-mix(in srgb, var(--phosphor) 8%, transparent);
+    /* background: color-mix(in srgb, var(--phosphor) 8%, transparent); */
     border: 1px solid color-mix(in srgb, var(--phosphor) 30%, transparent);
   }
 
   .track-clip.builtin {
-    background: color-mix(in srgb, var(--parchment) 6%, transparent);
+    /* background: color-mix(in srgb, var(--parchment) 6%, transparent); */
     border-color: color-mix(in srgb, var(--parchment) 25%, transparent);
   }
 
@@ -254,7 +257,7 @@
 
   .empty {
     padding: 1.5rem;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     font-size: 0.85rem;
   }
 
@@ -271,13 +274,13 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: var(--parchment);
+    /*color: var(--parchment);*/
     cursor: pointer;
   }
-  .mute-toggle-btn:hover { color: var(--parchment); border-color: var(--parchment); }
+  .mute-toggle-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
 
   .mute-toggle-btn[aria-pressed="true"] {
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
   }
 
   .mute-toggle-btn svg {
@@ -301,10 +304,10 @@
     right: 0;
     bottom: 0;
     padding: 1rem 1.5rem;
-    background: color-mix(in srgb, var(--ink) 92%, transparent);
+    /* background: color-mix(in srgb, var(--ink) 92%, transparent); */
     border-top: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
     font-size: 0.8rem;
-    color: var(--parchment-dim);
+    /* color: var(--parchment-dim); */
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
@@ -326,29 +329,31 @@
     flex: 0 0 auto;
     width: 13px;
     height: 13px;
-    color: var(--parchment);
+    /*color: var(--parchment);*/
   }
   .manage-footer-line .credit-link svg { width: 100%; height: 100%; }
 </style>
 
 
-
-<header>
-  <h1>Gérer mes enregistrements
-  </h1>
-  <a class="help-link" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
-</header>
-<!-- p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p -->
-<div class="timeline-scroll">
-  <div id="tracks"></div>
-</div>
-
-<div class="manage-footer">
-  <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
-  <div class="manage-footer-line"><b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022<a class="credit-link" href="https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7" target="_blank" rel="noopener" title="Fraenkel Gallery" aria-label="Fraenkel Gallery"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
-</div>
-
-<script src="db.js"></script>
+<body data-bs-theme="dark">
+  
+  <header>
+    <h1>Gérer mes enregistrements
+    </h1>
+    <a class="help-link" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+  </header>
+  <!-- p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p -->
+  <div class="timeline-scroll">
+    <div id="tracks"></div>
+  </div>
+  
+  <div class="manage-footer">
+    <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+    <div class="manage-footer-line"><b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022<a class="credit-link" href="https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7" target="_blank" rel="noopener" title="Fraenkel Gallery" aria-label="Fraenkel Gallery"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+  </div>
+</body>
+  
+  <script src="db.js"></script>
 <script>
   // Embedded in index.html's own offcanvas (see record.js), not just
   // opened standalone -- its own header already shows this same title
