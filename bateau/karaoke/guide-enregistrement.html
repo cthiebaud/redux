@@ -26,10 +26,34 @@
      than the SVG's own default inline baseline; no explicit color --
      fill/stroke="currentColor" in the sprite itself just inherits
      whatever the default text color already is. */
-  main .guide-icon {
+
+  main .guide-icon-set {
+    display: grid;
+    grid-auto-flow: column;
+    gap: 0.1rem;
+  }
+  
+  main .guide-icon, main .guide-icon-set svg, main .guide-arm-square {
+    background: #efefef; /* masks the grid background inside each cell */
+    padding: 1px;
     width: 15px;
     height: 15px;
-    vertical-align: -3px;
+  }
+
+  main .high {
+    height: 30px;
+  }
+
+  main span.quote {
+    white-space: nowrap;
+  }
+
+  main span.quote:before {
+    content: "« "
+  }
+
+  main span.quote:after {
+    content: " »"
   }
 
   /* Not an SVG in the real UI either -- the real arm indicator
@@ -37,12 +61,15 @@
      so this matches that directly instead of inventing an icon for
      something that isn't one. */
   main .guide-arm-square {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
+    display: inline-grid;
+    place-items: center; /* vertical + horizontal */
+  }
+
+  main .guide-arm-square > span {
+    width: 9px;
+    height: 9px;
     border-radius: 2px;
     background: #e0453a;
-    vertical-align: -1px;
   }
 </style>
 
