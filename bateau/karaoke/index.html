@@ -1161,6 +1161,16 @@
 </footer>
 
 <script>
+  // .facet .text (the cylinder's own lyric display) is the only
+  // consumer of 'Bodoni Moda' -- during the vamp (bars 1-8) that
+  // element's text is always '', so the browser never actually needs
+  // to render a glyph in it, meaning the font's own first real fetch
+  // wouldn't happen until bar 9 (the first bar with real text) needs
+  // it for the first time. Forcing that fetch here instead, at load
+  // time, well before anyone can reach bar 9, avoids that one-time
+  // network+parse cost landing audibly on the first sung line.
+  document.fonts.load("500 48px 'Bodoni Moda'");
+
   const LINES = [
     "Comme je descendais des Fleuves impassibles,",
     "Je ne me sentis plus guidé par les haleurs :",
@@ -1637,12 +1647,21 @@
   // The one place the original is special: deletable:false, enforced
   // in removeVocalTrack() below; every other property and behavior is
   // uniform. VOCAL_OFFSET itself is the Logic Pro project position
-  // (SMPTE 00:00:17:23.39 @ 25fps = 17 + 23.39/25) where the original
-  // stem's own t=0 lines up with the instrumental's timeline -
-  // confirmed against the stem's measured content start (~16.3s in)
-  // landing right at bar 9's start (~33.7s), where the first sung line
-  // begins. ----
-  const VOCAL_OFFSET = 17.9356;
+  // (SMPTE 00:00:17:23.39 @ 25fps = 17 + 23.39/25 = 17.9356) where the
+  // ORIGINAL (pre-trim) stem's own t=0 lined up with the instrumental's
+  // timeline. bateau_vocals.mp3 was re-cut from a version with its long
+  // silent lead-in removed (bateau_suno_stems_lead_vocals_no_slience.wav,
+  // CBR-encoded -- the old VBR encode's seek table had almost no byte
+  // resolution across that ~18s of near-total silence, so a seek
+  // landing inside it could resolve to the wrong actual decode
+  // position while .currentTime kept reporting the requested target,
+  // which is what made bars 9/10/13 sound late specifically when
+  // seeked-to directly). 16.5089s of that lead-in is gone, measured by
+  // cross-correlating the trimmed file against the original stem (flat
+  // to within 11ms across 6 widely-spaced probe points) -- so
+  // VOCAL_OFFSET is the old value plus that trim, not a fresh
+  // measurement of its own.
+  const VOCAL_OFFSET = 17.9356 + 16.5089; // 34.4445
   const VOCAL_DRIFT_TOLERANCE = 0.15; // seconds; independent <audio> elements can drift
   const vocalAudio = document.getElementById('vocalAudio');
   const vocalWaveformCanvas = document.getElementById('vocalWaveformCanvas');
@@ -1717,12 +1736,17 @@
     }
   }
 
-  // ---- reverb bus for extra tracks only -- the original already
-  // carries its own baked-in reverb from the source recording, so it
-  // never gets routed through this. One shared convolver + send gain:
-  // #reverbBtn's menu (next to #muteVocal/"Texte" -- it only ever
-  // applies to the sung tracks, so it lives right where those are
-  // controlled, not floating somewhere unconnected to them) flips the
+  // ---- reverb bus, shared by every sung track including the original
+  // -- its reverb used to be baked into the source recording itself
+  // (bateau_vocals.mp3 was bounced from a Logic Pro vocal bus already
+  // carrying a "realistic room" convolution); now it's dry, routed
+  // through this exact same live send like any other take, so the
+  // #reverbBtn menu actually controls what's heard on it too instead
+  // of a second, fixed reverb stacking underneath. One shared
+  // convolver + send gain: #reverbBtn's menu (next to #muteVocal/
+  // "Texte" -- it only ever applies to the sung tracks, so it lives
+  // right where those are controlled, not floating somewhere
+  // unconnected to them) flips the
   // send (and picks what feeds it) for every extra track at once, not
   // per track. The impulse response is a real recorded space, not a
   // generated noise burst -- one of IMreverbs/*.wav (Voxengo's free
@@ -1799,6 +1823,39 @@
   reverbSendGain.connect(reverbConvolver);
   reverbConvolver.connect(reverbWetGain);
   reverbWetGain.connect(vocalAudioCtx.destination);
+
+  // Shared by the original stem below and by addVocalTrack() further
+  // down for every take after it -- dry (through a limiter) straight
+  // to the destination, plus a send into reverbSendGain. Must run
+  // exactly once per <audio> element (createMediaElementSource()
+  // throws on a second call for the same one). The limiter only ever
+  // does real work for a take whose normalizeGain pushed it toward
+  // 0dBFS (see recomputeNormalizeGain) -- harmless, inaudible overhead
+  // for the original, which never gets that gain.
+  //
+  // The send taps dryGain, not source directly -- dryGain is where
+  // syncVocalTracks actually applies the balance slider/normalizeGain
+  // (see its own gain = vocalBalanceGain * normalizeGain), so tapping
+  // after it means the wet signal rides down with the dry one as
+  // balance moves toward the music; tapping straight off source would
+  // leave the reverb at full, un-attenuated volume even with the
+  // vocal side of the balance all the way down.
+  function wireVocalTrackAudio(el) {
+    const source = vocalAudioCtx.createMediaElementSource(el);
+    const dryGain = vocalAudioCtx.createGain();
+    const limiter = vocalAudioCtx.createDynamicsCompressor();
+    limiter.threshold.value = -1;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.1;
+    source.connect(dryGain);
+    dryGain.connect(limiter);
+    limiter.connect(vocalAudioCtx.destination);
+    dryGain.connect(reverbSendGain);
+    return dryGain;
+  }
+  vocalTracks.get('vocals').dryGain = wireVocalTrackAudio(vocalAudio);
 
   // Decoded impulse responses, kept around once fetched -- a hover
   // preview that's already cached applies instantly (no network/decode
@@ -1969,10 +2026,9 @@
       // raw RMS came out quiet -- normalizeGain can compute well
       // above 1 (recomputeNormalizeGain has no ceiling on it), and
       // routing it through .volume instead silently threw away
-      // anything past unity. The original has no Web Audio graph of
-      // its own at all, and its normalizeGain is always 1 (excluded in
-      // recomputeNormalizeGain), so .volume alone is both correct and
-      // the only option left for it.
+      // anything past unity. Every track (including the original, see
+      // wireVocalTrackAudio) has a dryGain now, so the .volume branch
+      // only remains as a defensive fallback.
       const gain = vocalBalanceGain * (t.normalizeGain ?? 1);
       if (t.dryGain) t.dryGain.gain.value = gain;
       else t.el.volume = Math.min(1, gain);
@@ -1980,8 +2036,37 @@
         if (!t.el.paused) t.el.pause();
         return;
       }
-      if (forceSeek || Math.abs(t.el.currentTime - local) > VOCAL_DRIFT_TOLERANCE) t.el.currentTime = local;
-      if (playing && t.el.paused) t.el.play();
+      if (!isScrubbing && (forceSeek || Math.abs(t.el.currentTime - local) > VOCAL_DRIFT_TOLERANCE)) {
+        t.el.currentTime = local;
+      }
+      // .currentTime's own getter reflects the assignment above
+      // immediately, but the browser's actual seek (locating/decoding
+      // from the new position) is asynchronous -- .seeking stays true
+      // until it genuinely finishes. Calling .play() while it's still
+      // true doesn't error, but the track's own audible start winds up
+      // delayed by however long that seek takes to settle, which can
+      // be most of a bar for a track that's just been dragged/clicked
+      // far across the song: the instrumental (played natively, no
+      // seek of its own happening here) starts on time, this one
+      // doesn't, and the two come in audibly out of sync. Waiting for
+      // 'seeked' -- only once per track at a time, since followAudio
+      // calls this every frame and would otherwise stack up a
+      // redundant listener on each one while a single seek is still
+      // settling -- calls .play() only once the position it reports
+      // is also the position it's actually AT.
+      if (playing && t.el.paused) {
+        if (t.el.seeking) {
+          if (!t.awaitingSeekToPlay) {
+            t.awaitingSeekToPlay = true;
+            t.el.addEventListener('seeked', () => {
+              t.awaitingSeekToPlay = false;
+              if (playing) t.el.play();
+            }, { once: true });
+          }
+        } else {
+          t.el.play();
+        }
+      }
       if (!playing && !t.el.paused) t.el.pause();
     });
   }
@@ -2311,7 +2396,21 @@
     // step, handled by followAudio exactly like every other transition,
     // firing at the real audio timestamp rather than at click-time.
     audio.play();
-    syncVocalTracks(true);
+    // NOT forceSeek -- a paused <audio> element's own currentTime never
+    // drifts (it isn't advancing), so whatever a preceding stepTo()/
+    // beginScrub() already set it to (if anything moved the playhead
+    // just before this) is still exactly right; the drift-tolerance
+    // check already re-syncs it if it somehow isn't. Forcing a second,
+    // redundant seek here used to re-trigger it RIGHT as play() fires --
+    // on a quick scrub-then-release (beginScrub/seek/endScrub, all
+    // within one gesture), that second seek lands before the first one
+    // had settled, and the vocal track's own audible start ended up
+    // delayed by a fixed amount (seek-settle time) relative to the
+    // instrumental, which only ever has its own one real seek. Letting
+    // enough time pass between seeking and pressing play separately
+    // never showed this, which is what pointed here: same final
+    // position either way, only the back-to-back double seek differed.
+    syncVocalTracks(false);
     // A real click, so always a valid gesture to resume on -- browsers
     // create a new AudioContext suspended until one happens; harmless
     // to call again if it's already running.
@@ -2364,12 +2463,25 @@
   // single scrub during a take instead of just starting a fresh one
   // when playback resumes. ----
   let resumeAfterScrub = false;
+  // A scrub pauses every vocal track for its own duration anyway (see
+  // pause(), called below) -- nothing on it is ever audible mid-scrub,
+  // so re-seeking it on every single intermediate stepTo() along the
+  // way (a drag fires dozens of these) was pure waste: one seek, right
+  // when the scrub actually ends and playback is about to matter, is
+  // all this ever needed. syncVocalTracks reads this to skip its own
+  // seek entirely while true; the ordinary drift check already does
+  // the one real seek once this goes false again, whether that's
+  // immediately (resuming right away) or whenever play() is next
+  // pressed (no resume queued).
+  let isScrubbing = false;
   function beginScrub() {
+    isScrubbing = true;
     if (playing) resumeAfterScrub = true;
     audio.dispatchEvent(new Event('scrubStart'));
     pause();
   }
   function endScrub() {
+    isScrubbing = false;
     audio.dispatchEvent(new Event('scrubEnd'));
     if (resumeAfterScrub) {
       resumeAfterScrub = false;
@@ -2741,32 +2853,12 @@
         el.preload = 'auto';
         t = { el, offset: 0, muted: false, deletable: true, waveform: null, rms: null, normalizeGain: 1 };
         vocalTracks.set(id, t);
-        // Routed through the shared reverb bus -- dry (through a
-        // limiter, see below) straight to the destination, plus a send
-        // into reverbSendGain -- the moment this track exists, once,
-        // since createMediaElementSource() can only ever be called
-        // once per element.
-        const source = vocalAudioCtx.createMediaElementSource(el);
-        const dryGain = vocalAudioCtx.createGain();
-        // normalizeGain has no ceiling (see recomputeNormalizeGain's
-        // own comment on why), so dryGain's own value can legitimately
-        // exceed what 0dBFS allows for an occasional loud moment even
-        // when the take's overall RMS lands right on target -- this
-        // catches that instead of letting it hard-clip. Near-limiting
-        // settings (low threshold, high ratio, fast attack) rather
-        // than general-purpose compression: it should be inaudible
-        // unless normalizeGain is actually doing real work.
-        const limiter = vocalAudioCtx.createDynamicsCompressor();
-        limiter.threshold.value = -1;
-        limiter.knee.value = 0;
-        limiter.ratio.value = 20;
-        limiter.attack.value = 0.003;
-        limiter.release.value = 0.1;
-        source.connect(dryGain);
-        dryGain.connect(limiter);
-        limiter.connect(vocalAudioCtx.destination);
-        source.connect(reverbSendGain);
-        t.dryGain = dryGain; // a real GainNode, unlike t.el.volume -- see syncVocalTracks's own comment on why that matters for normalizeGain specifically
+        // dryGain is a real GainNode, unlike t.el.volume -- see
+        // syncVocalTracks's own comment on why that matters for
+        // normalizeGain specifically (no ceiling, so it can legitimately
+        // push past 0dBFS for an occasional loud moment, which is what
+        // wireVocalTrackAudio's own limiter is there to catch).
+        t.dryGain = wireVocalTrackAudio(el);
       }
       if (url) t.el.src = url;
       t.offset = offset;

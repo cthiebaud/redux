@@ -30,7 +30,7 @@ window.KaraokeDB = (() => {
   // Must match VOCAL_OFFSET in index.html's own inline script -- both
   // describe the same fixed asset, duplicated because index.html and
   // manage.html are separate pages/windows with no shared JS state.
-  const VOCALS_OFFSET = 17.9356;
+  const VOCALS_OFFSET = 17.9356 + 16.5089; // 34.4445 -- see index.html's own VOCAL_OFFSET comment
 
   function getTotalDuration() {
     return new Promise(resolve => {

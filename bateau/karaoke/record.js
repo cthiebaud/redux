@@ -578,7 +578,11 @@
         source.connect(dryGain);
         dryGain.connect(limiter);
         limiter.connect(offlineCtx.destination);
-        if (reverbSendGain) source.connect(reverbSendGain);
+        // Tap dryGain, not source -- see index.html's own
+        // wireVocalTrackAudio comment: tapping before vocalGain/
+        // normalizeGain are applied would leave the reverb at full
+        // volume regardless of either.
+        if (reverbSendGain) dryGain.connect(reverbSendGain);
         source.start(Math.max(0, row.offset));
       }
 
