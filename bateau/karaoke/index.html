@@ -735,7 +735,7 @@
   }
 
   .playhead {
-    z-index: 12;
+    z-index: 20;
     grid-column: 3; /* the waveform column's own real box -- margin-left
       below is a percentage of exactly that, no --wave-start-style
       constant needed to express "the remaining width" anymore. */
@@ -746,8 +746,8 @@
     width: 4px;
     background: repeating-linear-gradient(
       45deg,
-      rgba(199, 199, 199, 0.65) 0px,
-      rgba(199, 199, 199, 0.65) 2px,
+      var(--parchment) 0px,
+      var(--parchment-dim) 2px,
       transparent 2px,
       transparent 4px
     );
