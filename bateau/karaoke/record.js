@@ -141,7 +141,7 @@
   manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
   manageBtn.innerHTML = `
     <span class="rec-manage-icon-viewport">
-      <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 48 16" fill="currentColor">
+      <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 48 16">
         <use href="svg/icons.svg#chevron-left" x="0" width="16" height="16"></use>
         <use href="svg/icons.svg#icon-gear" x="16" width="16" height="16"></use>
         <use href="svg/icons.svg#chevron-right" x="32" width="16" height="16"></use>

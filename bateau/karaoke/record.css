@@ -134,6 +134,7 @@
   height: 16px;
   transition: transform 0.2s ease;
   transform: translateX(0);
+  fill: var(--parchment);
 }
 
 /* Slides the strip left by exactly one glyph-width, swapping which
