@@ -405,7 +405,7 @@
   // decodePeaks above duplicating index.html's own bucketing. ----
   const PREF_PREFIX = 'karaoke-bateau:';
   const NONE_PRESET = '';
-  const DEFAULT_REVERB_PRESET = 'St Nicolaes Church';
+  const DEFAULT_REVERB_PRESET = 'Masonic Lodge';
 
   function readBalanceValue() {
     try {
