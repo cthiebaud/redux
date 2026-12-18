@@ -581,7 +581,7 @@
     cursor: pointer;
   }
 
-  /* "Aucune" picked in the menu -- same "dimmed = off" convention as
+  /* "Pas de réverb." picked in the menu -- same "dimmed = off" convention as
      the mute buttons elsewhere, just scoped to this one button rather
      than the whole row (muting vocals and disabling reverb are
      independent, so dimming the whole row for this one wouldn't be
@@ -604,7 +604,7 @@
     height: 18px;
   }
 
-  /* Bootstrap's own .dropdown-menu, just capped -- "Aucune", a
+  /* Bootstrap's own .dropdown-menu, just capped -- "Pas de réverb.", a
      divider, then 38 presets is a long list, and letting it grow
      unbounded would run off the bottom of the viewport on a short
      window. data-bs-theme="dark" (on the wrapping .dropdown, see the
@@ -1713,7 +1713,7 @@
     ['Large Long Echo Hall', 4.00], ['Large Wide Echo Hall', 4.00],
     ['St Nicolaes Church', 7.99],
   ];
-  const NONE_PRESET = ''; // the menu's own "Aucune" item -- reverb off
+  const NONE_PRESET = ''; // the menu's own "Pas de réverb." item -- reverb off
   const DEFAULT_REVERB_PRESET = 'St Nicolaes Church';
 
   const reverbConvolver = vocalAudioCtx.createConvolver();
@@ -1742,7 +1742,7 @@
     li.innerHTML = '<hr class="dropdown-divider">';
     reverbMenu.appendChild(li);
   }
-  addReverbMenuItem(NONE_PRESET, 'Aucune');
+  addReverbMenuItem(NONE_PRESET, 'Pas de réverb.');
   addReverbMenuDivider();
   for (const [name, duration] of REVERB_PRESETS) {
     addReverbMenuItem(name, `${name} — ${duration.toFixed(2).replace('.', ',')} s`);
