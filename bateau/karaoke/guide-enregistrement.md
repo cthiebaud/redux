@@ -15,9 +15,9 @@
 
 **Important** : utilise un casque ou des écouteurs pour enregistrer — sans ça, le micro capte aussi la musique qui sort des haut-parleurs.
 
-1. **Arme** <div  class="guide-arm-square"><span></span></div> le micro (clique sur le carré rouge, juste au-dessus du bouton de lecture). Le micro est demandé à ce moment-là, pas encore utilisé.
-2. **Lance la lecture** <svg class="guide-icon"><use href="svg/icons.svg#icon-play"></use></svg>. L'enregistrement démarre automatiquement avec la musique.
-3. **Mets en pause <svg class="guide-icon"><use href="svg/icons.svg#icon-pause"></use></svg>** : l'enregistrement s'arrête tout seul. Une seule prise par armement — pour réessayer, il faut réarmer.
+1. <div class="guide-arm-square"><span></span></div> **Arme** le micro (clique sur le carré rouge, juste au-dessus du bouton de lecture). Le micro est demandé à ce moment-là, pas encore utilisé.
+2. <svg class="guide-icon"><use href="svg/icons.svg#icon-play"></use></svg> **Lance la lecture**. L'enregistrement démarre automatiquement avec la musique.
+3. <svg class="guide-icon"><use href="svg/icons.svg#icon-pause"></use></svg> **Mets en pause** : l'enregistrement s'arrête tout seul. Une seule prise par armement — pour réessayer, il faut réarmer.
 4. La prise est automatiquement **nettoyée** (silences au début/à la fin enlevés) et **réglée en volume** pour sonner aussi fort que la musique.
 5. Chaque enregistrement crée un nouveau fichier audio, sans écraser les précédents : ce que tu entends est la superposition de toutes les pistes non muted (chant original + chaque prise), mélangée à la musique selon la position du curseur d'équilibre.
-6. Si besoin, ouvre **Gérer mes enregistrements** (l'onglet sur le bord droit de l'écran) pour mute/unmute certaines prises, ou faire le ménage.
+6. <svg class="guide-icon"><use href="svg/icons.svg#icon-gear"></use></svg> Si besoin, ouvre **Gérer mes enregistrements** (l'onglet sur le bord droit de l'écran) pour mute/unmute certaines prises, ou faire le ménage.

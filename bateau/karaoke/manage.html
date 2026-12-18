@@ -350,6 +350,7 @@
   <div class="manage-footer">
     <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
     <div class="manage-footer-line"><b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022<a class="credit-link" href="https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7" target="_blank" rel="noopener" title="Fraenkel Gallery" aria-label="Fraenkel Gallery"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+    <div class="manage-footer-line"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
   </div>
 </body>
   
@@ -586,7 +587,7 @@
     if (!takeRows.length) {
       const empty = document.createElement('p');
       empty.className = 'empty';
-      empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le micro, sur la page du karaoké, permet d’en ajouter.';
+      empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
       tracksEl.parentElement.insertBefore(empty, tracksEl);
     }
 
@@ -670,7 +671,7 @@
           bulkRow.remove();
           const empty = document.createElement('p');
           empty.className = 'empty';
-          empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le micro, sur la page du karaoké, permet d’en ajouter.';
+          empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le carré rouge, sur la page du karaoké, permet d’en ajouter.';
           tracksEl.parentElement.insertBefore(empty, tracksEl);
         } else {
           selectAllInput.checked = false;
