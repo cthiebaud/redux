@@ -498,6 +498,10 @@
        Shared by both tracks, not per-row. */
   }
 
+  .btn {
+    --bs-btn-border-color: var(--parchment-dim);
+  }
+
   .mute-btn {
     grid-column: 1;
     display: inline-flex;
@@ -513,7 +517,7 @@
     appearance: none;
     background: none;
     /* border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent); */
-    /* color: var(--parchment-dim); */
+    color: var(--parchment-dim);
     /*  color: var(--parchment); audible (mute off) look -- bright border
       and text; dimmed instead when actually muted, see .muted below */
     /* font-family: 'Spectral', serif; 
@@ -1091,7 +1095,7 @@
     <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
     <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
       <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
-      <div class="btn-group" role="group">
+      <div class="btn-group dropup" role="group">
         <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
           <svg><use href="svg/icons.svg#icon-reverb"></use></svg>
         </button>
