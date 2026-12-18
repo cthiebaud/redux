@@ -510,17 +510,17 @@
       always does. */
     appearance: none;
     background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
-    color: var(--parchment-dim);
+    /* border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent); */
+    /* color: var(--parchment-dim); */
     /*  color: var(--parchment); audible (mute off) look -- bright border
       and text; dimmed instead when actually muted, see .muted below */
     /* font-family: 'Spectral', serif; 
     font-size: 0.65rem; */
-    letter-spacing: 0.08em;
-    padding: 0.25rem 0.6rem;
-    border-radius: 2px;
+    /* letter-spacing: 0.08em; */
+    /* padding: 0.25rem 0.6rem;
+    border-radius: 2px; 
     cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: border-color 0.2s ease, color 0.2s ease;*/
   }
 
   /* #muteInstrumental gets .muted directly (it has no sibling to
@@ -530,14 +530,14 @@
      dims along with it, not just the text button on its own. */
   .mute-btn.muted,
   #vocalHeaderCell.muted .mute-btn {
-    color: var(--parchment-dim);
-    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+    /* color: var(--parchment-dim);
+    border-color: color-mix(in srgb, var(--parchment) 18%, transparent); */
     text-decoration: line-through;
   }
 
   #vocalHeaderCell.muted .reverb-btn {
-    color: var(--parchment-dim);
-    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+    /* color: var(--parchment-dim);
+    border-color: color-mix(in srgb, var(--parchment) 18%, transparent); */
   }
 
   /* A plain, borderless layout box -- #muteVocal and #reverbBtn each
@@ -548,8 +548,8 @@
      .reverb-btn's own height match #muteVocal's, despite having no
      text of its own to size against. */
   #vocalHeaderCell {
-    display: flex;
-    gap: 0.5rem;
+    /* display: flex;
+    gap: 0.5rem; */
   }
 
   /* .mute-btn's own grid-column:1 is shared, but which ROW each one
@@ -573,8 +573,8 @@
     padding: 0 0.5rem;
     appearance: none;
     background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
-    border-radius: 2px;
+    /*border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
+    border-radius: 2px;*/
     color: var(--parchment);
     cursor: pointer;
   }
@@ -1085,12 +1085,14 @@
 <footer>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
-    <button class="mute-btn" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-audible"></use></svg></span>Musique</button>
+    <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-audible"></use></svg></span>Musique</button>
     <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
-    <div id="vocalHeaderCell">
-      <button class="mute-btn" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
-      <div class="dropdown" data-bs-theme="dark">
-        <button class="reverb-btn" id="reverbBtn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choisir ou couper la réverbération des prises enregistrées" title="Réverbération des prises enregistrées"><svg><use href="svg/icons.svg#icon-reverb"></use></svg></button>
+    <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
+      <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
+      <div class="btn-group" role="group">
+        <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
+          <svg><use href="svg/icons.svg#icon-reverb"></use></svg>
+        </button>
         <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
       </div>
     </div>
