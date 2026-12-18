@@ -91,5 +91,5 @@ window.KaraokeDB = (() => {
     return row;
   }
 
-  return { VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, getAll, put, remove, getTotalDuration, ensureVocalsRow };
+  return { VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, INSTRUMENTAL_URL, getAll, put, remove, getTotalDuration, ensureVocalsRow };
 })();

@@ -11,10 +11,11 @@
      by every consumer, no duplication left anywhere. Requires being
      served over http(s); won't resolve under a bare file:// open.
 
-     icon-play/icon-pause/icon-gear/chevron-left/chevron-right are
-     Bootstrap Icons' own paths (bi-play-fill/bi-pause-fill/bi-gear/
-     bi-chevron-left/bi-chevron-right), copied in rather than loading
-     that whole library for five glyphs. icon-audible/icon-muted/
+     icon-play/icon-pause/icon-gear/icon-share/chevron-left/
+     chevron-right are Bootstrap Icons' own paths (bi-play-fill/
+     bi-pause-fill/bi-gear/bi-share/bi-chevron-left/bi-chevron-right),
+     copied in rather than loading that whole library for six glyphs.
+     icon-audible/icon-muted/
      icon-reverb/icon-trash/icon-link are hand-drawn, a consistent
      stroke-outlined
      style of their own — not Bootstrap Icons (which draws solid
@@ -59,6 +60,7 @@
     <path d="M4.5 4.5l.5 8.3a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8.3"/>
     <path d="M6.5 7v4M9.5 7v4"/>
   </symbol>
+  <symbol id="icon-share" viewBox="0 0 16 16"><path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></symbol>
   <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
     <polyline points="15 3 21 3 21 9"/>

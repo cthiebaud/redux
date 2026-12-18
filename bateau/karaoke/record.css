@@ -53,6 +53,62 @@
   .rec-arm-btn.rec-recording .rec-arm-square { animation: none; }
 }
 
+/* Share button: stacked below #playBtn, inside the same
+   .play-container column as the arm toggle above it -- same
+   horizontal center (align-items:center there), same size (the exact
+   clamp .rec-arm-square and index.html's own .play-overlay svg both
+   use), so singer/record/share read as one related group rather than
+   this looking bolted on beside it. Right where #muteInstrumental
+   sits just below in <footer> -- .play-row's own bottom:0 anchors
+   this column immediately above it (see index.html's own CSS). */
+.rec-share-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  cursor: pointer;
+  color: var(--parchment);
+}
+
+.rec-share-btn svg {
+  width: clamp(0.95rem, 3.4vmin, 1.55rem);
+  height: clamp(0.95rem, 3.4vmin, 1.55rem);
+  /* icon-share, like icon-gear below, carries no fill of its own in
+     the shared sprite (see svg/icons.svg's own top comment) -- every
+     consumer sets it, not currentColor via an SVG attribute: black
+     (SVG's own initial fill) on this page's dark background is
+     effectively invisible, so this has to be explicit. */
+  fill: var(--parchment);
+}
+
+.rec-share-btn:disabled svg {
+  fill: var(--parchment-dim);
+  cursor: default;
+}
+
+.rec-share-btn:hover:not(:disabled) {
+  /* Same subtle hover affordance as index.html's own nav-btn/mute-btn/
+     play-overlay -- duplicated, not joined into that shared selector,
+     to keep this optional add-on's CSS self-contained (see this
+     file's own top comment). */
+  filter: drop-shadow(0 0 0.35px currentColor);
+}
+
+/* The share modal's own preview player: visible the whole time the
+   modal is open, not swapped in once ready -- just inert-looking
+   until there's actually a file behind it to play. Everything else
+   about the modal is genuine Bootstrap markup (.modal/.btn-primary/
+   .progress), styled for free since index.html already loads both
+   Bootstrap's CSS and its JS bundle (unlike manage.html, which only
+   has the CSS -- this feature used to live there, before moving here
+   for exactly this reason: a real bootstrap.Modal() instead of a
+   hand-rolled show/hide). */
+.rec-share-audio-pending {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 /* A typical reveal tab, not a toolbar icon: fixed to the right edge of
    the viewport, full height, but transparent and pointer-events:none
    -- it claims no real screen space of its own (nothing underneath it

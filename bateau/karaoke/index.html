@@ -175,6 +175,43 @@
     header { display: none; }
   }
 
+  /* A touch starting anywhere near the top of the screen is a
+     perfectly normal way to pull-to-refresh -- but <main>'s own
+     touch-action:none (see its own CSS, needed so a vertical swipe
+     there scrubs instead of bouncing the page) swallows that for
+     every touch landing on it, which in practice is almost the whole
+     screen below the thin header. A sibling, not a child placed
+     inside <main>: touch-action's effective value for a touch is the
+     INTERSECTION of the hit element's own value and every ancestor's
+     -- a descendant can only restrict further, never loosen what an
+     ancestor already restricted, so exempting this zone from inside
+     main wouldn't work regardless of what its own touch-action said.
+     touch-action is deliberately left at its default (auto) here --
+     that's the whole point, letting the browser's native gesture
+     through instead of overriding it to something specific. */
+  .swipe-safe-zone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20vh; /* generous -- a real pull-to-refresh rarely starts
+      from the exact top pixel row, so this has to be forgiving, not
+      pixel-exact, to actually catch one */
+    z-index: 9; /* below header (10, see its own CSS), so header's own
+      controls, wherever they overlap this band, still work exactly
+      as before */
+  }
+
+  @media (aspect-ratio > 1) and (max-height: 480px) {
+    /* Same small-screen mobile landscape as header's own query above
+       -- header is hidden and there's barely any vertical room to
+       spare a safe zone either, so our own vertical swipe takes over
+       the whole screen here instead, same trade-off already accepted
+       for the missing header: rotating back to portrait remains an
+       easy way back to the browser's own refresh gesture. */
+    .swipe-safe-zone { display: none; }
+  }
+
   .title {
     font-family: 'Spectral', Georgia, serif;
     font-size: 1.5rem;
@@ -1075,6 +1112,8 @@
   </table>
 </div>
 </header>
+
+<div class="swipe-safe-zone" aria-hidden="true"></div>
 
 <main>
   <div class="stage">
@@ -2470,17 +2509,109 @@
     // edge would still fall one (short) bar short of it.
     stepTo(frac >= 1 ? NAV_MAX : barAtTime(frac * audio.duration));
   }
+  // Touch gets three distinct outcomes from the exact same
+  // down/move/up sequence a mouse produces only one of, because touch
+  // has no separate "click" vs "drag" signal the way a mouse does
+  // (buttons held down vs not) -- the actual gesture only reveals
+  // which one it was once it's over:
+  //   - barely moved, released quickly -> a plain tap: seek straight
+  //     there, same as a mouse click always has.
+  //   - moved noticeably, released quickly -> a quick swipe: relative
+  //     bar-stepping (applyGestureDelta, same mechanism as the
+  //     cylinder's own vertical swipe and this element's own wheel
+  //     handler above), not a seek to wherever it happened to end --
+  //     a fast flick's release point doesn't mean much on its own.
+  //   - still held past TIMELINE_SWIPE_MAX_MS -> a deliberate drag:
+  //     falls through to the exact same live absolute-position
+  //     tracking a mouse drag already does.
+  // Nothing seeks during the initial wait -- jumping the position
+  // early would fight whichever of the three this turns out to be.
+  const TIMELINE_SWIPE_MAX_MS = 180; // still held past this -> a drag, not a swipe
+  const TIMELINE_TAP_TOLERANCE_PX = 10; // less movement than this, released quickly -> a tap, not a swipe
+  let timelineTouchStartX = 0;
+  let timelineTouchLastX = 0;
+  let timelineTouchTimer = null;
+  let timelineTouchDragging = false;
+
   timelineMapEl.addEventListener('pointerdown', e => {
     timelineMapEl.setPointerCapture(e.pointerId);
-    beginScrub();
-    seekFromClientX(e.clientX);
+    if (e.pointerType !== 'touch') {
+      beginScrub();
+      seekFromClientX(e.clientX);
+      return;
+    }
+    timelineTouchStartX = timelineTouchLastX = e.clientX;
+    timelineTouchDragging = false;
+    clearTimeout(timelineTouchTimer);
+    timelineTouchTimer = setTimeout(() => {
+      timelineTouchDragging = true;
+      beginScrub();
+      seekFromClientX(timelineTouchLastX); // latest known position, not pointerdown's stale one
+    }, TIMELINE_SWIPE_MAX_MS);
   });
   timelineMapEl.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') {
+      timelineTouchLastX = e.clientX;
+      if (timelineTouchDragging) seekFromClientX(e.clientX);
+      return;
+    }
     if (e.buttons === 0) return; // only while actively dragging
     seekFromClientX(e.clientX);
   });
-  timelineMapEl.addEventListener('pointerup', endScrub);
-  timelineMapEl.addEventListener('pointercancel', endScrub);
+  function endTimelinePointer(e) {
+    if (e.pointerType === 'touch' && !timelineTouchDragging) {
+      clearTimeout(timelineTouchTimer);
+      const dx = timelineTouchLastX - timelineTouchStartX;
+      if (Math.abs(dx) <= TIMELINE_TAP_TOLERANCE_PX) {
+        beginScrub();
+        seekFromClientX(timelineTouchLastX);
+        endScrub();
+      } else {
+        applyGestureDelta(dx);
+        endGestureScrub();
+      }
+      return;
+    }
+    endScrub();
+  }
+  timelineMapEl.addEventListener('pointerup', endTimelinePointer);
+  timelineMapEl.addEventListener('pointercancel', endTimelinePointer);
+
+  // Wheel too, same mechanism as the cylinder's own (mainEl's 'wheel'
+  // listener, above) -- applyGestureDelta/relative bar-stepping, just
+  // its own debounce timer so the two don't interfere with each
+  // other. NOT seekFromClientX/absolute-position like the drag above:
+  // a wheel has no "position" to drag to, only a direction and
+  // amount, so relative stepping is the only thing that makes sense
+  // here -- exactly why the cylinder's own wheel handler already
+  // works this way instead of seeking absolutely too.
+  //
+  // deltaX preferred over deltaY (the cylinder's own axis), falling
+  // back to it only when deltaX is exactly 0: a horizontal two-finger
+  // swipe on a trackpad, or on an Apple Magic Mouse's own touch
+  // surface, reports as deltaX, which matches this element's
+  // horizontal timeline far better than deltaY would -- but a plain
+  // wheel-only mouse never produces deltaX at all, so without the
+  // fallback that hardware would have no way to use this at all.
+  //
+  // deltaX itself gets negated, deltaY doesn't: with the (default,
+  // on macOS) "natural" scrolling direction, a LEFT swipe reports as
+  // POSITIVE deltaX, which would otherwise step forward -- backwards
+  // from how the exact same leftward motion already behaves on this
+  // same element's own click/drag-to-seek (left always means earlier,
+  // the universal seek-bar convention every media player uses) and
+  // its own touch-swipe (above): finger moving left produces negative
+  // dx there, correctly stepping backward, no inversion needed since
+  // that's a raw touch delta, never passed through any OS scroll-
+  // direction preference the way a wheel event is. One real-world
+  // control, every gesture on it should agree on which way is which.
+  let timelineWheelEndTimer = null;
+  timelineMapEl.addEventListener('wheel', e => {
+    e.preventDefault();
+    clearTimeout(timelineWheelEndTimer);
+    applyGestureDelta(e.deltaX ? -e.deltaX : e.deltaY);
+    timelineWheelEndTimer = setTimeout(() => { timelineWheelEndTimer = null; endGestureScrub(); }, 200);
+  }, { passive: false });
 
   // Punches #timelineMap's own rect out of .bg-tint (see its clip-path)
   // -- an outer path covering the full viewport plus an inner one
@@ -2678,6 +2809,7 @@
   });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script src="db.js"></script>
 <script src="record.js"></script>
 </html>

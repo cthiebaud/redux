@@ -52,6 +52,20 @@
   armBtn.innerHTML = '<span class="rec-arm-square" aria-hidden="true"></span>';
   playContainer.insertBefore(armBtn, playBtnEl);
 
+  // Same column as armBtn above (both centered by .play-container's
+  // own CSS) and #playBtn, stacked right below it -- which, since
+  // .play-row sits flush against <main>'s own bottom edge, lands this
+  // just above <footer> (#muteInstrumental's row) for free, no
+  // separate positioning of its own needed. Real title/aria-label/
+  // enabled state set by refreshShareButtonState() further down, once
+  // KaraokeDB is known rather than guessed at creation time.
+  const shareBtn = document.createElement('button');
+  shareBtn.type = 'button';
+  shareBtn.className = 'rec-share-btn';
+  shareBtn.disabled = true;
+  shareBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-share"></use></svg>';
+  playContainer.appendChild(shareBtn);
+
   // Chrome-tab juggling (named windows, window.open reuse, window.name
   // surviving navigation...) turned out to be more trouble than it's
   // worth for what's really just "show the manager over this page."
@@ -377,6 +391,428 @@
     window.Karaoke.addVocalTrack(row.id, { offset: row.offset, muted: row.muted, rms: row.rms });
   }
 
+  // ---- shareBtn: mixes the instrumental with every currently
+  // unmuted take, offline (OfflineAudioContext, not index.html's own
+  // real-time graph -- nothing here can reach that, and it wouldn't
+  // give an exportable file anyway), encodes the result as MP3
+  // (lamejs, loaded alongside db.js/record.js -- see index.html's own
+  // script tags), and opens a WhatsApp chat to send it. The gain math
+  // below is a plain duplicate of index.html's own applyBalance()/
+  // recomputeNormalizeGain() -- not a call into either: those close
+  // over index.html's own vocalBalanceGain/vocalTracks, private to
+  // that inline script, so this re-derives the same numbers from the
+  // same localStorage keys/row fields instead, same reasoning as
+  // decodePeaks above duplicating index.html's own bucketing. ----
+  const PREF_PREFIX = 'karaoke-bateau:';
+  const NONE_PRESET = '';
+  const DEFAULT_REVERB_PRESET = 'St Nicolaes Church';
+
+  function readBalanceValue() {
+    try {
+      const v = Number(localStorage.getItem(PREF_PREFIX + 'balance'));
+      return Number.isFinite(v) ? v : 50;
+    } catch (err) {
+      return 50;
+    }
+  }
+
+  function readReverbPreset() {
+    try {
+      return localStorage.getItem(PREF_PREFIX + 'reverbPreset') ?? DEFAULT_REVERB_PRESET;
+    } catch (err) {
+      return DEFAULT_REVERB_PRESET;
+    }
+  }
+
+  function floatTo16BitPCM(float32) {
+    const out = new Int16Array(float32.length);
+    for (let i = 0; i < float32.length; i++) {
+      const s = Math.max(-1, Math.min(1, float32[i]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out;
+  }
+
+  // lamejs wants 16-bit PCM in fixed-size blocks, not a whole
+  // AudioBuffer at once -- which also happens to be the hook this
+  // needs anyway: encoding a multi-minute song is the slow part of
+  // the whole mixdown (seconds, not the render's own sub-second
+  // cost), so it has to yield periodically rather than run as one
+  // long synchronous loop, or neither the progress bar nor a Cancel
+  // click could ever get a chance to actually run while it's going.
+  // setTimeout, not just awaiting a resolved promise: a microtask
+  // yield never lets the browser repaint or dispatch a queued click
+  // either, so it wouldn't actually fix either problem.
+  async function encodeMp3(audioBuffer, { onProgress, isCancelled } = {}) {
+    const stereo = audioBuffer.numberOfChannels > 1;
+    const encoder = new lamejs.Mp3Encoder(stereo ? 2 : 1, audioBuffer.sampleRate, 128);
+    const left = floatTo16BitPCM(audioBuffer.getChannelData(0));
+    const right = stereo ? floatTo16BitPCM(audioBuffer.getChannelData(1)) : null;
+    const blockSize = 1152;
+    const yieldEveryBlocks = 50; // ~1.3s of audio per yield at 44100Hz
+    const totalBlocks = Math.ceil(left.length / blockSize);
+    const chunks = [];
+    let block = 0;
+    for (let i = 0; i < left.length; i += blockSize) {
+      const l = left.subarray(i, i + blockSize);
+      const buf = stereo
+        ? encoder.encodeBuffer(l, right.subarray(i, i + blockSize))
+        : encoder.encodeBuffer(l);
+      if (buf.length) chunks.push(buf);
+      block++;
+      if (block % yieldEveryBlocks === 0) {
+        onProgress?.(block / totalBlocks);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (isCancelled?.()) return null;
+      }
+    }
+    const tail = encoder.flush();
+    if (tail.length) chunks.push(tail);
+    onProgress?.(1);
+    return new Blob(chunks, { type: 'audio/mpeg' });
+  }
+
+  // Renders the instrumental + every currently unmuted take (read
+  // fresh from KaraokeDB, not cached -- this can run a while after
+  // the button was clicked, by which point manage.html could have
+  // changed things) through the same signal path index.html's own
+  // live graph uses -- see addVocalTrack there for the per-take
+  // dry+limiter+reverb-send chain this mirrors, and applyBalance()/
+  // recomputeNormalizeGain() for the gain math. Returns null if
+  // nothing currently qualifies, or if isCancelled() turns true
+  // partway through -- the render itself (startRendering) is a
+  // fraction of a second regardless of song length, so onProgress
+  // only bothers covering decode (a fixed small slice) and the encode
+  // that follows (the one part actually worth showing progress for --
+  // see encodeMp3).
+  async function renderMixdown({ onProgress, isCancelled } = {}) {
+    const allRows = await KaraokeDB.getAll();
+    const takeRows = allRows.filter(r => r.id !== KaraokeDB.VOCALS_ID);
+    const shareableRows = takeRows.filter(r => r.blob && !r.muted);
+    if (!shareableRows.length) return null;
+
+    // Fixed, not left at the hardware/system default: MP3 doesn't
+    // support 96kHz as an input rate (32000/44100/48000 only, and
+    // decodeAudioData resamples to whatever rate its OWN context was
+    // created at, which can silently be 96kHz on a system whose
+    // current audio device reports that). Decoding at this rate from
+    // the very start, rather than resampling afterwards, also
+    // sidesteps a second, stricter problem: ConvolverNode.buffer
+    // (unlike AudioBufferSourceNode.buffer, which resamples on
+    // mismatch automatically) throws NotSupportedError if its buffer
+    // isn't ALREADY at the exact rate of the context it's used in.
+    const RENDER_SAMPLE_RATE = 44100;
+    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RENDER_SAMPLE_RATE });
+    try {
+      const instrumentalBuffer = await fetch(KaraokeDB.INSTRUMENTAL_URL)
+        .then(r => r.arrayBuffer())
+        .then(data => decodeCtx.decodeAudioData(data));
+      onProgress?.(0.03);
+      if (isCancelled?.()) return null;
+
+      const balanceValue = readBalanceValue();
+      const t = balanceValue / 100;
+      const eased = Math.acos(1 - 2 * t) / Math.PI;
+      const angle = eased * (Math.PI / 2);
+      const instrumentalGain = Math.sin(angle);
+      const vocalGain = Math.cos(angle);
+
+      const channels = [];
+      for (let c = 0; c < instrumentalBuffer.numberOfChannels; c++) channels.push(instrumentalBuffer.getChannelData(c));
+      let sumSquares = 0, count = 0;
+      for (const data of channels) {
+        for (let i = 0; i < data.length; i++) { sumSquares += data[i] * data[i]; count++; }
+      }
+      const targetRms = Math.sqrt(sumSquares / count);
+      // Every known take counts toward maxRms, muted or not -- same as
+      // index.html's own recomputeNormalizeGain(), which has no reason
+      // to treat a merely-muted take's measured level any differently
+      // than an audible one's.
+      const maxRms = takeRows.reduce((max, r) => (typeof r.rms === 'number' && r.rms > max ? r.rms : max), 0);
+      const normalizeGain = maxRms > 0 ? targetRms / maxRms : 1;
+
+      const reverbPreset = readReverbPreset();
+      const reverbEnabled = reverbPreset !== NONE_PRESET;
+      const reverbBuffer = reverbEnabled
+        ? await fetch(`IMreverbs/${encodeURIComponent(reverbPreset)}.wav`)
+            .then(r => r.arrayBuffer())
+            .then(data => decodeCtx.decodeAudioData(data))
+        : null;
+
+      const renderLength = Math.ceil(instrumentalBuffer.duration * RENDER_SAMPLE_RATE);
+      const offlineCtx = new OfflineAudioContext(2, renderLength, RENDER_SAMPLE_RATE);
+
+      const instrumentalSource = offlineCtx.createBufferSource();
+      instrumentalSource.buffer = instrumentalBuffer;
+      const instrumentalGainNode = offlineCtx.createGain();
+      instrumentalGainNode.gain.value = instrumentalGain;
+      instrumentalSource.connect(instrumentalGainNode);
+      instrumentalGainNode.connect(offlineCtx.destination);
+      instrumentalSource.start(0);
+
+      let reverbSendGain = null;
+      if (reverbEnabled) {
+        const convolver = offlineCtx.createConvolver();
+        convolver.buffer = reverbBuffer;
+        const reverbWetGain = offlineCtx.createGain();
+        reverbWetGain.gain.value = 1;
+        reverbSendGain = offlineCtx.createGain();
+        reverbSendGain.gain.value = 1;
+        reverbSendGain.connect(convolver);
+        convolver.connect(reverbWetGain);
+        reverbWetGain.connect(offlineCtx.destination);
+      }
+
+      for (const row of shareableRows) {
+        const buffer = await decodeCtx.decodeAudioData(await row.blob.arrayBuffer());
+        const source = offlineCtx.createBufferSource();
+        source.buffer = buffer;
+        const dryGain = offlineCtx.createGain();
+        dryGain.gain.value = vocalGain * normalizeGain;
+        const limiter = offlineCtx.createDynamicsCompressor();
+        limiter.threshold.value = -1;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.1;
+        source.connect(dryGain);
+        dryGain.connect(limiter);
+        limiter.connect(offlineCtx.destination);
+        if (reverbSendGain) source.connect(reverbSendGain);
+        source.start(Math.max(0, row.offset));
+      }
+
+      onProgress?.(0.06);
+      if (isCancelled?.()) return null;
+      const rendered = await offlineCtx.startRendering();
+      onProgress?.(0.08);
+      if (isCancelled?.()) return null;
+
+      // Encoding dominates the total time (seconds, vs. well under one
+      // for everything above), so it gets nearly the whole bar --
+      // rescaled into the 0.08..1 slice left for it here.
+      return await encodeMp3(rendered, {
+        onProgress: frac => onProgress?.(0.08 + frac * 0.92),
+        isCancelled,
+      });
+    } finally {
+      decodeCtx.close();
+    }
+  }
+
+  function setShareProgress(fraction) {
+    const pct = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+    const bar = document.getElementById('recShareModalProgress');
+    bar.style.width = pct + '%';
+    bar.setAttribute('aria-valuenow', String(pct));
+  }
+
+  const WHATSAPP_PHONE = '393755042951'; // Christophe Thiebaud, +39 375 50 42 951
+
+  // navigator.canShare({files}) answers "could this API accept a
+  // file", not "will WhatsApp actually be among the targets it then
+  // offers" -- true on desktop Chrome too, where the resulting share
+  // sheet is the OS's own (AirDrop/Mail/Messages/...) and WhatsApp
+  // Desktop isn't registered on it at all, confirmed live: it broke
+  // the one thing this button promises ("send to WhatsApp") the
+  // first time this ran without the mobile check below. On mobile,
+  // where WhatsApp DOES reliably show up on the native share sheet
+  // with the file already attached, this is worth keeping -- the
+  // desktop fallback further down is identical either way, so gating
+  // like this only ever adds a win, never a regression.
+  function isLikelyMobile() {
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') return navigator.userAgentData.mobile;
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  }
+
+  // Hands the file straight to WhatsApp via the native share sheet on
+  // mobile -- the one way to skip the manual download-then-attach
+  // dance this feature otherwise can't avoid (wa.me never supports
+  // attaching a file through its own link, on any platform). Three
+  // distinct outcomes, not a boolean: a deliberate back-out of the
+  // share sheet (AbortError) must NOT silently fall through to
+  // opening wa.me behind the user's back the way "unsupported"
+  // correctly does -- it should just hand control back to them.
+  async function shareFileNatively(blob, filename) {
+    if (!(isLikelyMobile() && navigator.canShare && navigator.share)) return 'unsupported';
+    const file = new File([blob], filename, { type: 'audio/mpeg' });
+    if (!navigator.canShare({ files: [file] })) return 'unsupported';
+    try {
+      await navigator.share({
+        files: [file],
+        title: 'Le Bateau ivre — karaoké',
+        text: 'Here\'s my karaoke recording of "Le Bateau ivre".',
+      });
+      return 'shared';
+    } catch (err) {
+      return (err && err.name === 'AbortError') ? 'aborted' : 'unsupported';
+    }
+  }
+
+  function openWhatsAppChat(blob, filename) {
+    // English, not French like the rest of this page -- whoever's
+    // singing may not read French, but this line is read by
+    // Christophe instead. Plain text only: WhatsApp's own wa.me ->
+    // api.whatsapp.com redirect was found (while testing this) to
+    // mangle at least one emoji tried here into U+FFFD -- their bug,
+    // confirmed by checking the pre-redirect wa.me request, which
+    // already had it right.
+    window.open(
+      `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
+        `Here's my karaoke recording of "Le Bateau ivre" -- I just downloaded the audio file (${filename}), can you attach it here?`
+      )}`,
+      '_blank',
+      'noopener'
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  // A genuine bootstrap.Modal() instance, not a hand-rolled show/hide
+  // -- unlike manage.html (CSS only, no JS bundle loaded there, which
+  // is where this feature used to live), index.html already loads
+  // Bootstrap's full bundle for #reverbBtn's own dropdown and the
+  // manage offcanvas above, so there's no reason not to use the real
+  // thing here too.
+  const shareModalEl = document.createElement('div');
+  shareModalEl.className = 'modal rec-share-modal';
+  shareModalEl.id = 'recShareModal';
+  shareModalEl.tabIndex = -1;
+  shareModalEl.setAttribute('aria-hidden', 'true');
+  shareModalEl.setAttribute('aria-labelledby', 'recShareModalTitle');
+  shareModalEl.setAttribute('data-bs-theme', 'dark'); // see manageOffcanvasEl's own identical reasoning, above
+  shareModalEl.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recShareModalTitle">Vérifie avant d'envoyer</h5>
+        </div>
+        <div class="modal-body">
+          <p id="recShareModalHint">Préparation du fichier audio…</p>
+          <div class="progress" id="recShareModalProgressWrap">
+            <div class="progress-bar" id="recShareModalProgress" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+          <audio controls id="recShareModalAudio" class="rec-share-audio-pending w-100 mt-3"></audio>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="recShareModalCancel" data-bs-dismiss="modal">Annuler</button>
+          <button type="button" class="btn btn-primary" id="recShareModalSend" disabled>Envoyer par WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(shareModalEl);
+  const shareModal = new bootstrap.Modal(shareModalEl);
+
+  // Opens the modal the instant shareBtn is clicked, then drives it
+  // through two phases in place: a progress bar while renderMixdown()
+  // runs, then (once there's a real file) the preview player + an
+  // enabled Send. Cancel (like the modal's own close button, backdrop
+  // click, or Escape -- all funnel through the one 'hidden.bs.modal'
+  // event below) stays live the whole time and actually stops the
+  // encode (see isCancelled, threaded through to encodeMp3's own
+  // loop) rather than merely hiding the dialog on top of still-
+  // running work.
+  async function beginShareFlow() {
+    const hint = document.getElementById('recShareModalHint');
+    const progressWrap = document.getElementById('recShareModalProgressWrap');
+    const audioEl = document.getElementById('recShareModalAudio');
+    const sendBtn = document.getElementById('recShareModalSend');
+
+    let cancelled = false;
+    let blob = null;
+    let blobUrl = null;
+    const filename = `bateau-ivre-karaoke-${Date.now()}.mp3`;
+
+    function onHidden() {
+      cancelled = true;
+      audioEl.pause();
+      audioEl.removeAttribute('src');
+      audioEl.load();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = null;
+      sendBtn.removeEventListener('click', onSend);
+      shareModalEl.removeEventListener('hidden.bs.modal', onHidden);
+    }
+    async function onSend() {
+      sendBtn.disabled = true;
+      const result = await shareFileNatively(blob, filename);
+      if (result === 'shared') { shareModal.hide(); return; }
+      if (result === 'aborted') { sendBtn.disabled = false; return; } // let them try again, don't force the fallback on them
+      openWhatsAppChat(blob, filename);
+      shareModal.hide();
+    }
+
+    shareModalEl.addEventListener('hidden.bs.modal', onHidden);
+    sendBtn.addEventListener('click', onSend);
+
+    hint.textContent = 'Préparation du fichier audio…';
+    progressWrap.hidden = false;
+    setShareProgress(0);
+    audioEl.classList.add('rec-share-audio-pending');
+    sendBtn.disabled = true;
+    shareModal.show();
+
+    try {
+      blob = await renderMixdown({
+        onProgress: setShareProgress,
+        isCancelled: () => cancelled,
+      });
+      if (cancelled) return;
+      if (!blob) {
+        hint.textContent = 'Plus rien à partager : toutes les prises ont été coupées ou supprimées entre-temps.';
+        progressWrap.hidden = true;
+        return;
+      }
+
+      progressWrap.hidden = true;
+      hint.textContent = "Voici exactement le fichier qui sera envoyé à Christophe par WhatsApp.";
+      blobUrl = URL.createObjectURL(blob);
+      audioEl.src = blobUrl;
+      audioEl.classList.remove('rec-share-audio-pending');
+      sendBtn.disabled = false;
+    } catch (err) {
+      if (cancelled) return;
+      console.error('Échec du mixage pour le partage :', err);
+      hint.textContent = 'Désolé, la préparation du fichier audio a échoué.';
+      progressWrap.hidden = true;
+    } finally {
+      refreshShareButtonState();
+    }
+  }
+
+  shareBtn.addEventListener('click', beginShareFlow);
+
+  // The shared mixdown never includes the original vocal stem (see
+  // renderMixdown) -- so if it's currently audible on the karaoke
+  // page, the file this button would send is quieter/different from
+  // what's actually being listened to right now. Rather than explain
+  // that in a wall of text, the button stays disabled (with the
+  // reason in its tooltip) until the Original row in "Gérer mes
+  // enregistrements" is muted too -- whoever's sharing is led there
+  // by the same mute toggle they already know, not a separate
+  // control. Re-run from syncTracksFromStorage() below, the one place
+  // that already re-reads KaraokeDB after anything manage.html did.
+  async function refreshShareButtonState() {
+    const rows = await KaraokeDB.getAll();
+    const vocalsRow = rows.find(r => r.id === KaraokeDB.VOCALS_ID);
+    const hasShareable = rows.some(r => r.id !== KaraokeDB.VOCALS_ID && r.blob && !r.muted);
+    const originalAudible = vocalsRow ? !vocalsRow.muted : false;
+    shareBtn.disabled = !hasShareable || originalAudible;
+    shareBtn.title = originalAudible
+      ? 'Coupe d’abord la voix originale dans « Gérer mes enregistrements » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
+      : !hasShareable
+        ? 'Enregistre au moins une prise pour pouvoir partager'
+        : 'Partager mon karaoké par WhatsApp';
+    shareBtn.setAttribute('aria-label', shareBtn.title);
+  }
+
   // ---- loads the original's + saved takes' mute state (first run)
   // and reconciles mute/delete changes made in manage.html (every run
   // after) -- mute toggles and deletions there only ever touch
@@ -435,6 +871,8 @@
       decodedTakeIds.delete(id);
       window.Karaoke.removeVocalTrack(id);
     });
+
+    await refreshShareButtonState();
   }
 
   syncTracksFromStorage();
@@ -582,6 +1020,10 @@
       window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false, rms });
       decodeAndSupplyWaveform(id, blob);
       manageNeedsReload = true;
+      // A fresh take is the other moment (besides syncTracksFromStorage,
+      // which only runs at load and on offcanvas close) this button's
+      // eligibility can change -- new, unmuted, not yet known to it.
+      refreshShareButtonState();
     }
     // One take per arm cycle -- avoids silently re-recording every
     // later play -- EXCEPT when this stop was just a scrub: playback
