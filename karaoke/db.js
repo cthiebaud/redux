@@ -4,7 +4,35 @@
 // between the two, kept in IndexedDB since that's the only place a
 // static site with no backend can durably hold Blobs.
 //
-// The original vocal stem (bateau_vocals.mp3) gets a row here too --
+// Part of the shared /karaoke/ engine, loaded by two different
+// documents that need two different things from it:
+//  - index.html (the top-level song page) defines window.KARAOKE_CONFIG
+//    itself, inline, before this script loads.
+//  - manage.html is a separate document (almost always an iframe, see
+//    record.js) that never gets a KARAOKE_CONFIG of its own -- it reads
+//    window.parent's instead, same-origin access being exactly what
+//    makes that possible.
+// KARAOKE_OWNER is whichever of the two actually HAS it -- SONG_BASE
+// (the actual song's own folder, not necessarily this script's own
+// /karaoke/ location) is read off that same window's location.
+// INSTRUMENTAL_URL/VOCALS_URL (below) are config-relative filenames,
+// only ever meaningful resolved against it, which is why
+// getTotalDuration() prefixes them with it rather than using them
+// bare the way this file used to.
+const KARAOKE_OWNER = window.KARAOKE_CONFIG ? window : window.parent;
+const SONG_BASE = new URL('.', KARAOKE_OWNER.location.href).pathname;
+
+// Filenames themselves are deliberately NOT part of KARAOKE_CONFIG --
+// read straight off the song page's own <audio id="audio">/
+// <audio id="vocalAudio"> elements (same reasoning as karaoke.js's own
+// audio/vocalAudio lookup), available on KARAOKE_OWNER.document
+// whether this script is running inside the song page itself or
+// inside manage.html's iframe (same-origin access to window.parent).
+function songAudioSrc(elementId) {
+  return KARAOKE_OWNER.document.getElementById(elementId)?.getAttribute('src') || '';
+}
+
+// The original vocal stem (#vocalAudio's own src) gets a row here too --
 // 'vocals', builtin:true, not deletable -- so manage.html can list and
 // mute it exactly like any take, with the same persisted flag. What's
 // NOT part of this contract is #muteVocal, index.html's own on-page
@@ -22,15 +50,20 @@
 // ask, instead of manage.html hardcoding the instrumental's filename
 // itself and loading it independently.
 window.KaraokeDB = (() => {
-  const DB_NAME = 'karaoke-bateau';
+  const config = KARAOKE_OWNER.KARAOKE_CONFIG || {};
+  // karaoke-<id>, not a single global name -- every song sharing this
+  // same engine would otherwise collide in the SAME browser's own
+  // IndexedDB, which is scoped per-origin, not per-page-path.
+  const DB_NAME = `karaoke-${config.id || 'default'}`;
   const STORE = 'recordings';
-  const INSTRUMENTAL_URL = 'bateau_instrumental.mp3';
+  const INSTRUMENTAL_URL = SONG_BASE + songAudioSrc('audio');
   const VOCALS_ID = 'vocals';
-  const VOCALS_URL = 'bateau_vocals.mp3';
-  // Must match VOCAL_OFFSET in index.html's own inline script -- both
-  // describe the same fixed asset, duplicated because index.html and
-  // manage.html are separate pages/windows with no shared JS state.
-  const VOCALS_OFFSET = 17.9356 + 16.5089; // 34.4445 -- see index.html's own VOCAL_OFFSET comment
+  const VOCALS_URL = SONG_BASE + songAudioSrc('vocalAudio');
+  // Must match config.vocalOffset (index.html's own inline config) --
+  // both describe the same fixed asset, read from the same source now
+  // rather than two independently hardcoded numbers that used to have
+  // to be kept in sync by hand.
+  const VOCALS_OFFSET = config.vocalOffset || 0;
 
   function getTotalDuration() {
     return new Promise(resolve => {
@@ -91,5 +124,5 @@ window.KaraokeDB = (() => {
     return row;
   }
 
-  return { VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, INSTRUMENTAL_URL, getAll, put, remove, getTotalDuration, ensureVocalsRow };
+  return { SONG_BASE, VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, INSTRUMENTAL_URL, getAll, put, remove, getTotalDuration, ensureVocalsRow };
 })();

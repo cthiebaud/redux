@@ -1,23 +1,28 @@
 <meta charset="utf-8">
 <!-- data-bs-theme, live -- same mechanism as index.html/manage.html's
-     own (see either one's <head>): tracks the OS/browser light-dark
-     preference instead of sitting fixed. This page was previously
-     plain Bootstrap light regardless -- deliberately NOT index.html/
-     manage.html's own ink/parchment look, and it still isn't (no
-     --ink/--parchment tokens of its own below), just Bootstrap's own
-     plain theme, light or dark, rather than one fixed mode. Set before
-     Bootstrap's own stylesheet loads, so the right palette is already
-     in place for first paint. -->
+     own (see either one's <head>): forcedTheme in localStorage (shared,
+     same-origin with whatever song links here) wins over the system
+     preference when present, same as index.html's own window.KaraokeTheme
+     sets it. This page was previously plain Bootstrap light regardless
+     -- deliberately NOT index.html/manage.html's own ink/parchment look,
+     and it still isn't (no --ink/--parchment tokens of its own below),
+     just Bootstrap's own plain theme, light or dark, rather than one
+     fixed mode. Set before Bootstrap's own stylesheet loads, so the
+     right palette is already in place for first paint. -->
 <script>
   (function () {
+    var KEY = 'forcedTheme';
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var apply = function () { document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light'); };
+    function apply() {
+      var forced = localStorage.getItem(KEY);
+      document.documentElement.setAttribute('data-bs-theme', forced || (mq.matches ? 'dark' : 'light'));
+    }
     apply();
     mq.addEventListener('change', apply);
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guide : s'enregistrer · Le Bateau ivre</title>
+<title>Guide : s'enregistrer</title>
 
 <!-- Bootstrap, for a nicer default rendering of the markdown below
      (headings/tables/spacing) than the bare browser stylesheet. Same

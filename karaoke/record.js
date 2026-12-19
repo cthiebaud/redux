@@ -5,11 +5,19 @@
 // elements or closures, except to find .play-container (to drop its
 // own arm toggle into, stacked right above #playBtn -- same
 // horizontal center, same size as the play/pause glyph itself, see
-// .rec-arm-square's own CSS; the manage button is its own fixed edge
-// handle instead, see .rec-manage-handle below, not here at all).
-// That's what makes this droppable at zero cost: delete this file,
-// db.js, record.css, manage.html and the handful of tags that
+// .rec-arm-square's own CSS) and #iconRail (index.html's own fixed
+// right-edge column, to append the manage button into -- see its own
+// comment further down for why that's not a handle of this file's own
+// anymore). That's what makes this droppable at zero cost: delete this
+// file, db.js, record.css, manage.html and the handful of tags that
 // reference them -- nothing else needs to change.
+//
+// Part of the shared /karaoke/ engine now, not copied per song -- ENGINE_BASE
+// below is the one place that knows this file's own install path, so
+// every reference to another engine file (manage.html, the icon
+// sprite, the reverb IRs) goes through it rather than a bare relative
+// path, which would otherwise resolve against whatever SONG's page
+// happens to have loaded this script, not this file's own location.
 //
 // This file does NOT draw anything -- index.html's own
 // renderVocalWaveforms() is the one and only place any vocal track's
@@ -39,6 +47,19 @@
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return;
   if (!window.Karaoke || !window.KaraokeDB) return;
 
+  const SONG = window.KARAOKE_CONFIG || {}; // index.html's own inline
+    // config -- always already set by the time this runs (loaded
+    // after it, see index.html's own <script> order), the one place
+    // this file reads anything content-specific from (the song's own
+    // title, below -- nothing else here needs it).
+
+  const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
+    // script's own install path, same regardless of which song's page
+    // loaded it. manage.html lives here too now, but doesn't need this
+    // page's own folder passed to it explicitly: same-origin iframes
+    // can read window.parent.location/.KARAOKE_CONFIG directly, which
+    // is exactly what its own script does instead.
+
   const playContainer = document.querySelector('.play-container');
   const playBtnEl = document.getElementById('playBtn');
   if (!playContainer || !playBtnEl) return;
@@ -63,7 +84,7 @@
   shareBtn.type = 'button';
   shareBtn.className = 'rec-share-btn';
   shareBtn.disabled = true;
-  shareBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-share"></use></svg>';
+  shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-share"></use></svg>`;
   playContainer.appendChild(shareBtn);
 
   // Chrome-tab juggling (named windows, window.open reuse, window.name
@@ -90,7 +111,7 @@
   manageOffcanvasEl.innerHTML = `
     <div class="offcanvas-header">
       <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Gérer mes enregistrements
-        <a type="button" class="btn btn-outline-secondary float-end me-2" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+        <a type="button" class="btn btn-outline-secondary float-end me-2" href="${ENGINE_BASE}guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
       </h5>
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
     </div>
@@ -112,7 +133,9 @@
   let manageNeedsReload = false;
   manageOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
     if (!manageIframe.src) {
-      manageIframe.src = 'manage.html';
+      manageIframe.src = `${ENGINE_BASE}manage.html`; // its own script
+        // reads window.parent.KARAOKE_CONFIG/.location for everything
+        // per-song it needs -- see manage.html's own top comment
     } else if (manageNeedsReload) {
       // Setting .src to the same string it already resolves to is a
       // no-op in every browser -- it has to see the URL actually
@@ -157,9 +180,9 @@
   manageBtn.innerHTML = `
     <span class="rec-manage-icon-viewport">
       <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 48 16">
-        <use href="svg/icons.svg#chevron-left" x="0" width="16" height="16"></use>
-        <use href="svg/icons.svg#icon-gear" x="16" width="16" height="16"></use>
-        <use href="svg/icons.svg#chevron-right" x="32" width="16" height="16"></use>
+        <use href="${ENGINE_BASE}svg/icons.svg#chevron-left" x="0" width="16" height="16"></use>
+        <use href="${ENGINE_BASE}svg/icons.svg#icon-gear" x="16" width="16" height="16"></use>
+        <use href="${ENGINE_BASE}svg/icons.svg#chevron-right" x="32" width="16" height="16"></use>
       </svg>
     </span>
   `;
@@ -403,7 +426,9 @@
   // that inline script, so this re-derives the same numbers from the
   // same localStorage keys/row fields instead, same reasoning as
   // decodePeaks above duplicating index.html's own bucketing. ----
-  const PREF_PREFIX = 'karaoke-bateau:';
+  const PREF_PREFIX = `karaoke-${SONG.id || 'default'}:`; // must match
+    // karaoke.js's own PREF_PREFIX -- same localStorage keys, read from
+    // two different files
   const NONE_PRESET = '';
   const DEFAULT_REVERB_PRESET = 'Masonic Lodge';
 
@@ -534,7 +559,7 @@
       const reverbPreset = readReverbPreset();
       const reverbEnabled = reverbPreset !== NONE_PRESET;
       const reverbBuffer = reverbEnabled
-        ? await fetch(`IMreverbs/${encodeURIComponent(reverbPreset)}.wav`)
+        ? await fetch(`${ENGINE_BASE}IMreverbs/${encodeURIComponent(reverbPreset)}.wav`)
             .then(r => r.arrayBuffer())
             .then(data => decodeCtx.decodeAudioData(data))
         : null;
@@ -644,8 +669,8 @@
     try {
       await navigator.share({
         files: [file],
-        title: 'Le Bateau ivre — karaoké',
-        text: 'Here\'s my karaoke recording of "Le Bateau ivre".',
+        title: `${SONG.title} — karaoké`,
+        text: `Here's my karaoke recording of "${SONG.title}".`,
       });
       return 'shared';
     } catch (err) {
@@ -663,7 +688,7 @@
     // already had it right.
     window.open(
       `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(
-        `Here's my karaoke recording of "Le Bateau ivre" -- I just downloaded the audio file (${filename}), can you attach it here?`
+        `Here's my karaoke recording of "${SONG.title}" -- I just downloaded the audio file (${filename}), can you attach it here?`
       )}`,
       '_blank',
       'noopener'
@@ -731,7 +756,7 @@
     let cancelled = false;
     let blob = null;
     let blobUrl = null;
-    const filename = `bateau-ivre-karaoke-${Date.now()}.mp3`;
+    const filename = `${SONG.id || 'karaoke'}-karaoke-${Date.now()}.mp3`;
 
     function onHidden() {
       cancelled = true;

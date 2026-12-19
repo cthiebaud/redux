@@ -1,16 +1,21 @@
 
 <meta charset="utf-8">
-<!-- data-bs-theme, live -- same mechanism and reasoning as index.html's
-     own (see its <head>): this page is loaded both inside that one's
-     offcanvas (see record.js) and standalone in its own tab, and either
-     way should track the OS/browser light-dark preference rather than
-     being stuck on one look. Set before Bootstrap's own stylesheet
-     loads below, so the right palette is already in place for first
-     paint. -->
+<!-- data-bs-theme, live -- same mechanism as index.html's own (see its
+     <head>): forcedTheme in localStorage (shared, same-origin, with
+     whatever song embeds this) wins over the system preference when
+     present, exactly like index.html's own window.KaraokeTheme reads
+     it -- this is an independent read of the same key, not something
+     that could just inherit index.html's own data-bs-theme attribute
+     directly (two separate documents, even while one's an iframe
+     inside the other). -->
 <script>
   (function () {
+    var KEY = 'forcedTheme';
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var apply = function () { document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light'); };
+    function apply() {
+      var forced = localStorage.getItem(KEY);
+      document.documentElement.setAttribute('data-bs-theme', forced || (mq.matches ? 'dark' : 'light'));
+    }
     apply();
     mq.addEventListener('change', apply);
   })();
@@ -18,15 +23,19 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gérer les enregistrements · Le Bateau ivre</title>
+<title>Gérer les enregistrements</title>
 
 <style>
-  /* Light (this block, [data-bs-theme="light"]'s default) is this
-     document's default; [data-bs-theme="dark"] below overrides every
-     one of them -- same two palettes as index.html's own (see its
-     :root/[data-bs-theme="dark"] for the reasoning behind each value),
-     kept identical so this page and the offcanvas it lives inside read
-     as one continuous surface rather than two differently-themed ones. */
+  /* --ink/--parchment/--parchment-dim/--phosphor are this ENGINE's own
+     identity (the "ink and parchment" look, see karaoke.css's own
+     :root for the same four) -- not content, the same for every song,
+     so hardcoded here exactly like there, no per-song config needed.
+     --voice-wave/--voice-wave-dim ARE content (each song samples its
+     own, see its own index.html) -- these two get overridden live,
+     further down, from whatever song actually embeds this page; the
+     values here are only the fallback for the one case that can't
+     know better (opened with no parent at all -- see the script below
+     for why). */
   :root {
     --ink: #efe8d6;
     --parchment: #221a0f;
@@ -297,8 +306,10 @@
     height: 100%;
     display: block;
     background-color: var(--voice-wave);
-    -webkit-mask-image: url(waveform_vocal.png);
-    mask-image: url(waveform_vocal.png);
+    /* mask-image itself (both prefixes) set per-element in JS, not
+       here -- waveform_vocal.png is a per-song asset, and this
+       stylesheet, unlike the markup that uses it, has no way to know
+       THIS song's own base path (see SONG_BASE below) at all. */
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
@@ -402,8 +413,11 @@
   </div>
   
   <div class="manage-footer">
-    <div class="manage-footer-line"><i>Le Bateau ivre</i> sur Wikipedia<a class="credit-link" href="https://fr.wikipedia.org/wiki/Le_Bateau_ivre" target="_blank" rel="noopener" title="Wikipédia" aria-label="Wikipédia"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
-    <div class="manage-footer-line"><b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022<a class="credit-link" href="https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7" target="_blank" rel="noopener" title="Fraenkel Gallery" aria-label="Fraenkel Gallery"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+    <!-- Song-specific credits (Wikipedia, background photo, ...) --
+         filled in from the embedding song's own KARAOKE_CONFIG.credits,
+         see the script below. Empty here since this file is shared by
+         every song, not just this one. -->
+    <div id="songCredits"></div>
     <div class="manage-footer-line"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
   </div>
 </body>
@@ -419,6 +433,48 @@
   if (window.self !== window.top) {
     document.querySelector('header').style.display = 'none';
   }
+
+  // Same owner-resolution db.js's own KARAOKE_OWNER uses (duplicated,
+  // not shared across the two <script> tags/files -- a one-line
+  // computation isn't worth a cross-file dependency for) -- this page
+  // itself never has a KARAOKE_CONFIG of its own, only ever the
+  // embedding song's.
+  const songConfig = (window.KARAOKE_CONFIG ? window : window.parent).KARAOKE_CONFIG || {};
+
+  // --voice-wave/--voice-wave-dim are the one pair of content colors
+  // this page actually uses (see its own :root/[data-bs-theme="dark"]
+  // for the fallback values, and their own comment for why --ink/
+  // --parchment/--parchment-dim/--phosphor don't need this at all).
+  // Copied from the embedding song's own LIVE computed style, not
+  // songConfig directly -- colors live in each song's own <style>
+  // block as plain CSS, never in KARAOKE_CONFIG, so the current,
+  // already-theme-resolved value is the only form they exist in to
+  // read. Re-synced on every theme change (this page's own mq, right
+  // below) since the parent's own current value depends on exactly
+  // the same thing.
+  function syncVoiceWaveColors() {
+    if (window.self === window.top) return; // nothing to copy FROM when standalone
+    const parentStyle = getComputedStyle(window.parent.document.documentElement);
+    ['--voice-wave', '--voice-wave-dim'].forEach(name => {
+      const value = parentStyle.getPropertyValue(name).trim();
+      if (value) document.documentElement.style.setProperty(name, value);
+    });
+  }
+  syncVoiceWaveColors();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncVoiceWaveColors);
+
+  // Song-specific credits (Wikipedia, background photo, ...) -- see
+  // #songCredits' own comment in the markup. Each entry's own label is
+  // raw HTML (it needs <i>/<b> here and there, e.g. a song title in
+  // italics), not textContent -- same trust level as this whole page's
+  // own markup, authored by whoever wrote that song's own index.html,
+  // never end-user input.
+  (songConfig.credits || []).forEach(credit => {
+    const line = document.createElement('div');
+    line.className = 'manage-footer-line';
+    line.innerHTML = `${credit.label}<a class="credit-link" href="${credit.url}" target="_blank" rel="noopener" title="${credit.linkTitle}" aria-label="${credit.linkTitle}"><svg><use href="svg/icons.svg#icon-link"></use></svg></a>`;
+    document.getElementById('songCredits').appendChild(line);
+  });
 
   (async () => {
     // Raster budget only -- how many actual pixels of waveform detail
@@ -619,9 +675,16 @@
         // directly-displayed <img> -- waveform_vocal.png is a real file
         // with its own baked-in color, same fix as index.html's own
         // #instrumentalWaveformImg: mask-image paints --voice-wave
-        // through the PNG's own alpha channel instead.
+        // through the PNG's own alpha channel instead. mask-image
+        // itself (not in the stylesheet, see .wave-fill's own CSS) is
+        // set here, against KaraokeDB.SONG_BASE -- the fixed filename
+        // every song's own folder is expected to provide, but at a
+        // path this (shared) stylesheet has no way to know on its own.
         const fill = document.createElement('div');
         fill.className = 'wave-fill';
+        const waveformUrl = `url(${KaraokeDB.SONG_BASE}waveform_vocal.png)`;
+        fill.style.maskImage = waveformUrl;
+        fill.style.webkitMaskImage = waveformUrl;
         clip.appendChild(fill);
       } else {
         const buffer = decodedBuffer = await decodeBlob(row.blob).catch(() => null);
