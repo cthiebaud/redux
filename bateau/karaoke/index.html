@@ -1587,7 +1587,16 @@
 
   let lastRenderedStep = null;
 
-  function updateCylinder(step) {
+  // instant: a click/tap computes its target bar directly and should
+  // land there with no animation at all, near or far -- unlike a
+  // drag/swipe, which only ever moves the cylinder one step at a time
+  // (see applyGestureDelta and seekFromClientX's own continuous
+  // pointermove calls) and is left alone, animating exactly as before.
+  // Forces every facet's transition off for this update the same way
+  // an individual facet's own wrap-snap already does below, just
+  // unconditionally rather than only for the facets that actually
+  // wrapped.
+  function updateCylinder(step, { instant = false } = {}) {
     const stepDelta = lastRenderedStep === null ? null : step - lastRenderedStep;
     facets.forEach((f) => {
       const raw = ((f.slot - step) % N + N) % N;
@@ -1598,7 +1607,7 @@
       // d tells them apart regardless of how big a step this is (1 unit
       // normally, 2 at a quatrain boundary, or an arbitrary scrub jump).
       const naiveD = (f.lastD === null || stepDelta === null) ? d : f.lastD - stepDelta;
-      const wrapped = f.lastD === null || naiveD !== d;
+      const wrapped = instant || f.lastD === null || naiveD !== d;
       const targetStep = step + d;
       const info = (targetStep >= 0 && targetStep < TOTAL_STEPS) ? STEPS[targetStep] : { text: null };
       const absD = Math.abs(d);
@@ -1636,7 +1645,9 @@
     return phase;
   }
 
-  function render(bar) {
+  // instant: stepTo's own option, passed straight through to
+  // updateCylinder -- see its own comment.
+  function render(bar, { instant = false } = {}) {
     currentBar = bar;
     const info = barInfo(bar);
     document.getElementById('bgTint').style.backgroundColor = `var(--${phaseToVar(info.phase)})`;
@@ -1648,7 +1659,7 @@
     // blank included) instead of 1 - a normal CSS transition already
     // covers that in the same duration as a single step, so it reads as
     // one bigger rotation, not two separate stops.
-    updateCylinder(stepForBar(bar));
+    updateCylinder(stepForBar(bar), { instant });
   }
 
   const audio = document.getElementById('audio');
@@ -2373,7 +2384,12 @@
     document.getElementById('timelineMap').style.background = gradient;
   }
 
-  function stepTo(bar) {
+  // instant: a click/tap lands on its target bar in one jump
+  // (unlike a drag/swipe, which only ever moves it one step at a time
+  // -- see applyGestureDelta and seekFromClientX's own continuous
+  // pointermove calls -- and is left alone, animating exactly as
+  // before), so passing true here forces an instant snap instead.
+  function stepTo(bar, { instant = false } = {}) {
     // NAV_MIN/NAV_MAX, not 0/TOTAL_BARS: the real bar grid (see
     // barStartTime()) now extends a bit past both ends -- one full bar
     // before bar 1 (always possible, see NAV_MIN) and as many as fit
@@ -2383,7 +2399,7 @@
     // reachable only by playing through them (see timeForBar()).
     bar = Math.max(NAV_MIN, Math.min(NAV_MAX, bar));
     audio.currentTime = timeForBar(bar);
-    render(bar);
+    render(bar, { instant });
     syncVocalTracks(true);
     updatePlayhead();
   }
@@ -2627,7 +2643,10 @@
   // waveform images and playhead line are pointer-events:none so this
   // is the only thing that catches the click/drag).
   const timelineMapEl = document.getElementById('timelineMap');
-  function seekFromClientX(clientX) {
+  // instant: true for a plain click/tap (one discrete jump, snapped --
+  // see stepTo's own option), false while actively dragging (left
+  // alone, animating exactly as before).
+  function seekFromClientX(clientX, instant = false) {
     const rect = timelineMapEl.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     // The right edge (frac 1) is special-cased straight to NAV_MAX:
@@ -2635,7 +2654,7 @@
     // time, however close to audio.duration, that's actually PAST it --
     // see its own comment), so without this a drag all the way to the
     // edge would still fall one (short) bar short of it.
-    stepTo(frac >= 1 ? NAV_MAX : barAtTime(frac * audio.duration));
+    stepTo(frac >= 1 ? NAV_MAX : barAtTime(frac * audio.duration), { instant });
   }
   // Touch gets three distinct outcomes from the exact same
   // down/move/up sequence a mouse produces only one of, because touch
@@ -2665,7 +2684,7 @@
     timelineMapEl.setPointerCapture(e.pointerId);
     if (e.pointerType !== 'touch') {
       beginScrub();
-      seekFromClientX(e.clientX);
+      seekFromClientX(e.clientX, true); // may turn into a drag -- pointermove below takes over seamlessly either way
       return;
     }
     timelineTouchStartX = timelineTouchLastX = e.clientX;
@@ -2692,7 +2711,7 @@
       const dx = timelineTouchLastX - timelineTouchStartX;
       if (Math.abs(dx) <= TIMELINE_TAP_TOLERANCE_PX) {
         beginScrub();
-        seekFromClientX(timelineTouchLastX);
+        seekFromClientX(timelineTouchLastX, true);
         endScrub();
       } else {
         applyGestureDelta(dx);
