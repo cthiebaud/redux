@@ -1,6 +1,22 @@
-<html lang="en" data-bs-theme="dark">
-  
+<html lang="en">
+
 <meta charset="utf-8">
+<!-- data-bs-theme, live: tracks the OS/browser light-dark preference
+     instead of a value baked into the markup, so both Bootstrap's own
+     components (the reverb dropdown, the manage offcanvas, the share
+     modal -- see record.js) and this page's own --ink/--parchment/
+     phase-color tokens below (which key off the same attribute) stay
+     in sync with it. Set here, before any stylesheet loads, so the
+     right palette is already in place for first paint -- not a change
+     applied visibly after the fact. */
+<script>
+  (function () {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var apply = function () { document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light'); };
+    apply();
+    mq.addEventListener('change', apply);
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le Bateau ivre — Karaoké</title>
 
@@ -45,29 +61,60 @@
 
 <style>
   /* *:not(#timelineMap):not(:has(#timelineMap)):not(#timelineMap *) { display: none; } */
+  /* Every color below is a role, not a fixed value: --ink is the
+     page's own resting/default tint, --intro/--outro/--vamp/--sequence/
+     --climax are the phase tints (see phaseToVar()), --parchment/
+     --parchment-dim are the primary/dim text-and-icon color, --phosphor
+     is the one accent (slider thumb, dropdown-item hover). Light
+     (below, [data-bs-theme="light"]'s default) is this *document's*
+     default; [data-bs-theme="dark"] further down overrides every one
+     of them for the dark look this page originally shipped with. Which
+     applies is decided live by the script up in <head>, not fixed
+     markup. */
   :root {
-    --ink: #0a0e16;      /* the page's own resting/default dark -- not
-      a phase color (see --intro/--outro below for those two). */
-    --intro: #070707;    /* intro: much darker neutral grey, for
-      contrast against --outro below */
-    --outro: #2d2d2d;    /* outro: dark too (at --tint-opacity, a light
-      color here washes .bg-image toward white, not "closest to
-      original") -- just a touch lighter than intro, not a bright one */
-    --vamp: #140f1e;     /* vamp: held, violet-dark */
-    --sequence: #0a1b1c; /* sequence: moving, teal-dark */
-    --climax: #1c0d0c;   /* climax: peak, ember-dark */
-    --parchment: #e8dfc8;
-    --parchment-dim: #8c836a;
-    --phosphor: #8fe3cf;
+    --ink: #efe8d6;       /* pale parchment-grey resting default --
+      mirrors dark's own navy-black role, just inverted in lightness */
+    --intro: #faf7f0;     /* intro: the lightest neutral here, for
+      contrast against --outro below -- dark's own intro was the
+      darkest of the two for the same reason, just inverted */
+    --outro: #d8cfb4;     /* outro: light too (at --tint-opacity, too
+      dark a color here washes .bg-image toward black instead) -- a
+      shade dimmer than intro, not a dim one */
+    --vamp: #e8def0;      /* vamp: held, pale lavender */
+    --sequence: #dcefe9;  /* sequence: moving, pale aqua */
+    --climax: #f3ddce;    /* climax: peak, pale ember/peach */
+    --parchment: #221a0f; /* dark ink-brown -- the primary text/icon
+      color on this light background, same role dark's own pale cream
+      plays on its dark one */
+    --parchment-dim: #7a6f58;
+    --phosphor: #1f8a73;  /* a deep, saturated emerald -- dark's own
+      bright minty accent has nowhere near enough contrast against a
+      light background to read as "the" accent here */
 
     /* Shared transparency for every phase-color background painted over
        .bg-image: .bg-tint itself and #timelineMap's section-color
        gradient (see layoutTimelineMap()), so both fade the same amount
-       and the painting keeps showing through underneath. */
-    --tint-opacity: 0.666;
+       and the painting keeps showing through underneath. Lower than
+       dark's own 0.666 (below) -- this palette's own lighter tints
+       would otherwise wash the photo toward white more than dark's
+       ever washed it toward black at that same strength. */
+    --tint-opacity: 0.55;
 
     /* The play/pause button's own size -- .play-overlay below. */
     --play-size: clamp(2.5rem, 10vmin, 4.25rem);
+  }
+
+  [data-bs-theme="dark"] {
+    --ink: #0a0e16;
+    --intro: #070707;
+    --outro: #2d2d2d;
+    --vamp: #140f1e;
+    --sequence: #0a1b1c;
+    --climax: #1c0d0c;
+    --parchment: #e8dfc8;
+    --parchment-dim: #8c836a;
+    --phosphor: #8fe3cf;
+    --tint-opacity: 0.666;
   }
 
   * { box-sizing: border-box; }
@@ -649,9 +696,11 @@
   /* Bootstrap's own .dropdown-menu, just capped -- "Pas de réverb.", a
      divider, then 38 presets is a long list, and letting it grow
      unbounded would run off the bottom of the viewport on a short
-     window. data-bs-theme="dark" (on the wrapping .dropdown, see the
-     markup) gets Bootstrap's own dark palette, close enough to this
-     page's ink/parchment look without hand-styling every menu state. */
+     window. No data-bs-theme of its own (see the markup) -- it
+     inherits <html>'s own live one (see the script in <head>) the same
+     way every other Bootstrap component on this page does now, so it
+     switches to Bootstrap's own light palette right along with the
+     rest of the page instead of staying forced dark. */
   .reverb-dropdown-menu {
     max-height: 60vh;
     overflow-y: auto;
@@ -1155,7 +1204,7 @@
         <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
           <svg><use href="svg/icons.svg#icon-reverb"></use></svg>
         </button>
-        <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération" data-bs-theme="dark"></ul>
+        <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
       </div>
     </div>
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
@@ -1186,6 +1235,15 @@
   // time, well before anyone can reach bar 9, avoids that one-time
   // network+parse cost landing audibly on the first sung line.
   document.fonts.load("500 48px 'Bodoni Moda'");
+
+  // A canvas fillStyle can't reference a CSS custom property directly
+  // the way every other color on this page does -- renderVocalWaveforms()
+  // reads this instead of hardcoding the dark theme's own --phosphor hex,
+  // so the canvas waveform still switches with the live light/dark theme
+  // (see the script in <head>) like everything else here does.
+  function phosphorColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--phosphor').trim();
+  }
 
   const LINES = [
     "Comme je descendais des Fleuves impassibles,",
@@ -2123,7 +2181,11 @@
         const peaks = t.waveform.peaks;
         const iw = Math.max(1, Math.round(w));
         const mid = vocalWaveformCanvas.height / 2;
-        ctx.fillStyle = '#8fe3cf';
+        ctx.fillStyle = phosphorColor(); // live --phosphor, not a
+          // hardcoded hex -- a canvas fillStyle can't reference a CSS
+          // custom property directly the way the rest of this page's
+          // colors do, so this reads it from the computed style instead,
+          // same value, same light/dark switching.
         for (let i = 0; i < iw; i++) {
           const [min, max] = peaks[Math.min(peaks.length - 1, Math.floor((i / iw) * peaks.length))];
           const y1 = mid + min * mid;

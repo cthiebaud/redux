@@ -1,13 +1,29 @@
 <meta charset="utf-8">
+<!-- data-bs-theme, live -- same mechanism as index.html/manage.html's
+     own (see either one's <head>): tracks the OS/browser light-dark
+     preference instead of sitting fixed. This page was previously
+     plain Bootstrap light regardless -- deliberately NOT index.html/
+     manage.html's own ink/parchment look, and it still isn't (no
+     --ink/--parchment tokens of its own below), just Bootstrap's own
+     plain theme, light or dark, rather than one fixed mode. Set before
+     Bootstrap's own stylesheet loads, so the right palette is already
+     in place for first paint. -->
+<script>
+  (function () {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var apply = function () { document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light'); };
+    apply();
+    mq.addEventListener('change', apply);
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide : s'enregistrer · Le Bateau ivre</title>
 
 <!-- Bootstrap, for a nicer default rendering of the markdown below
-     (headings/tables/spacing) than the bare browser stylesheet --
-     deliberately NOT index.html/manage.html's own dark ink/parchment
-     look, just Bootstrap's own plain light theme. Same pinned 5.3.3
-     those pages already load, for no particular reason beyond not
-     introducing a second version into this one small corner. -->
+     (headings/tables/spacing) than the bare browser stylesheet. Same
+     pinned 5.3.3 those pages already load, for no particular reason
+     beyond not introducing a second version into this one small
+     corner. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 
 <style>
@@ -23,21 +39,38 @@
      raw HTML straight through, so a <svg><use> there resolves against
      this page's own sprite exactly like it already does on the real
      pages. Sized/aligned to sit level with the surrounding text rather
-     than the SVG's own default inline baseline; no explicit color --
-     fill/stroke="currentColor" in the sprite itself just inherits
-     whatever the default text color already is. */
+     than the SVG's own default inline baseline. Most of the sprite's
+     own symbols carry their own fill/stroke="currentColor" and just
+     inherit whatever the default text color already is -- but
+     icon-gear/icon-share/chevron-left/chevron-right don't (see
+     icons.svg's own top comment and record.css's identical note on
+     icon-share/icon-gear): every consumer is expected to set fill
+     itself, same as index.html's own .nav-btn svg and record.css's own
+     .rec-manage-icon/.rec-share-btn svg already do. This page's own
+     icons were the one consumer that hadn't, which happened to look
+     right by coincidence on its old, permanently-light background
+     (SVG's own initial fill, black, reads fine on light) but not once
+     this page follows the live theme too -- explicit now, not left
+     to chance. */
 
   main .guide-icon-set {
     display: grid;
     grid-auto-flow: column;
     gap: 0.1rem;
   }
-  
+
   main .guide-icon, main .guide-icon-set svg, main .guide-arm-square {
-    background: #efefef; /* masks the grid background inside each cell */
+    background: var(--bs-secondary-bg); /* masks the grid background
+      inside each cell -- Bootstrap's own subtle surface token, not a
+      fixed hex, so this still masks correctly (and stays visible
+      against it) once the page switches to its dark theme too. */
     padding: 1px;
     width: 15px;
     height: 15px;
+  }
+
+  main .guide-icon, main .guide-icon-set svg {
+    fill: currentColor;
   }
 
   main .high {

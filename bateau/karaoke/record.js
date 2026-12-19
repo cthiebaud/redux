@@ -87,7 +87,6 @@
   manageOffcanvasEl.tabIndex = -1;
   manageOffcanvasEl.setAttribute('aria-hidden', 'true');
   manageOffcanvasEl.setAttribute('aria-labelledby', 'recManageOffcanvasLabel');
-  manageOffcanvasEl.setAttribute('data-bs-theme', 'dark'); // closer to this page's own ink/parchment look than Bootstrap's default light offcanvas
   manageOffcanvasEl.innerHTML = `
     <div class="offcanvas-header">
       <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Gérer mes enregistrements
@@ -690,7 +689,6 @@
   shareModalEl.tabIndex = -1;
   shareModalEl.setAttribute('aria-hidden', 'true');
   shareModalEl.setAttribute('aria-labelledby', 'recShareModalTitle');
-  shareModalEl.setAttribute('data-bs-theme', 'dark'); // see manageOffcanvasEl's own identical reasoning, above
   shareModalEl.innerHTML = `
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
