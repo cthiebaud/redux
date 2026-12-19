@@ -129,9 +129,6 @@
     --music-wave-dim: #cab291;
     --voice-wave: #1c609c;
     --voice-wave-dim: #9fb9d1;
-
-    --track-music: var(--music-wave);
-    --track-voice: var(--voice-wave);
   }
 
   [data-bs-theme="dark"] {
@@ -575,17 +572,28 @@
     display: block;
   }
 
-  .balance-tri--music {
-    /* top edge, full width -- value=100 (all instrumental) -- see
-       applyBalance() */
-    fill: var(--track-music);
-  }
+  /* Each triangle is a gradient, dim at its own narrow (zero-width, "none
+     of this track") end to full color at its own wide ("all of this
+     track") end -- #balanceMusicGrad runs bottom (dim, t=0, no
+     instrumental) to top (full --music-wave, t=1); #balanceVoiceGrad
+     the opposite, top (dim) to bottom (full --voice-wave) -- so the
+     color itself reinforces the same curve the shape already draws,
+     not just a flat tint. Muted (.gauge-music-muted/.gauge-voice-muted,
+     toggled alongside #instrumentalWaveformImg.muted/the vocal canvas's
+     own -- see applyInstrumentalMuteState()/setVocalsMasterMuted())
+     overrides the "full color" stop back to the SAME dim color as the
+     other stop, below -- same two stops, same gradient, just collapsed
+     to one flat color instead of a second rule duplicating the shape. */
+  #balanceMusicGrad .grad-dim { stop-color: var(--music-wave-dim); }
+  #balanceMusicGrad .grad-normal { stop-color: var(--music-wave); }
+  #balanceVoiceGrad .grad-dim { stop-color: var(--voice-wave-dim); }
+  #balanceVoiceGrad .grad-normal { stop-color: var(--voice-wave); }
 
-  .balance-tri--voice {
-    /* bottom edge, full width -- value=0 (all vocal) -- see
-       applyBalance() */
-    fill: var(--track-voice);
-  }
+  .balance-gauge.gauge-music-muted #balanceMusicGrad .grad-normal { stop-color: var(--music-wave-dim); }
+  .balance-gauge.gauge-voice-muted #balanceVoiceGrad .grad-normal { stop-color: var(--voice-wave-dim); }
+
+  .balance-tri--music { fill: url(#balanceMusicGrad); }
+  .balance-tri--voice { fill: url(#balanceVoiceGrad); }
 
   /* The actual thumb -- not a circle after all, a horizontal bar,
      precisely .playhead's own hashed look (see the shared background
@@ -964,9 +972,11 @@
   #instrumentalWaveformImg.muted {
     background-color: var(--music-wave-dim); /* same "which color counts
       as muted" convention as .mute-btn.muted's own var(--parchment-dim)
-      -- not just the opacity drop below, which this page's OTHER muted
-      controls don't rely on alone either */
-    opacity: 0.3;
+      -- the ONLY signal now, not paired with an opacity drop anymore
+      (a previous version of this rule had both -- the dim color at a
+      reduced opacity, composited over the phase-tinted strip behind it,
+      read as barely different from the normal color at that same
+      opacity, not obviously "muted"). */
     height: 100%; /* ignore --wave-height while muted -- a muted track
       has nothing to do with the instrumental/vocal balance the slider
       governs, so it shouldn't visually swell/shrink with it either;
@@ -988,14 +998,17 @@
     top: 50%;
     left: 0;
     width: 100%;
-    height: var(--wave-height, 100%); /* see .waveform img's own comment -- same mechanism, same reasoning */
+    height: var(--wave-height, 100%); /* see #instrumentalWaveformImg's own comment -- same mechanism, same reasoning */
     transform: translateY(-50%);
     display: block;
   }
 
   .waveform canvas.muted {
-    opacity: 0.3;
-    height: 100%; /* see .waveform img.muted's own comment -- same reasoning */
+    height: 100%; /* see #instrumentalWaveformImg.muted's own comment --
+      same reasoning, including dropping the opacity fade: this canvas
+      is already redrawn in --voice-wave-dim itself (see voiceWaveColor()/
+      setVocalsMasterMuted()), so an extra opacity drop here would be the
+      same double-dimming, washed-out-not-obviously-muted problem. */
   }
 
   .playhead {
@@ -1396,6 +1409,16 @@
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     <div class="balance-slider-wrap">
       <svg class="balance-gauge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="balanceMusicGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop class="grad-dim" offset="0%"></stop>
+            <stop class="grad-normal" offset="100%"></stop>
+          </linearGradient>
+          <linearGradient id="balanceVoiceGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop class="grad-dim" offset="0%"></stop>
+            <stop class="grad-normal" offset="100%"></stop>
+          </linearGradient>
+        </defs>
         <path class="balance-tri--music" d="M0,0 L1,0 L0.9103,0.0096 L0.8341,0.0381 L0.7673,0.0843 L0.7071,0.1464 L0.6517,0.2222 L0.5995,0.3087 L0.5492,0.4025 L0.5000,0.5000 L0.4508,0.5975 L0.4005,0.6913 L0.3483,0.7778 L0.2929,0.8536 L0.2327,0.9157 L0.1659,0.9619 L0.0897,0.9904 L0.0000,1.0000 Z"></path>
         <path class="balance-tri--voice" d="M1,0 L1,1 L0,1 L0.0897,0.9904 L0.1659,0.9619 L0.2327,0.9157 L0.2929,0.8536 L0.3483,0.7778 L0.4005,0.6913 L0.4508,0.5975 L0.5000,0.5000 L0.5492,0.4025 L0.5995,0.3087 L0.6517,0.2222 L0.7071,0.1464 L0.7673,0.0843 L0.8341,0.0381 L0.9103,0.0096 Z"></path>
       </svg>
@@ -2428,6 +2451,7 @@
     muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
+    balanceGaugeEl.classList.toggle('gauge-music-muted', instrumentalMuted);
   }
 
   // #balanceSlider's own handler -- the one function that sets both
@@ -2439,6 +2463,8 @@
   // instrumental, 50 = equal power either side.
   const balanceSlider = document.getElementById('balanceSlider');
   const balanceSliderWrap = balanceSlider.closest('.balance-slider-wrap'); // .balance-thumb's own --balance-t lives here, see applyBalance() below
+  const balanceGaugeEl = balanceSliderWrap.querySelector('.balance-gauge'); // .gauge-music-muted/.gauge-voice-muted
+    // live here -- see applyInstrumentalMuteState()/setVocalsMasterMuted()
   const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
   const vocalWaveformEl = document.getElementById('vocalWaveformCanvas').closest('.waveform');
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
@@ -2524,12 +2550,13 @@
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     vocalWaveformCanvas.classList.toggle('muted', muted);
+    balanceGaugeEl.classList.toggle('gauge-voice-muted', muted);
     syncVocalTracks(false);
     renderVocalWaveforms(); // repaints in --voice-wave-dim/--voice-wave
-      // (see voiceWaveColor()) -- unlike the CSS .muted class just
-      // above, which fades whatever's already drawn, the COLOR a
+      // (see voiceWaveColor()) -- the CSS .muted class just above only
+      // ever affects --wave-height now (see its own CSS); the COLOR a
       // canvas's own pixels were painted in never changes on its own
-      // just because a class changed; this is what actually changes it.
+      // just because a class changed, so this is what actually changes it.
     writeStoredBool('vocalsMasterMuted', muted);
   }
 
@@ -2559,6 +2586,20 @@
   audio.addEventListener('loadedmetadata', renderVocalWaveforms);
   vocalAudio.addEventListener('loadedmetadata', renderVocalWaveforms);
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
+
+  // #instrumentalWaveformImg's own --music-wave (a live CSS background-
+  // color) repaints on its own the instant data-bs-theme flips -- no JS
+  // needed. This canvas doesn't: voiceWaveColor() only ever runs at the
+  // moment renderVocalWaveforms() is actually called, so its drawn
+  // pixels stay whatever color they were painted in last, theme switch
+  // or not, until something re-invokes it. A MutationObserver, not
+  // another 'change' listener on the same matchMedia the <head> script
+  // already has one of -- this reacts to data-bs-theme itself, so it
+  // stays correct regardless of what ends up flipping it (that one
+  // listener today, a manual toggle later), and doesn't need to be kept
+  // in sync with that separate script by hand.
+  new MutationObserver(() => renderVocalWaveforms())
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
 
   // Widens MAX_BAR/NAV_MAX/HAS_END_BOUNDARY (see their declarations)
   // once the real audio length is known: as many extra full-bar-length
