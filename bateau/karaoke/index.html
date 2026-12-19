@@ -1016,14 +1016,30 @@
     will-change: transform, opacity, filter;
   }
 
+  /* 7vw leaves the cylinder sitting right against .play-container's
+     own column with little room to spare -- fine on a narrow phone
+     screen (excluded below, matches the mobile-portrait breakpoint
+     above) where every bit of width matters, but everywhere else
+     there's clear spare width on the right already (the longest
+     line's own margin in computeUniformFontSize() guarantees that),
+     so nudging the inset out a bit further costs nothing and clears
+     .play-container with real margin instead of none. */
+  @media not ((aspect-ratio <= 1) and (max-width: 480px)) {
+    .facet {
+      padding-left: 10vw;
+    }
+  }
+
   /* Small-screen landscape again (see header's own media query, way
-     above) -- the one case where 7vw isn't enough to actually clear
-     .play-container: #playBtn's own diameter (--play-size) starting
-     1rem from main's left edge (.play-row's own padding), plus a 1rem
-     gap past it. Plain addition, not a measurement: .play-container's
-     width IS #playBtn's (align-items:center in a column -- see its
-     own CSS -- means the optional arm-square stacked above it,
-     narrower at every viewport, never widens it). */
+     above) -- the one case where even 10vw isn't enough to actually
+     clear .play-container: #playBtn's own diameter (--play-size)
+     starting 1rem from main's left edge (.play-row's own padding),
+     plus a 1rem gap past it. Plain addition, not a measurement:
+     .play-container's width IS #playBtn's (align-items:center in a
+     column -- see its own CSS -- means the optional arm-square
+     stacked above it, narrower at every viewport, never widens it).
+     Comes after the rule above, same specificity -- source order is
+     what makes this one win here. */
   @media (aspect-ratio > 1) and (max-height: 480px) {
     .facet {
       padding-left: calc(1rem + var(--play-size) + 1rem);
