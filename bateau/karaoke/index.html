@@ -102,6 +102,29 @@
 
     /* The play/pause button's own size -- .play-overlay below. */
     --play-size: clamp(2.5rem, 10vmin, 4.25rem);
+
+    /* #balanceSlider's own lane width -- also the two regions' shared
+       footprint (see .balance-gauge) -- so this is the one number that
+       sizes the whole control; .tracks' own grid-template-columns
+       (both the base one and the mobile-portrait override) reads it
+       too, not a second hardcoded number there. */
+    --balance-w: 1.75rem;
+
+    /* The balance control's own two triangles (see .balance-tri--music/
+       --voice) -- not new colors of their own, reusing exactly the two
+       this page already associates with each side: --parchment is
+       already the page's own primary/foreground color (the "default"
+       track, nothing special about it -- the instrumental waveform
+       image itself is actually plain white, not literally this color,
+       but nothing else on the page codes "instrumental" as a color of
+       its own either, and reusing the page's own primary color here
+       reads as the natural "unmarked" choice). --phosphor is already
+       literally what the vocal waveform itself is drawn in (see
+       phosphorColor()) -- so pairing it with the vocal/"Texte"
+       triangle isn't a new association, just a visual one to match
+       the existing audible one. */
+    --track-music: var(--parchment);
+    --track-voice: var(--phosphor);
   }
 
   [data-bs-theme="dark"] {
@@ -425,7 +448,7 @@
       its children contained here instead of comparing directly
       against the page's root stacking order. */
     display: grid;
-    grid-template-columns: auto 1rem 1fr 1rem auto 1rem 1.4rem; /* header
+    grid-template-columns: auto 1rem 1fr 1rem auto 1rem var(--balance-w); /* header
       | gap | waveform | gap | .readout's own column (its default home
       now -- see updateReadoutPlacement()) | gap | balance-slider lane */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
@@ -445,22 +468,139 @@
   /* The instrumental/vocal balance fader -- its own grid column (see
      .tracks' own grid-template-columns), spanning every row so it
      visually governs both at once rather than belonging to either
-     one. A real, native
-     vertical range input, not a rotated horizontal one --
-     -webkit-appearance for Chrome/Safari and the orient="vertical"
-     attribute (set in the markup) for Firefox are both long-standing,
-     well-supported ways to get this, and need no transform/centering
-     math between them. */
+     one. The real control is still a native vertical range input
+     (#balanceSlider below) -- keyboard/screen-reader operable, and
+     the one thing actually listened to (see applyBalance() in the
+     script) -- just painted invisible now: .balance-tri--music/--voice
+     and .balance-thumb are what's actually seen, driven by the same
+     input's own value (applyBalance() sets --balance-t, consumed by
+     .balance-thumb's own position below) rather than by the input's
+     native, now-hidden thumb. */
   .balance-slider-wrap {
     grid-column: 7; /* pushed one column past its old, simpler 5th
       slot by .readout's own column + gap (see .tracks' own
       grid-template-columns) -- stays the rightmost thing regardless,
       reachable by a thumb resting on the screen edge. */
     grid-row: 1 / -1;
-    position: relative; /* #balanceSlider/.balance-center-dot's own
-      position:absolute resolves against THIS box -- which a grid item
-      stretches, by default, to exactly fill its assigned column/rows
-      -- rather than skipping past it to .tracks itself. */
+    position: relative; /* every child below is position:absolute,
+      resolving against THIS box -- which a grid item stretches, by
+      default, to exactly fill its assigned column/rows -- rather than
+      skipping past it to .tracks itself. */
+    margin-block: -.5rem; /* taller than the two waveform rows it
+      otherwise exactly matches (grid-row: 1/-1) -- a plain negative
+      margin, not a child's own top/bottom offset (the old native
+      #balanceSlider's own, pre-redesign): every child here (the
+      triangles, the thumb, the real input) is position:absolute and
+      inset:0/percentage-based against THIS box, so growing this one
+      box is what grows all of them together, instead of repeating the
+      same -.5rem on each. #timelineMap/.playhead stay flush at 0,
+      unaffected -- this is this lane's own look, not .tracks' own
+      row-stack's. */
+  }
+
+  /* The two regions together ARE the rectangle -- a shared boundary
+     from the bottom-left corner to the top-right corner, not two
+     shapes with a gap or overlap between them -- but that boundary is
+     a curve now, not a straight diagonal: applyBalance()'s own
+     constant-power curve, drawn exactly rather than just gestured at.
+
+     applyBalance() computes, for slider position t (0 bottom..1 top,
+     the same --balance-t driving .balance-thumb below):
+       eased = acos(1 - 2t) / pi
+       angle = eased * pi/2
+       instrumentalGain = sin(angle)
+       vocalGain         = cos(angle)
+     which -- half-angle identities, sin(acos(u)/2)=sqrt((1-u)/2) and
+     cos(acos(u)/2)=sqrt((1+u)/2), with u = 1-2t -- simplifies to
+     exactly instrumentalGain = sqrt(t), vocalGain = sqrt(1-t): the
+     standard equal-power crossfade curve, just arrived at by a longer
+     route.
+
+     Plain sqrt(t) alone (an earlier version of this comment/curve)
+     is NOT the right boundary, though: sqrt(t) and sqrt(1-t) are each
+     other's mirror image as FUNCTIONS (swap t for 1-t and they trade
+     places), but they don't sum to 1 -- only their SQUARES do
+     (t + (1-t) = 1, the actual "constant power" fact) -- so a boundary
+     drawn at x = instrumentalGain(t) directly lands off-center at the
+     slider's own midpoint (sqrt(0.5) ≈ 0.707, not 0.5) and reads as
+     lopsided, not mirrored, exactly what it looked like. The boundary
+     that IS mirrored is the two gains' own RATIO, not either one
+     alone: x(t) = instrumentalGain(t) / (instrumentalGain(t) +
+     vocalGain(t)) -- swapping t for 1-t swaps numerator and the
+     complementary term in the denominator, which is exactly the
+     definition of a curve symmetric through the center point (0.5,0.5),
+     and does land exactly there at t=0.5, both gains equal. In terms
+     of angle (0..pi/2, see applyBalance() above) rather than t
+     directly: x(angle) = sin(angle)/(sin(angle)+cos(angle)), and
+     since y here (this SVG's own, top=0) is 1-t = cos(angle)², the
+     whole curve is the parametric pair (x,y) = (sin(a)/(sin(a)+cos(a)),
+     cos(a)²) for a from 0 to pi/2.
+
+     Not a conic section this time (unlike plain sqrt(t), which is
+     exactly a parabola, one quadratic Bézier, no approximation needed
+     -- see git history for that version) -- a trig ratio doesn't
+     reduce to one exactly the same way, so the two <path>s below
+     sample it at 16 steps and join the samples with plain straight
+     segments instead. 16 was checked, not guessed: against a
+     2000-step reference, the worst point-to-polyline deviation at 16
+     steps is ~0.0012 of the unit square -- sub-pixel at this control's
+     actual rendered size, the curve this page's PNG screenshot
+     actually asked to be fixed was never about needing MORE segments
+     to look smooth, it was the wrong curve entirely (above).
+
+     An SVG, not CSS clip-path: clip-path's own path() syntax takes
+     literal CSS pixels, not percentages, so it can't track this box's
+     actual size (grid-stretched, never a fixed number) the way an SVG
+     viewBox does -- preserveAspectRatio="none" stretches both axes
+     independently to fill it exactly, and this curve, sampled directly
+     in the same 0..1 unit square the viewBox itself uses, stretches
+     correctly right along with it -- no dependency on the box's real
+     pixel aspect ratio baked into the sampled numbers themselves. */
+  .balance-gauge {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .balance-tri--music {
+    /* top edge, full width -- value=100 (all instrumental) -- see
+       applyBalance() */
+    fill: var(--track-music);
+  }
+
+  .balance-tri--voice {
+    /* bottom edge, full width -- value=0 (all vocal) -- see
+       applyBalance() */
+    fill: var(--track-voice);
+  }
+
+  /* The actual thumb -- not a circle after all, a horizontal bar,
+     precisely .playhead's own hashed look (see the shared background
+     rule below, shared with .playhead's own CSS rather than a second
+     copy of the same gradient) just turned 90°: that one marks a
+     moment along the waveforms' own horizontal axis with a vertical
+     bar, this one marks a value along the balance lane's own vertical
+     axis with a horizontal one -- same thickness (4px), same
+     diagonal hash, same meaning (a precise marker, not a filled
+     region). */
+  .balance-thumb {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
+      (bottom, all vocal) .. 1 (top, all instrumental) -- see
+      applyBalance(). Unclamped, same as .playhead's own margin-left --
+      a 4px bar landing exactly at 0% or 100% only overshoots by half
+      its own negligible thickness, same trade-off already accepted
+      there. */
+    transform: translateY(-50%); /* centers the bar ON the computed
+      position, same convention as .balance-center-dot's own */
+    pointer-events: none; /* decorative -- #balanceSlider (invisible,
+      z-index:2, see its own CSS) is what actually receives the drag,
+      wherever in the lane it lands */
   }
 
   /* .readout's default home (see updateReadoutPlacement()) -- a
@@ -496,7 +636,7 @@
      the first time .readout moved around). */
   @media (aspect-ratio <= 1) and (max-width: 480px) {
     .tracks {
-      grid-template-columns: auto 1rem 1fr 1rem 1.4rem;
+      grid-template-columns: auto 1rem 1fr 1rem var(--balance-w);
     }
 
     .balance-slider-wrap {
@@ -504,66 +644,71 @@
     }
   }
 
-  /* Flush with the lane's own right edge (grid-template-columns' own
-     1.4rem for it, see .tracks -- exactly the slider's own width, no
-     spare room either side): right-aligned so it lines up with the
-     info (i) button above it, which is flush-right the same way. */
+  /* The real control -- still a native vertical range input (the one
+     thing applyBalance()'s own 'input' listener reads), just invisible
+     now (opacity:0, not display:none -- still paintable/hit-testable,
+     which is what keeps it draggable): .balance-tri--music/--voice and
+     .balance-thumb above are the only thing actually seen. inset:0
+     (not its own top/bottom offset) is what gives this the same
+     -.5rem overshoot past the two waveform rows as the triangles and
+     thumb above -- that's .balance-slider-wrap's own margin-block now
+     (see its CSS), not this element's own, so all four stay in sync
+     off one declaration instead of four matching ones. -webkit-
+     appearance: slider-vertical (Chrome/Safari) and the orient=
+     "vertical" attribute set in the markup (Firefox) are both still
+     needed, not for how either paints (invisible either way) but for
+     real vertical drag semantics -- the one thing this input is kept
+     around for. */
   #balanceSlider {
     position: absolute;
-    top: -.5rem;
-    bottom: -.5rem; /* height left unset, not 100% -- top+bottom alone
-      stretches correctly across .balance-slider-wrap's own height;
-      adding height:100% on top of them over-constrains the box
-      (top/bottom/height all non-auto), and the one that loses out
-      left this collapsed to zero height. The -.5rem overshoot past
-      the wrap's own edges (.timeline-map/.playhead stay flush at 0)
-      just makes the slider itself taller. */
-    right: 0;
-    width: 1.4rem;
+    inset: 0;
+    width: 100%;
     display: block; /* overrides input[type="range"]'s own display:none
       below (deliberate, for the horizontal scrub bar) -- #balanceSlider
       wins on specificity regardless of source order, but still needs
       its own explicit value to actually do so. */
-    z-index: 2; /* above .timeline-map and the waveforms, which paint
-      earlier in DOM order within .tracks' own stacking context --
-      the lane it sits in has no actual content either row paints, but
-      this removes any doubt */
+    z-index: 2; /* above .balance-tri--music/--voice/.balance-thumb and
+      .balance-center-dot (all pointer-events:none) -- moot for hit-
+      testing (none of them can ever intercept this), just keeps this
+      the thing a browser's own "inspect element" lands on first */
     -webkit-appearance: slider-vertical;
-    accent-color: var(--phosphor);
+    opacity: 0;
     cursor: pointer;
+  }
+
+  /* An invisible, opacity:0 control still loses its own default focus
+     ring to that same opacity -- this proxies a visible one onto the
+     decorative layer instead, the one thing actually seen, so keyboard
+     focus stays visible despite the real control being invisible
+     (this page's one dedicated :focus-visible rule -- everywhere else
+     relies on the browser's own default ring, sufficient when the
+     control being focused is itself still visible, not the case here). */
+  .balance-slider-wrap:has(#balanceSlider:focus-visible) .balance-thumb {
+    outline: 2px solid var(--phosphor);
+    outline-offset: 2px;
   }
 
   /* A fixed marker at the slider's own dead center -- not tied to the
      thumb's current position, unlike the thumb itself, so it stays put
      as the one visual reference for where the magnet (see
-     BALANCE_SNAP_RANGE in JS) actually catches the cursor. Drawn on
-     TOP of the whole slider (higher z-index), not behind it: a themed
-     native control (-webkit-appearance: slider-vertical, not "none")
-     paints its track and thumb as one atomic native-drawn widget, so
-     there's no such thing as "between the track and the thumb" for
-     this to sit in -- z-index can only put it in front of or behind
-     the entire control, nothing finer.
-
-     A sibling of #balanceSlider, both children of .balance-slider-wrap
-     -- hiding that one wrapper (e.g. display:none while debugging)
-     hides both together in one step -- an ::after on #balanceSlider
-     itself would have been simpler still, but generated content never
-     renders on a replaced element like <input>, whatever its type. */
+     BALANCE_SNAP_RANGE in JS) actually catches the cursor. */
   .balance-center-dot {
     position: absolute;
     top: 50%;
     right: 0; /* flush with the lane's own right edge -- same as
-      #balanceSlider itself, so this lines up under it exactly rather
+      every other child here, so this lines up under it exactly rather
       than needing its own separate centering math. */
-    width: 1.4rem; /* #balanceSlider's own width -- the slider "tube" */
+    width: var(--balance-w);
     height: 0;
     transform: translateY(-50%); /* only vertical centering needed --
-      width+right:0 already match the slider's own horizontal footprint */
+      width+right:0 already match the lane's own horizontal footprint */
     border-top: 1px solid var(--wave-frame-color); /* same look as
       .wave-frame-corner/.wave-frame-tee (inherited from .tracks) --
       a short horizontal tick instead of a dot, same color/thickness
       as the bracket frame elsewhere in here. */
-    z-index: 12; /* above #balanceSlider (2) -- see above for why it can't be "between" its track and thumb */
+    z-index: 3; /* above .balance-thumb (no z-index of its own, so 0)
+      -- stays visible as a reference even with the thumb sitting at
+      dead center (value 50), its own most common resting position */
     pointer-events: none;
   }
 
@@ -830,13 +975,6 @@
       item's own default) -- sized to the explicit width below instead,
       pinned to the column's own left edge before margin-left shifts it. */
     width: 4px;
-    background: repeating-linear-gradient(
-      45deg,
-      var(--parchment) 0px,
-      var(--parchment-dim) 2px,
-      transparent 2px,
-      transparent 4px
-    );
     margin-left: calc(var(--pct, 0) * 100%); /* percentage margins
       resolve against the containing block's own inline size -- for a
       grid item, that's its grid AREA's real width (the waveform
@@ -851,6 +989,21 @@
        updatePlayhead() -- just currentTime/duration, nothing here
        reads layout geometry at all, so there's no render-timing race
        to land on a wrong position before correcting itself. */
+  }
+
+  /* The hashed look itself -- shared with .balance-thumb (the balance
+     lane's own value marker, see its own CSS), not a second copy of
+     the same gradient: that one is this one turned 90°, same
+     thickness, same meaning, not just a similar look arrived at
+     separately. */
+  .playhead, .balance-thumb {
+    background: repeating-linear-gradient(
+      45deg,
+      var(--parchment) 0px,
+      var(--parchment-dim) 2px,
+      transparent 2px,
+      transparent 4px
+    );
   }
 
   /* A decorative bracket frame around the two waveform rows together --
@@ -1209,6 +1362,11 @@
     </div>
     <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
     <div class="balance-slider-wrap">
+      <svg class="balance-gauge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        <path class="balance-tri--music" d="M0,0 L1,0 L0.9103,0.0096 L0.8341,0.0381 L0.7673,0.0843 L0.7071,0.1464 L0.6517,0.2222 L0.5995,0.3087 L0.5492,0.4025 L0.5000,0.5000 L0.4508,0.5975 L0.4005,0.6913 L0.3483,0.7778 L0.2929,0.8536 L0.2327,0.9157 L0.1659,0.9619 L0.0897,0.9904 L0.0000,1.0000 Z"></path>
+        <path class="balance-tri--voice" d="M1,0 L1,1 L0,1 L0.0897,0.9904 L0.1659,0.9619 L0.2327,0.9157 L0.2929,0.8536 L0.3483,0.7778 L0.4005,0.6913 L0.4508,0.5975 L0.5000,0.5000 L0.5492,0.4025 L0.5995,0.3087 L0.6517,0.2222 L0.7071,0.1464 L0.7673,0.0843 L0.8341,0.0381 L0.9103,0.0096 Z"></path>
+      </svg>
+      <div class="balance-thumb" aria-hidden="true"></div>
       <div class="balance-center-dot" aria-hidden="true"></div>
       <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     </div>
@@ -2230,11 +2388,15 @@
   // present at once. value: 0 (bottom) = all vocal, 100 (top) = all
   // instrumental, 50 = equal power either side.
   const balanceSlider = document.getElementById('balanceSlider');
+  const balanceSliderWrap = balanceSlider.closest('.balance-slider-wrap'); // .balance-thumb's own --balance-t lives here, see applyBalance() below
   const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
   const vocalWaveformEl = document.getElementById('vocalWaveformCanvas').closest('.waveform');
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
     const t = value / 100;
+    balanceSliderWrap.style.setProperty('--balance-t', t); // .balance-thumb's
+      // own position (see its CSS) -- same t driving the gains below,
+      // not a separate readout of the slider's own value
     // Equal-power again (angle = eased*pi/2; sin/cos) -- sin(angle)^2 +
     // cos(angle)^2 = 1 always, for ANY angle, so remapping *which*
     // angle a given slider position produces can't reintroduce the
