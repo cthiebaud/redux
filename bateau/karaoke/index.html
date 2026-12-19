@@ -110,21 +110,28 @@
        too, not a second hardcoded number there. */
     --balance-w: 1.75rem;
 
-    /* The balance control's own two triangles (see .balance-tri--music/
-       --voice) -- not new colors of their own, reusing exactly the two
-       this page already associates with each side: --parchment is
-       already the page's own primary/foreground color (the "default"
-       track, nothing special about it -- the instrumental waveform
-       image itself is actually plain white, not literally this color,
-       but nothing else on the page codes "instrumental" as a color of
-       its own either, and reusing the page's own primary color here
-       reads as the natural "unmarked" choice). --phosphor is already
-       literally what the vocal waveform itself is drawn in (see
-       phosphorColor()) -- so pairing it with the vocal/"Texte"
-       triangle isn't a new association, just a visual one to match
-       the existing audible one. */
-    --track-music: var(--parchment);
-    --track-voice: var(--phosphor);
+    /* Each track's own dedicated color -- not --parchment/--phosphor
+       (both already mean other things: the page's own primary text/
+       icon color, and the one accent on the slider/dropdown-item
+       hover) -- amber for the instrumental, azure for the vocal, a
+       warm/cool pair that doesn't share a hue family with anything
+       else already in this palette (nor with each other). Used by
+       #instrumentalWaveformImg/voiceWaveColor() (the two waveforms
+       themselves) and .balance-tri--music/--voice (the balance gauge,
+       see its own CSS) alike -- one pair of tokens, every "which
+       track is this" color on the page reads from it. The -dim pair
+       is what each becomes while muted (#instrumentalWaveformImg.muted,
+       voiceWaveColor()) -- same "which color counts as dimmed" role
+       --parchment-dim already plays for --parchment, moving toward
+       whichever ground is closest (darker in dark mode, lighter in
+       light mode), not just "less saturated" in place. */
+    --music-wave: #aa6d18;
+    --music-wave-dim: #cab291;
+    --voice-wave: #1c609c;
+    --voice-wave-dim: #9fb9d1;
+
+    --track-music: var(--music-wave);
+    --track-voice: var(--voice-wave);
   }
 
   [data-bs-theme="dark"] {
@@ -137,6 +144,10 @@
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
+    --music-wave: #dfa849;
+    --music-wave-dim: #816431;
+    --voice-wave: #5fa2dd;
+    --voice-wave-dim: #3a6388;
     --tint-opacity: 0.666;
   }
 
@@ -917,7 +928,25 @@
   #instrumentalWaveform { grid-row: 1; }
   #vocalWaveform { grid-row: 2; }
 
-  .waveform img {
+  /* The instrumental waveform -- a plain colored silhouette now, not a
+     directly-displayed image: waveform_instrumental.png is itself just
+     a white shape on transparency (its own real pixels, confirmed by
+     inspection -- never tied to any of this page's own CSS colors),
+     so there was nothing here for a dedicated --music-wave color to
+     actually recolor until this became a mask instead of an <img> src.
+     mask-image paints background-color (below) through the PNG's own
+     alpha channel -- same visible shape, now driven by the same token
+     every other instrumental-colored thing on this page (the balance
+     gauge's own .balance-tri--music) already uses, instead of being
+     the one waveform with no real color of its own. */
+  #instrumentalWaveformImg {
+    background-color: var(--music-wave);
+    -webkit-mask-image: url(waveform_instrumental.png);
+    mask-image: url(waveform_instrumental.png);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
     position: absolute;
     top: 50%;
     height: var(--wave-height, 100%); /* set per-row from applyBalance()
@@ -926,30 +955,34 @@
       vertically (not top:0) so it grows/shrinks from the middle rather
       than just losing its bottom edge. */
     transform: translateY(-50%);
-    transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
     /* left/width set from JS: each track's real duration/offset as a
        percentage of the instrumental's total duration, so the two
        waveforms line up with their actual musical alignment. */
   }
 
-  .waveform img.muted {
+  #instrumentalWaveformImg.muted {
+    background-color: var(--music-wave-dim); /* same "which color counts
+      as muted" convention as .mute-btn.muted's own var(--parchment-dim)
+      -- not just the opacity drop below, which this page's OTHER muted
+      controls don't rely on alone either */
     opacity: 0.3;
     height: 100%; /* ignore --wave-height while muted -- a muted track
       has nothing to do with the instrumental/vocal balance the slider
       governs, so it shouldn't visually swell/shrink with it either;
-      more specific than .waveform img's own rule above, so this wins
-      outright, no !important needed. */
+      more specific than #instrumentalWaveformImg's own rule above, so
+      this wins outright, no !important needed. */
   }
 
   /* The vocal row's own waveform -- unlike the single, always-present
-     instrumental image above, it has to represent an arbitrary number
+     instrumental shape above, it has to represent an arbitrary number
      of vocal tracks at their own offsets (see renderVocalWaveforms()),
      so it spans the row's full width and draws itself rather than
-     being one positioned image. A track excluded by its OWN mute is
+     being one positioned shape. A track excluded by its OWN mute is
      simply never drawn into it -- but #muteVocal's master mute is a
      separate matter (see setVocalsMasterMuted()): it doesn't change
      what gets drawn, just dims the canvas as a whole, the same way
-     .waveform img.muted does for the instrumental's own image. */
+     #instrumentalWaveformImg.muted does for the instrumental's own. */
   .waveform canvas {
     position: absolute;
     top: 50%;
@@ -1350,7 +1383,7 @@
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-audible"></use></svg></span>Musique</button>
-    <div class="waveform" id="instrumentalWaveform"><img id="instrumentalWaveformImg" src="waveform_instrumental.png" alt=""></div>
+    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformImg" aria-hidden="true"></div></div>
     <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
       <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="svg/icons.svg#icon-muted"></use></svg></span>Texte</button>
       <div class="btn-group dropup" role="group">
@@ -1396,11 +1429,19 @@
 
   // A canvas fillStyle can't reference a CSS custom property directly
   // the way every other color on this page does -- renderVocalWaveforms()
-  // reads this instead of hardcoding the dark theme's own --phosphor hex,
-  // so the canvas waveform still switches with the live light/dark theme
-  // (see the script in <head>) like everything else here does.
-  function phosphorColor() {
-    return getComputedStyle(document.documentElement).getPropertyValue('--phosphor').trim();
+  // reads this instead of hardcoding a hex, so the canvas waveform still
+  // switches with the live light/dark theme (see the script in <head>)
+  // like everything else here does. vocalsMasterMuted (declared further
+  // down, read here regardless -- this is only ever CALLED later, once
+  // it's long since been assigned) picks --voice-wave-dim instead of
+  // --voice-wave, same "which color counts as muted" this page's other
+  // muted controls already use -- #muteVocal's own click handler calls
+  // renderVocalWaveforms() again (see setVocalsMasterMuted()) specifically
+  // so an already-drawn canvas actually repaints in the new color,
+  // not just fades via the CSS opacity .muted already applied before.
+  function voiceWaveColor() {
+    const name = vocalsMasterMuted ? '--voice-wave-dim' : '--voice-wave';
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
   const LINES = [
@@ -2320,8 +2361,14 @@
   // offset, as a fraction of the instrumental's total duration: the
   // image loaded above for the original, or whatever peaks data an
   // outside script supplied via setVocalTrackWaveform() for anything
-  // else. vocalsMasterMuted plays no part in this decision -- see
-  // setVocalsMasterMuted below for how it's represented instead.
+  // else. Both paths paint in voiceWaveColor() now, not whatever the
+  // source pixels already were -- waveform_vocal.png (the original's
+  // own image) is a real file with its own baked-in color, same
+  // problem waveform_instrumental.png had (see #instrumentalWaveformImg's
+  // own CSS) and the same fix in spirit, just the canvas version:
+  // 'source-in' repaints only where the just-drawn image was already
+  // non-transparent, preserving its own alpha (so antialiasing survives)
+  // while discarding its baked-in RGB entirely.
   function renderVocalWaveforms() {
     const total = audio.duration;
     const ctx = vocalWaveformCanvas.getContext('2d');
@@ -2335,15 +2382,18 @@
       ctx.globalAlpha = 0.55;
       if (t.waveform.type === 'image') {
         ctx.drawImage(t.waveform.img, x0, 0, w, vocalWaveformCanvas.height);
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = voiceWaveColor();
+        ctx.fillRect(x0, 0, w, vocalWaveformCanvas.height);
+        ctx.globalCompositeOperation = 'source-over'; // back to the
+          // default -- every OTHER draw call on this canvas (including
+          // this same loop's own 'peaks' branch, on a later track)
+          // assumes plain source-over, not this one track's own tint step
       } else if (t.waveform.type === 'peaks') {
         const peaks = t.waveform.peaks;
         const iw = Math.max(1, Math.round(w));
         const mid = vocalWaveformCanvas.height / 2;
-        ctx.fillStyle = phosphorColor(); // live --phosphor, not a
-          // hardcoded hex -- a canvas fillStyle can't reference a CSS
-          // custom property directly the way the rest of this page's
-          // colors do, so this reads it from the computed style instead,
-          // same value, same light/dark switching.
+        ctx.fillStyle = voiceWaveColor();
         for (let i = 0; i < iw; i++) {
           const [min, max] = peaks[Math.min(peaks.length - 1, Math.floor((i / iw) * peaks.length))];
           const y1 = mid + min * mid;
@@ -2475,6 +2525,11 @@
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     vocalWaveformCanvas.classList.toggle('muted', muted);
     syncVocalTracks(false);
+    renderVocalWaveforms(); // repaints in --voice-wave-dim/--voice-wave
+      // (see voiceWaveColor()) -- unlike the CSS .muted class just
+      // above, which fades whatever's already drawn, the COLOR a
+      // canvas's own pixels were painted in never changes on its own
+      // just because a class changed; this is what actually changes it.
     writeStoredBool('vocalsMasterMuted', muted);
   }
 

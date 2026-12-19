@@ -32,6 +32,8 @@
     --parchment: #221a0f;
     --parchment-dim: #7a6f58;
     --phosphor: #1f8a73;
+    --voice-wave: #1c609c;
+    --voice-wave-dim: #9fb9d1;
   }
 
   [data-bs-theme="dark"] {
@@ -39,6 +41,8 @@
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
+    --voice-wave: #5fa2dd;
+    --voice-wave-dim: #3a6388;
   }
 
   * { box-sizing: border-box; }
@@ -264,19 +268,41 @@
     bottom: 4px;
     border-radius: 2px;
     overflow: hidden;
-    /* background: color-mix(in srgb, var(--phosphor) 8%, transparent); */
-    border: 1px solid color-mix(in srgb, var(--phosphor) 30%, transparent);
+    /* background: color-mix(in srgb, var(--voice-wave) 8%, transparent); */
+    border: 1px solid color-mix(in srgb, var(--voice-wave) 30%, transparent);
   }
 
   .track-clip.builtin {
-    /* background: color-mix(in srgb, var(--parchment) 6%, transparent); */
-    border-color: color-mix(in srgb, var(--parchment) 25%, transparent);
+    /* background: color-mix(in srgb, var(--voice-wave) 6%, transparent); */
+    border-color: color-mix(in srgb, var(--voice-wave) 25%, transparent); /* same
+      hue as every other take's own border (above) now, just a touch
+      fainter -- these are all vocal recordings alike, the original
+      included, not a different track color of its own */
   }
 
-  .track-clip img, .track-clip canvas {
+  .track-clip canvas {
     width: 100%;
     height: 100%;
     display: block;
+  }
+
+  /* The "Original" row's own waveform -- see renderRow()'s own isVocals
+     branch -- waveform_vocal.png's own shape painted in --voice-wave,
+     not whatever color its own pixels already were (same fix as
+     index.html's own #instrumentalWaveformImg, same reasoning: a static
+     file's baked-in color can't track this page's live theme the way
+     an actual CSS color can, so this reads only its alpha channel). */
+  .wave-fill {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background-color: var(--voice-wave);
+    -webkit-mask-image: url(waveform_vocal.png);
+    mask-image: url(waveform_vocal.png);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
   }
 
   .track-row.is-muted .track-clip {
@@ -417,11 +443,13 @@
       const width = canvas.width, height = canvas.height;
       const g = canvas.getContext('2d');
       g.clearRect(0, 0, width, height);
-      // Live --phosphor, not a hardcoded hex -- a canvas fillStyle
-      // can't reference a CSS custom property directly, so this reads
-      // it from the computed style instead, same value, same
-      // light/dark switching as the rest of this page's colors.
-      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--phosphor').trim();
+      // Live --voice-wave (every take here is a vocal recording), not a
+      // hardcoded hex -- a canvas fillStyle can't reference a CSS custom
+      // property directly, so this reads it from the computed style
+      // instead, same value, same light/dark switching as the rest of
+      // this page's colors, and the same token index.html's own
+      // voiceWaveColor() reads for the karaoke page's own waveform.
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--voice-wave').trim();
       const step = Math.max(1, Math.floor(channelData.length / width));
       const mid = height / 2;
       for (let x = 0; x < width; x++) {
@@ -587,10 +615,14 @@
         const dur = await loadDuration(KaraokeDB.VOCALS_URL);
         clip.style.left = `${(row.offset / totalDuration) * 100}%`;
         clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
-        const img = document.createElement('img');
-        img.src = 'waveform_vocal.png';
-        img.alt = '';
-        clip.appendChild(img);
+        // A colored silhouette (.wave-fill, see its own CSS), not a
+        // directly-displayed <img> -- waveform_vocal.png is a real file
+        // with its own baked-in color, same fix as index.html's own
+        // #instrumentalWaveformImg: mask-image paints --voice-wave
+        // through the PNG's own alpha channel instead.
+        const fill = document.createElement('div');
+        fill.className = 'wave-fill';
+        clip.appendChild(fill);
       } else {
         const buffer = decodedBuffer = await decodeBlob(row.blob).catch(() => null);
         const dur = buffer ? buffer.duration : 1;
