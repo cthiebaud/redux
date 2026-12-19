@@ -123,15 +123,18 @@
     manageNeedsReload = false;
   });
 
-  // A plain edge tab, not a toolbar icon -- .rec-manage-handle itself
-  // is full viewport height and transparent, fixed over everything
-  // else (including the offcanvas/its backdrop, see its own CSS for
-  // the z-index reasoning -- deliberately kept reachable while open,
-  // rather than left to vanish under the panel it controls), but
-  // pointer-events:none: it claims no real screen space of its own
-  // (nothing to click except the button inside, which opts back in),
-  // rather than reserving a visible strip the way a real sidebar rail
-  // would.
+  // #iconRail -- index.html's own fixed right-edge column (see its own
+  // CSS/markup), not a handle of this file's own: that used to be
+  // .rec-manage-handle, built and owned entirely here, but
+  // #themeToggleBtn (a core feature, nothing to do with recording) now
+  // lives in that same rail, and it can't depend on this fully
+  // optional file (see this file's own top comment) ever having run.
+  // Appending into it instead of building a second, independent fixed
+  // column is also what stacks the two buttons correctly: #iconRail's
+  // own flex-direction:column + justify-content:flex-end puts whichever
+  // child is LATER in DOM order closest to the bottom, so #manageBtn,
+  // appended after #themeToggleBtn's own markup, lands below it with
+  // no pixel math between the two needed on either side.
   //
   // One svg, "‹⚙›" end to end -- not two separate ones reordered.
   // .rec-manage-icon-viewport (see its own CSS) is a fixed-width
@@ -142,8 +145,7 @@
   // one glyph-width to swap which pair shows, with a real CSS
   // transition doing the sliding -- not a swap of which two glyphs
   // exist, the way reordering two separate elements would be.
-  const manageHandle = document.createElement('div');
-  manageHandle.className = 'rec-manage-handle';
+  const iconRail = document.getElementById('iconRail');
 
   const manageBtn = document.createElement('button');
   manageBtn.type = 'button';
@@ -162,8 +164,7 @@
     </span>
   `;
 
-  manageHandle.appendChild(manageBtn);
-  document.body.appendChild(manageHandle);
+  iconRail.appendChild(manageBtn);
   manageOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
     manageBtn.classList.add('rec-manage-btn--open');
   });

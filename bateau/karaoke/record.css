@@ -109,44 +109,15 @@
   pointer-events: none;
 }
 
-/* A typical reveal tab, not a toolbar icon: fixed to the right edge of
-   the viewport, full height, but transparent and pointer-events:none
-   -- it claims no real screen space of its own (nothing underneath it
-   is blocked from clicks/scroll except where the button itself sits),
-   rather than reserving a visible rail the way an actual sidebar
-   would. ABOVE Bootstrap's own offcanvas/backdrop z-index (1045/1040)
-   on purpose -- deliberately kept reachable (and clickable, to close
-   again) while the offcanvas is open, rather than left to vanish
-   under the panel it controls, at the cost of this one floating over
-   a sliver of the open panel's own right edge.
-
-   Still full viewport height (for that reachability), but the button
-   itself now sits at the bottom, just above <footer> -- roughly where
-   the old [i] credits trigger used to be, before it moved to
-   manage.html (see index.html's own commit history). --footer-height
-   is index.html's own (updatePlayY(), kept live on resize), not
-   something this file could know on its own -- footer's real height
-   isn't a fixed rem sum (it's content-driven, e.g. the phase-table
-   readout relocating into it on small-screen landscape), so this
-   stays correct across orientations without duplicating that math
-   here. */
-.rec-manage-handle {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 2rem;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: calc(var(--footer-height, 0px));
-  background: transparent;
-  pointer-events: none;
-  z-index: 1050;
-}
-
+/* #iconRail (index.html's own fixed right-edge column, see its own
+   CSS/markup, and record.js's own top comment on why this button
+   appends into THAT rather than building its own fixed column the way
+   a former .rec-manage-handle here once did) already handles the
+   reveal-tab/pointer-events/z-index/footer-height mechanics -- this is
+   just the button itself, positioned the same way it always was
+   (margin-right/-bottom off the rail's own bottom-right corner). */
 .rec-manage-btn {
-  pointer-events: auto; /* opts back in against .rec-manage-handle's own none */
+  pointer-events: auto; /* opts back in against #iconRail's own none */
   appearance: none;
   background: none;
   border: none;

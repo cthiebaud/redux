@@ -8,13 +8,41 @@
      phase-color tokens below (which key off the same attribute) stay
      in sync with it. Set here, before any stylesheet loads, so the
      right palette is already in place for first paint -- not a change
-     applied visibly after the fact. -->
+     applied visibly after the fact.
+
+     #themeToggleBtn (markup further down, wiring in the main script)
+     can override this with an explicit choice, stored in localStorage
+     -- but ONLY stored while it actually disagrees with the system
+     preference below; the moment a forced choice equals the system's
+     own current value again, the stored key is removed instead of kept
+     around pointing at what's now just the default anyway. That's what
+     lets toggling back "undo" a forced choice rather than freezing it:
+     a later system change (this same mq's own 'change' handler, below)
+     is only actually visible while nothing is forced. window.KaraokeTheme
+     exposes current()/system()/toggle() for the button's own click
+     handler (and record.js, if it ever needs to know) -- defined here,
+     not there, since this has to run before first paint, long before
+     that button exists to attach a handler to. -->
 <script>
   (function () {
+    var KEY = 'forcedTheme';
     var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var apply = function () { document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light'); };
+    function system() { return mq.matches ? 'dark' : 'light'; }
+    function current() { return localStorage.getItem(KEY) || system(); }
+    function apply() { document.documentElement.setAttribute('data-bs-theme', current()); }
     apply();
     mq.addEventListener('change', apply);
+    window.KaraokeTheme = {
+      current: current,
+      system: system,
+      toggle: function () {
+        var next = current() === 'dark' ? 'light' : 'dark';
+        if (next === system()) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, next);
+        apply();
+        return next;
+      }
+    };
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1363,6 +1391,62 @@
       e.g. "block" to restore it, no markup/JS changes needed. */
   }
 
+  /* A plain edge tab, full viewport height but transparent and
+     pointer-events:none, same reasoning as record.css's own (now
+     former) .rec-manage-handle: claims no real screen space of its own,
+     rather than reserving a visible rail. flex-direction:column +
+     justify-content:flex-end stacks its children from the BOTTOM up in
+     DOM order -- #themeToggleBtn (markup above) first, so it's the one
+     further from flex-end, i.e. ABOVE whatever record.js appends after
+     it (.rec-manage-btn, see its own JS) -- no pixel math between the
+     two needed, just DOM order and this gap. z-index/footer-height
+     logic identical to .rec-manage-handle's own former reasoning:
+     above Bootstrap's offcanvas/backdrop (1045/1040) so it stays
+     reachable even while that's open, bottom-anchored to clear
+     <footer> via the same live --footer-height index.html's own
+     updatePlayY() already maintains. */
+  .icon-rail {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-bottom: calc(var(--footer-height, 0px));
+    pointer-events: none;
+    z-index: 1050;
+  }
+
+  .theme-toggle-btn {
+    pointer-events: auto; /* opts back in against .icon-rail's own none */
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0.33rem;
+    margin-right: 1.67rem; /* same offset from the rail's own right edge
+      as .rec-manage-btn's own margin-right -- keeps both buttons aligned
+      on the same vertical line */
+    display: flex;
+    align-items: center;
+    color: var(--parchment);
+    cursor: pointer;
+  }
+
+  .theme-toggle-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .theme-toggle-btn:hover {
+    /* same subtle hover affordance as every other clickable control on
+       this page (.nav-btn/.mute-btn/.play-overlay/record.css's own) */
+    filter: drop-shadow(0 0 0.35px currentColor);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     body, .facet { transition: none; }
   }
@@ -1413,6 +1497,22 @@
 </header>
 
 <div class="swipe-safe-zone" aria-hidden="true"></div>
+
+<!-- The page's own fixed right-edge icon rail -- a plain, always-present
+     column this page owns outright, not something record.js supplies:
+     that file is fully optional/droppable (see its own top comment),
+     so #themeToggleBtn -- a core feature, nothing to do with recording
+     -- can't live inside anything it creates. record.js, when it DOES
+     load, appends its own .rec-manage-btn into this SAME rail (see its
+     own JS) rather than building a second one of its own, so the two
+     buttons stack via plain flex order/gap, not independently-computed
+     pixel offsets -- #themeToggleBtn first in markup is what puts it
+     above .rec-manage-btn once that one's appended after it. -->
+<div class="icon-rail" id="iconRail">
+  <button type="button" class="theme-toggle-btn" id="themeToggleBtn">
+    <svg aria-hidden="true"><use></use></svg>
+  </button>
+</div>
 
 <main>
   <div class="stage">
@@ -1484,6 +1584,32 @@
   // time, well before anyone can reach bar 9, avoids that one-time
   // network+parse cost landing audibly on the first sung line.
   document.fonts.load("500 48px 'Bodoni Moda'");
+
+  // #themeToggleBtn -- window.KaraokeTheme itself (current()/system()/
+  // toggle()) is defined in <head> (see its own comment there), long
+  // before this button exists to wire a handler onto; this is just
+  // that wiring. The icon shown is always the TARGET of a click, not
+  // the current theme (a sun while dark -- click for light; a moon
+  // while light -- click for dark) -- see icons.svg's own comment on
+  // icon-sun/icon-moon. Resynced on every system-level change too
+  // (mq's own 'change' here, a separate listener from <head>'s own --
+  // both react to the same event, one setting data-bs-theme, this one
+  // just redrawing the icon from current(), which already accounts for
+  // whether a forced choice is masking that system change or not).
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  function updateThemeToggleIcon() {
+    const dark = window.KaraokeTheme.current() === 'dark';
+    const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+    themeToggleBtn.querySelector('use').setAttribute('href', `svg/icons.svg#icon-${dark ? 'sun' : 'moon'}`);
+    themeToggleBtn.title = label;
+    themeToggleBtn.setAttribute('aria-label', label);
+  }
+  updateThemeToggleIcon();
+  themeToggleBtn.addEventListener('click', () => {
+    window.KaraokeTheme.toggle();
+    updateThemeToggleIcon();
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeToggleIcon);
 
   const LINES = [
     "Comme je descendais des Fleuves impassibles,",
