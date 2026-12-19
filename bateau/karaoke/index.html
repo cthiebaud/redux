@@ -976,12 +976,11 @@
       (a previous version of this rule had both -- the dim color at a
       reduced opacity, composited over the phase-tinted strip behind it,
       read as barely different from the normal color at that same
-      opacity, not obviously "muted"). */
-    height: 100%; /* ignore --wave-height while muted -- a muted track
-      has nothing to do with the instrumental/vocal balance the slider
-      governs, so it shouldn't visually swell/shrink with it either;
-      more specific than #instrumentalWaveformImg's own rule above, so
-      this wins outright, no !important needed. */
+      opacity, not obviously "muted"). --wave-height still applies while
+      muted too (no height override here anymore) -- muting is purely a
+      "you won't hear this" signal, independent of the balance slider,
+      which keeps right on governing how tall EVERY track reads
+      regardless of which ones are actually audible. */
   }
 
   /* The vocal row's own waveform -- unlike the single, always-present
@@ -1001,14 +1000,6 @@
     height: var(--wave-height, 100%); /* see #instrumentalWaveformImg's own comment -- same mechanism, same reasoning */
     transform: translateY(-50%);
     display: block;
-  }
-
-  .waveform canvas.muted {
-    height: 100%; /* see #instrumentalWaveformImg.muted's own comment --
-      same reasoning, including dropping the opacity fade: this canvas
-      is already redrawn in --voice-wave-dim itself (see voiceWaveColor()/
-      setVocalsMasterMuted()), so an extra opacity drop here would be the
-      same double-dimming, washed-out-not-obviously-muted problem. */
   }
 
   .playhead {
@@ -2549,14 +2540,15 @@
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
-    vocalWaveformCanvas.classList.toggle('muted', muted);
     balanceGaugeEl.classList.toggle('gauge-voice-muted', muted);
     syncVocalTracks(false);
     renderVocalWaveforms(); // repaints in --voice-wave-dim/--voice-wave
-      // (see voiceWaveColor()) -- the CSS .muted class just above only
-      // ever affects --wave-height now (see its own CSS); the COLOR a
-      // canvas's own pixels were painted in never changes on its own
-      // just because a class changed, so this is what actually changes it.
+      // (see voiceWaveColor()) -- a canvas's own pixels never change
+      // color on their own just because something else changed, so
+      // this is what actually changes it. --wave-height (the balance
+      // slider's own effect on this canvas) is untouched by muting
+      // either way -- audibility and the balance slider are
+      // orthogonal, the canvas's own height says so now too.
     writeStoredBool('vocalsMasterMuted', muted);
   }
 
