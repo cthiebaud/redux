@@ -103,32 +103,31 @@
     /* The play/pause button's own size -- .play-overlay below. */
     --play-size: clamp(2.5rem, 10vmin, 4.25rem);
 
-    /* #balanceSlider's own lane width -- also the two regions' shared
-       footprint (see .balance-gauge) -- so this is the one number that
-       sizes the whole control; .tracks' own grid-template-columns
-       (both the base one and the mobile-portrait override) reads it
-       too, not a second hardcoded number there. */
-    --balance-w: 1.75rem;
-
     /* Each track's own dedicated color -- not --parchment/--phosphor
        (both already mean other things: the page's own primary text/
        icon color, and the one accent on the slider/dropdown-item
-       hover) -- amber for the instrumental, azure for the vocal, a
-       warm/cool pair that doesn't share a hue family with anything
-       else already in this palette (nor with each other). Used by
-       #instrumentalWaveformImg/voiceWaveColor() (the two waveforms
-       themselves) and .balance-tri--music/--voice (the balance gauge,
-       see its own CSS) alike -- one pair of tokens, every "which
-       track is this" color on the page reads from it. The -dim pair
-       is what each becomes while muted (#instrumentalWaveformImg.muted,
-       voiceWaveColor()) -- same "which color counts as dimmed" role
-       --parchment-dim already plays for --parchment, moving toward
-       whichever ground is closest (darker in dark mode, lighter in
-       light mode), not just "less saturated" in place. */
-    --music-wave: #aa6d18;
-    --music-wave-dim: #cab291;
-    --voice-wave: #1c609c;
-    --voice-wave-dim: #9fb9d1;
+       hover). Not an invented pair either anymore -- pulled from
+       .bg-image itself: the real photo's own sky/sea median colors,
+       sampled once per theme (light_sky/light_sea/dark_sky/dark_sea),
+       then cross-assigned -- light mode's own two tracks borrow DARK
+       mode's colors (dark_sea for music, dark_sky for voice) and vice
+       versa, so each theme's waveforms read as the OTHER theme's own
+       photograph showing through, not a color invented apart from it.
+       Used by #instrumentalWaveformImg/#vocalWaveformMask (the two
+       waveforms themselves, both mask-image + background-color -- see
+       either one's own CSS) and .balance-tri--music/--voice (the
+       balance gauge, see its own CSS) alike -- one pair of tokens,
+       every "which track is this" color on the page reads from it.
+       The -dim pair is what each becomes while muted
+       (#instrumentalWaveformImg.muted, #vocalWaveformMask.muted) --
+       same "which color counts as dimmed" role --parchment-dim
+       already plays for --parchment, moving toward whichever ground
+       is closest (darker in dark mode, lighter in light mode), not
+       just "less saturated" in place. */
+    --music-wave: #444;
+    --music-wave-dim: #999;
+    --voice-wave: #fff ;
+    --voice-wave-dim: #ccc;
   }
 
   [data-bs-theme="dark"] {
@@ -141,10 +140,12 @@
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
-    --music-wave: #dfa849;
-    --music-wave-dim: #816431;
-    --voice-wave: #5fa2dd;
-    --voice-wave-dim: #3a6388;
+
+    --voice-wave: #fff ;
+    --voice-wave-dim: #aaa;
+    --music-wave: #000;
+    --music-wave-dim: #333;
+
     --tint-opacity: 0.666;
   }
 
@@ -336,7 +337,7 @@
     margin-left: auto; /* right-aligned within .readout, like the old plain label */
     letter-spacing: 0.02em;
     table-layout: fixed;
-    width: 15.9rem; /* = sum of column widths below -- pinning it explicitly
+    /* width: 15.9rem; = sum of column widths below -- pinning it explicitly
       keeps columns truly fixed-width; without it, a table with auto
       width still grows a column to fit its content despite table-layout:
       fixed, as soon as a cell's text doesn't fit the declared width. */
@@ -344,7 +345,7 @@
 
   .phase-table th, .phase-table td {
     border: none;
-    padding: 0 0.95rem 0.15em; /* symmetric, left and right -- matches
+    padding: 0 0.8rem 0.15em; /* symmetric, left and right -- matches
       tr.values td below exactly, so headers reserve the same space as
       the value row's hover-reveal nav buttons and the two rows stay
       aligned within each fixed-width column, even though headers don't
@@ -456,9 +457,12 @@
       its children contained here instead of comparing directly
       against the page's root stacking order. */
     display: grid;
-    grid-template-columns: auto 1rem 1fr 1rem auto 1rem var(--balance-w); /* header
-      | gap | waveform | gap | .readout's own column (its default home
-      now -- see updateReadoutPlacement()) | gap | balance-slider lane */
+    grid-template-columns: auto 1rem 1fr 0 auto .5rem auto; /* header |
+      gap | waveform | NO gap | .readout's own column (its default home
+      now -- see updateReadoutPlacement()) | a tighter half-gap |
+      balance-slider lane, auto -- sized to match whatever width
+      .balance-slider-wrap's own CSS already declares, not a second
+      hardcoded number here too */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
     row-gap: 0.4rem; /* between the two rows only -- anything spanning
       grid-row: 1 / -1 (.timeline-map, .playhead, the bracket marks,
@@ -504,6 +508,17 @@
       same -.5rem on each. #timelineMap/.playhead stay flush at 0,
       unaffected -- this is this lane's own look, not .tracks' own
       row-stack's. */
+    width: 1.25rem; /* this control's own width, declared here and only
+      here now -- explicit, not left to the grid's own default stretch-
+      to-fill: .tracks' own grid-template-columns (both versions) has
+      this column as auto, sized to WHATEVER this declares, rather than
+      the other way around, and an auto track can only go by that if
+      there's an actual declared width to read -- every child here is
+      position:absolute, so this box has no in-flow content of its own
+      to size an auto track from. */
+    border: 1px solid gray;
+    border-radius: .5rem;
+      overflow: hidden;
   }
 
   /* The two regions together ARE the rectangle -- a shared boundary
@@ -570,6 +585,10 @@
     width: 100%;
     height: 100%;
     display: block;
+    /* opacity: var(--tint-opacity); 80% transparent -- the two triangles read as a
+      faint wash now, not a solid block, closer to this page's general
+      preference for translucent layers over the real photo/mix
+      underneath (.bg-tint, .play-overlay) than a fully opaque one. */
   }
 
   /* Each triangle is a gradient, dim at its own narrow (zero-width, "none
@@ -655,7 +674,7 @@
      the first time .readout moved around). */
   @media (aspect-ratio <= 1) and (max-width: 480px) {
     .tracks {
-      grid-template-columns: auto 1rem 1fr 1rem var(--balance-w);
+      grid-template-columns: auto 1rem 1fr 1rem auto;
     }
 
     .balance-slider-wrap {
@@ -717,8 +736,8 @@
     right: 0; /* flush with the lane's own right edge -- same as
       every other child here, so this lines up under it exactly rather
       than needing its own separate centering math. */
-    width: var(--balance-w);
-    height: 0;
+    left: 0;
+    /*height: 0; */
     transform: translateY(-50%); /* only vertical centering needed --
       width+right:0 already match the lane's own horizontal footprint */
     border-top: 1px solid var(--wave-frame-color); /* same look as
@@ -756,7 +775,7 @@
     align-items: center;
     justify-content: start;
     gap: 0.5rem;
-    min-width: 6rem; /* fixed, equal for both buttons despite "Musique"
+    /* min-width: 6rem; fixed, equal for both buttons despite "Musique"
       vs "Texte" differing in length -- so both rows' header columns
       (grid-template-columns' own first track, an auto size -- see
       .tracks) resolve to the same width regardless of which row's
@@ -915,8 +934,9 @@
       layout where flex:1 1 auto had to be stopped short by hand. */
     position: relative;
     height: 32px; /* fixed -- never driven by the balance slider, only
-      the waveform CONTENT inside is (see .waveform img/canvas below);
-      the row/container's own layout height must stay put regardless,
+      the waveform CONTENT inside is (see #instrumentalWaveformImg/
+      #vocalWaveformMask below); the row/container's own layout height
+      must stay put regardless,
       or #balanceSlider, .timeline-map and .playhead (all sized against
       .tracks' total height) would shift every time the slider moves. */
     overflow: hidden; /* also what clips a "swollen" waveform (see
@@ -948,7 +968,13 @@
      gauge's own .balance-tri--music) already uses, instead of being
      the one waveform with no real color of its own. */
   #instrumentalWaveformImg {
-    background-color: var(--music-wave);
+    background-color: color-mix(in srgb, var(--music-wave) calc(var(--instrumental-gain, 1) * 100%), var(--music-wave-dim)); /*
+      --instrumental-gain: 0 (silent, fully --music-wave-dim) .. 1 (this
+      side alone, full --music-wave) -- set alongside --wave-height in
+      applyBalance(), the exact same gain, so the color fades toward
+      dim right along with the height as the balance slider moves away
+      from this track, not just at the fixed two mute/unmute states
+      below. */
     -webkit-mask-image: url(waveform_instrumental.png);
     mask-image: url(waveform_instrumental.png);
     -webkit-mask-size: 100% 100%;
@@ -986,13 +1012,18 @@
   /* The vocal row's own waveform -- unlike the single, always-present
      instrumental shape above, it has to represent an arbitrary number
      of vocal tracks at their own offsets (see renderVocalWaveforms()),
-     so it spans the row's full width and draws itself rather than
-     being one positioned shape. A track excluded by its OWN mute is
-     simply never drawn into it -- but #muteVocal's master mute is a
-     separate matter (see setVocalsMasterMuted()): it doesn't change
-     what gets drawn, just dims the canvas as a whole, the same way
-     #instrumentalWaveformImg.muted does for the instrumental's own. */
-  .waveform canvas {
+     so its own mask-image is a PNG generated on the fly (that function's
+     own canvas.toDataURL(), at the end), not a static file -- same
+     mask-image + background-color split as #instrumentalWaveformImg
+     otherwise, same reasoning: the drawing code only ever has to care
+     about the SHAPE (which tracks, at which offsets), never the color,
+     which is live CSS from here down regardless of theme/mute state.
+     A track excluded by its OWN mute is simply never drawn into the
+     mask at all -- but #muteVocal's master mute is a separate matter
+     (see setVocalsMasterMuted()): it doesn't change the shape, just
+     swaps this whole thing to --voice-wave-dim, the same convention
+     #instrumentalWaveformImg.muted uses for the instrumental's own. */
+  #vocalWaveformMask {
     position: absolute;
     top: 50%;
     left: 0;
@@ -1000,6 +1031,18 @@
     height: var(--wave-height, 100%); /* see #instrumentalWaveformImg's own comment -- same mechanism, same reasoning */
     transform: translateY(-50%);
     display: block;
+    background-color: color-mix(in srgb, var(--voice-wave) calc(var(--vocal-gain, 1) * 100%), var(--voice-wave-dim)); /*
+      see #instrumentalWaveformImg's own comment -- same mechanism,
+      same reasoning, --vocal-gain instead of --instrumental-gain */
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transition: background-color 0.2s ease;
+  }
+
+  #vocalWaveformMask.muted {
+    background-color: var(--voice-wave-dim);
   }
 
   .playhead {
@@ -1397,7 +1440,7 @@
         <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
       </div>
     </div>
-    <div class="waveform" id="vocalWaveform"><canvas id="vocalWaveformCanvas" width="1200" height="32"></canvas></div>
+    <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" aria-hidden="true"></div></div>
     <div class="balance-slider-wrap">
       <svg class="balance-gauge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -1440,23 +1483,6 @@
   // time, well before anyone can reach bar 9, avoids that one-time
   // network+parse cost landing audibly on the first sung line.
   document.fonts.load("500 48px 'Bodoni Moda'");
-
-  // A canvas fillStyle can't reference a CSS custom property directly
-  // the way every other color on this page does -- renderVocalWaveforms()
-  // reads this instead of hardcoding a hex, so the canvas waveform still
-  // switches with the live light/dark theme (see the script in <head>)
-  // like everything else here does. vocalsMasterMuted (declared further
-  // down, read here regardless -- this is only ever CALLED later, once
-  // it's long since been assigned) picks --voice-wave-dim instead of
-  // --voice-wave, same "which color counts as muted" this page's other
-  // muted controls already use -- #muteVocal's own click handler calls
-  // renderVocalWaveforms() again (see setVocalsMasterMuted()) specifically
-  // so an already-drawn canvas actually repaints in the new color,
-  // not just fades via the CSS opacity .muted already applied before.
-  function voiceWaveColor() {
-    const name = vocalsMasterMuted ? '--voice-wave-dim' : '--voice-wave';
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  }
 
   const LINES = [
     "Comme je descendais des Fleuves impassibles,",
@@ -1962,7 +1988,19 @@
   const VOCAL_OFFSET = 17.9356 + 16.5089; // 34.4445
   const VOCAL_DRIFT_TOLERANCE = 0.15; // seconds; independent <audio> elements can drift
   const vocalAudio = document.getElementById('vocalAudio');
-  const vocalWaveformCanvas = document.getElementById('vocalWaveformCanvas');
+  const vocalWaveformMaskEl = document.getElementById('vocalWaveformMask');
+  // Detached -- never appended anywhere, drawn into purely to build
+  // #vocalWaveformMask's own mask-image (see renderVocalWaveforms()),
+  // the same role waveform_vocal.png's own static file plays for
+  // #instrumentalWaveformImg, just generated on the fly instead of
+  // being a file on disk (an arbitrary number of tracks at arbitrary
+  // offsets isn't something one static asset could represent). Drawing
+  // code only ever paints alpha/coverage into this -- never a color --
+  // so nothing here needs to know --voice-wave/-dim or the live theme
+  // at all; that's CSS's job now, on the element actually shown.
+  const vocalWaveformCanvas = document.createElement('canvas');
+  vocalWaveformCanvas.width = 1200;
+  vocalWaveformCanvas.height = 32;
   const vocalTracks = new Map(); // id -> { el, offset, muted, deletable, waveform }
   // muted:false here isn't "audible by default" -- it's "no per-track
   // mute of its own, ever" (nothing outside this page can address the
@@ -2375,48 +2413,58 @@
   // offset, as a fraction of the instrumental's total duration: the
   // image loaded above for the original, or whatever peaks data an
   // outside script supplied via setVocalTrackWaveform() for anything
-  // else. Both paths paint in voiceWaveColor() now, not whatever the
-  // source pixels already were -- waveform_vocal.png (the original's
-  // own image) is a real file with its own baked-in color, same
-  // problem waveform_instrumental.png had (see #instrumentalWaveformImg's
-  // own CSS) and the same fix in spirit, just the canvas version:
-  // 'source-in' repaints only where the just-drawn image was already
-  // non-transparent, preserving its own alpha (so antialiasing survives)
-  // while discarding its baked-in RGB entirely.
+  // else. Draws plain opaque shapes onto vocalWaveformCanvas (an
+  // in-memory canvas, never shown itself -- see its own declaration) --
+  // the actual fill color never matters here, only where each track
+  // leaves the canvas transparent vs not, because the ONLY thing this
+  // function's own output is used for is #vocalWaveformMask's own
+  // mask-image, right at the end: a live CSS background-color shows
+  // through wherever this left any alpha, so --voice-wave/-dim and the
+  // current theme are its problem, not this function's. One real
+  // consequence: waveform_vocal.png (the original's own image) has its
+  // own baked-in color, same as waveform_instrumental.png (see
+  // #instrumentalWaveformImg's own CSS) -- past versions of this
+  // function had to actively discard it (a source-in composite step);
+  // this one doesn't, since only that file's own alpha channel ever
+  // reaches the mask, its RGB is simply never looked at.
   function renderVocalWaveforms() {
     const total = audio.duration;
     const ctx = vocalWaveformCanvas.getContext('2d');
     ctx.clearRect(0, 0, vocalWaveformCanvas.width, vocalWaveformCanvas.height);
-    if (!total) return;
-    vocalTracks.forEach(t => {
-      if (t.muted || !t.waveform || !t.el.duration) return;
-      const x0 = (t.offset / total) * vocalWaveformCanvas.width;
-      const x1 = ((t.offset + t.el.duration) / total) * vocalWaveformCanvas.width;
-      const w = Math.max(1, x1 - x0);
-      ctx.globalAlpha = 0.55;
-      if (t.waveform.type === 'image') {
-        ctx.drawImage(t.waveform.img, x0, 0, w, vocalWaveformCanvas.height);
-        ctx.globalCompositeOperation = 'source-in';
-        ctx.fillStyle = voiceWaveColor();
-        ctx.fillRect(x0, 0, w, vocalWaveformCanvas.height);
-        ctx.globalCompositeOperation = 'source-over'; // back to the
-          // default -- every OTHER draw call on this canvas (including
-          // this same loop's own 'peaks' branch, on a later track)
-          // assumes plain source-over, not this one track's own tint step
-      } else if (t.waveform.type === 'peaks') {
-        const peaks = t.waveform.peaks;
-        const iw = Math.max(1, Math.round(w));
-        const mid = vocalWaveformCanvas.height / 2;
-        ctx.fillStyle = voiceWaveColor();
-        for (let i = 0; i < iw; i++) {
-          const [min, max] = peaks[Math.min(peaks.length - 1, Math.floor((i / iw) * peaks.length))];
-          const y1 = mid + min * mid;
-          const y2 = mid + max * mid;
-          ctx.fillRect(x0 + i, y1, 1, Math.max(1, y2 - y1));
+    if (total) {
+      vocalTracks.forEach(t => {
+        if (t.muted || !t.waveform || !t.el.duration) return;
+        const x0 = (t.offset / total) * vocalWaveformCanvas.width;
+        const x1 = ((t.offset + t.el.duration) / total) * vocalWaveformCanvas.width;
+        const w = Math.max(1, x1 - x0);
+        ctx.globalAlpha = 0.55;
+        if (t.waveform.type === 'image') {
+          ctx.drawImage(t.waveform.img, x0, 0, w, vocalWaveformCanvas.height);
+        } else if (t.waveform.type === 'peaks') {
+          const peaks = t.waveform.peaks;
+          const iw = Math.max(1, Math.round(w));
+          const mid = vocalWaveformCanvas.height / 2;
+          ctx.fillStyle = '#000'; // opaque -- any color works, see this
+            // function's own top comment; black is as arbitrary as any other
+          for (let i = 0; i < iw; i++) {
+            const [min, max] = peaks[Math.min(peaks.length - 1, Math.floor((i / iw) * peaks.length))];
+            const y1 = mid + min * mid;
+            const y2 = mid + max * mid;
+            ctx.fillRect(x0 + i, y1, 1, Math.max(1, y2 - y1));
+          }
         }
-      }
-      ctx.globalAlpha = 1;
-    });
+        ctx.globalAlpha = 1;
+      });
+    }
+    // toDataURL(), not a direct canvas-to-canvas/CSS link -- mask-image
+    // needs a URL, and this (an in-memory, off-DOM canvas) has no src
+    // of its own the way an <img> would. Cheap enough to redo on every
+    // call (a 1200x32 PNG encode) -- this only ever runs on discrete
+    // events (a track's waveform arriving, one added/removed/muted),
+    // never per-frame.
+    const maskUrl = `url(${vocalWaveformCanvas.toDataURL()})`;
+    vocalWaveformMaskEl.style.maskImage = maskUrl;
+    vocalWaveformMaskEl.style.webkitMaskImage = maskUrl;
   }
 
   // ---- mute buttons: a plain, independent on/off per track, not a
@@ -2457,7 +2505,7 @@
   const balanceGaugeEl = balanceSliderWrap.querySelector('.balance-gauge'); // .gauge-music-muted/.gauge-voice-muted
     // live here -- see applyInstrumentalMuteState()/setVocalsMasterMuted()
   const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
-  const vocalWaveformEl = document.getElementById('vocalWaveformCanvas').closest('.waveform');
+  const vocalWaveformEl = vocalWaveformMaskEl.closest('.waveform');
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
     const t = value / 100;
@@ -2490,6 +2538,16 @@
     // separate curve or arbitrary "swollen" ratio needed.
     instrumentalWaveformEl.style.setProperty('--wave-height', `${instrumentalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
     vocalWaveformEl.style.setProperty('--wave-height', `${vocalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
+    // Same two gains, read by #instrumentalWaveformImg/#vocalWaveformMask's
+    // own background-color (see either one's CSS) -- plain 0..1, not
+    // the *Math.SQRT2 height already is, since color-mix()'s own
+    // percentage argument is exactly the fraction of --music-wave/
+    // --voice-wave wanted, no further scaling. Set on the SAME .waveform
+    // container --wave-height already is (custom properties inherit),
+    // not on #instrumentalWaveformImg/#vocalWaveformMask directly --
+    // one setProperty each, like --wave-height's own.
+    instrumentalWaveformEl.style.setProperty('--instrumental-gain', instrumentalBalanceGain);
+    vocalWaveformEl.style.setProperty('--vocal-gain', vocalBalanceGain);
     writeStoredNumber('balance', value);
   }
   // A range input can't physically resist the cursor, so the "magnet"
@@ -2533,22 +2591,22 @@
   // #muteVocal's own handler -- the one function that changes
   // vocalsMasterMuted, the master switch over every vocal track's
   // audibility (see its own declaration above) and over the whole
-  // waveform canvas's dimming, uniformly, regardless of how many
-  // tracks exist or what any one of them's own t.muted says.
+  // waveform's own dimming, uniformly, regardless of how many tracks
+  // exist or what any one of them's own t.muted says.
   function setVocalsMasterMuted(muted) {
     vocalsMasterMuted = muted;
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     balanceGaugeEl.classList.toggle('gauge-voice-muted', muted);
+    vocalWaveformMaskEl.classList.toggle('muted', muted); // swaps
+      // --voice-wave for --voice-wave-dim (see its own CSS) -- live CSS
+      // now, same as #instrumentalWaveformImg.muted, not something that
+      // needs the SHAPE (renderVocalWaveforms()) redrawn to take effect:
+      // muting never changes which tracks are in the mask, just the
+      // color painted through it, which --wave-height (the balance
+      // slider's own, separate effect) is untouched by either way.
     syncVocalTracks(false);
-    renderVocalWaveforms(); // repaints in --voice-wave-dim/--voice-wave
-      // (see voiceWaveColor()) -- a canvas's own pixels never change
-      // color on their own just because something else changed, so
-      // this is what actually changes it. --wave-height (the balance
-      // slider's own effect on this canvas) is untouched by muting
-      // either way -- audibility and the balance slider are
-      // orthogonal, the canvas's own height says so now too.
     writeStoredBool('vocalsMasterMuted', muted);
   }
 
@@ -2578,20 +2636,6 @@
   audio.addEventListener('loadedmetadata', renderVocalWaveforms);
   vocalAudio.addEventListener('loadedmetadata', renderVocalWaveforms);
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
-
-  // #instrumentalWaveformImg's own --music-wave (a live CSS background-
-  // color) repaints on its own the instant data-bs-theme flips -- no JS
-  // needed. This canvas doesn't: voiceWaveColor() only ever runs at the
-  // moment renderVocalWaveforms() is actually called, so its drawn
-  // pixels stay whatever color they were painted in last, theme switch
-  // or not, until something re-invokes it. A MutationObserver, not
-  // another 'change' listener on the same matchMedia the <head> script
-  // already has one of -- this reacts to data-bs-theme itself, so it
-  // stays correct regardless of what ends up flipping it (that one
-  // listener today, a manual toggle later), and doesn't need to be kept
-  // in sync with that separate script by hand.
-  new MutationObserver(() => renderVocalWaveforms())
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
 
   // Widens MAX_BAR/NAV_MAX/HAS_END_BOUNDARY (see their declarations)
   // once the real audio length is known: as many extra full-bar-length
