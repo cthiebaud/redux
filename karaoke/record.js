@@ -5,10 +5,10 @@
 // elements or closures, except to find .play-container (to drop its
 // own arm toggle into, stacked right above #playBtn -- same
 // horizontal center, same size as the play/pause glyph itself, see
-// .rec-arm-square's own CSS) and #iconRail (index.html's own fixed
-// right-edge column, to append the manage button into -- see its own
-// comment further down for why that's not a handle of this file's own
-// anymore). That's what makes this droppable at zero cost: delete this
+// .rec-arm-square's own CSS) and #iconRail (index.html's own second
+// .play-container instance, to append the manage button into -- see
+// its own comment further down for why that's not a handle of this
+// file's own anymore). That's what makes this droppable at zero cost: delete this
 // file, db.js, record.css, manage.html and the handful of tags that
 // reference them -- nothing else needs to change.
 //
@@ -89,12 +89,6 @@
   shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-share"></use></svg>`;
   playContainer.appendChild(shareBtn);
 
-  // .play-row just grew (armBtn/shareBtn above) -- its own --rail-top/
-  // --rail-height (see #iconRail's own CSS) were measured before this
-  // ran, so they're stale until recomputed against the DOM as it
-  // actually ends up.
-  window.Karaoke.refreshLayout();
-
   // Chrome-tab juggling (named windows, window.open reuse, window.name
   // surviving navigation...) turned out to be more trouble than it's
   // worth for what's really just "show the manager over this page."
@@ -154,18 +148,19 @@
     manageNeedsReload = false;
   });
 
-  // #iconRail -- index.html's own fixed right-edge column (see its own
-  // CSS/markup), not a handle of this file's own: that used to be
+  // #iconRail -- index.html's own markup, a second .play-container
+  // instance (see its own CSS) sitting alongside the real one inside
+  // .play-row, not a handle of this file's own: that used to be
   // .rec-manage-handle, built and owned entirely here, but
   // #themeToggleBtn (a core feature, nothing to do with recording) now
-  // lives in that same rail, and it can't depend on this fully
+  // lives in that same column, and it can't depend on this fully
   // optional file (see this file's own top comment) ever having run.
-  // Appending into it instead of building a second, independent fixed
-  // column is also what stacks the two buttons correctly: #iconRail's
-  // own flex-direction:column + justify-content:flex-end puts whichever
-  // child is LATER in DOM order closest to the bottom, so #manageBtn,
-  // appended after #themeToggleBtn's own markup, lands below it with
-  // no pixel math between the two needed on either side.
+  // Appending into it instead of building a second, independent column
+  // is also what stacks the two buttons correctly: .play-container's
+  // own flex-direction:column puts children in plain DOM order top to
+  // bottom, so #manageBtn, appended after #themeToggleBtn's own markup,
+  // lands below it with no pixel math between the two needed on either
+  // side.
   //
   // One svg, "‹⚙›" end to end -- not two separate ones reordered.
   // .rec-manage-icon-viewport (see its own CSS) is a fixed-width

@@ -401,14 +401,14 @@
       to size an auto track from. */
     /* border: 1px solid gray;
     border-radius: .5rem; */
-    overflow: hidden;
+    overflow: visible; /* explicit, not left to the default, so it reads
+      as a deliberate choice -- .balance-thumb (see its own CSS) is
+      allowed to spill past this box's own top/bottom edge at the two
+      ends of its travel (--balance-t near 0 or 1) rather than being
+      clipped there. Nothing else here actually reaches past this box's
+      own bounds (the gauge SVG fills it exactly, the center-dot sits
+      flush), so this only changes the thumb's own look in practice. */
     opacity: .5;
-    /* Same cross-section alignment as .mute-icon above, mirrored on the
-       other edge: lines this control's own center up with #themeToggleBtn/
-       .rec-manage-btn's shared vertical line on #iconRail, which this
-       grid column has no ancestor in common with. --balance-align-dx is
-       measured in JS, see alignRailColumns() in karaoke.js. */
-    transform: translateX(var(--balance-align-dx, 0px));
   }
 
   /* The two regions together ARE the rectangle -- a shared boundary
@@ -525,6 +525,16 @@
     pointer-events: none; /* decorative -- #balanceSlider (invisible,
       z-index:2, see its own CSS) is what actually receives the drag,
       wherever in the lane it lands */
+    z-index: 21; /* above every other z-indexed thing .tracks' own
+      stacking context contains (.playhead's own 20 is the previous
+      ceiling) -- .tracks establishes that context itself (z-index:0,
+      see its own CSS), so nothing outside it can ever outrank this
+      regardless of how high it goes. Needed now that
+      .balance-slider-wrap's own overflow:visible (see its CSS) lets
+      this spill past the lane's own edges at the extremes of its
+      travel, rather than being clipped there -- without this, that
+      overflow could land behind a neighboring element instead of
+      visibly on top of it. */
   }
 
   /* .readout's default home (see updateReadoutPlacement()) -- a
@@ -591,10 +601,13 @@
       below (deliberate, for the horizontal scrub bar) -- #balanceSlider
       wins on specificity regardless of source order, but still needs
       its own explicit value to actually do so. */
-    z-index: 2; /* above .balance-tri--music/--voice/.balance-thumb and
-      .balance-center-dot (all pointer-events:none) -- moot for hit-
-      testing (none of them can ever intercept this), just keeps this
-      the thing a browser's own "inspect element" lands on first */
+    z-index: 2; /* above .balance-tri--music/--voice and
+      .balance-center-dot (all pointer-events:none, same as
+      .balance-thumb -- now visually above this at z-index:21, see its
+      own CSS, but still just as unreachable to a click, which is all
+      that actually matters here: pointer-events:none takes a layer out
+      of hit-testing regardless of paint order, so this is still what
+      receives every drag, wherever in the lane it lands) */
     -webkit-appearance: slider-vertical;
     opacity: 0;
     cursor: pointer;
@@ -630,9 +643,12 @@
       .wave-frame-corner/.wave-frame-tee (inherited from .tracks) --
       a short horizontal tick instead of a dot, same color/thickness
       as the bracket frame elsewhere in here. */
-    z-index: 3; /* above .balance-thumb (no z-index of its own, so 0)
-      -- stays visible as a reference even with the thumb sitting at
-      dead center (value 50), its own most common resting position */
+    z-index: 3; /* .balance-thumb now sits above this (z-index:21, see
+      its own CSS) rather than the other way around, so this tick is
+      covered by the thumb itself at dead center (value 50) instead of
+      staying visible through it -- an accepted trade-off against
+      keeping the thumb reliably on top everywhere else along its
+      travel. Still above everything else in this lane regardless. */
     pointer-events: none;
   }
 
@@ -1082,22 +1098,59 @@
     padding: 0 1rem;
     display: flex;
     align-items: center;
+    justify-content: space-between; /* .play-container flush left,
+      #iconRail flush right -- a second .play-container instance now
+      (see index.html's own markup), not an independently fixed-position
+      column -- the same align-items:center above that already centers
+      .play-container's own stack vertically centers #iconRail's pair
+      the same way, for free. */
     gap: 1rem;
     background: transparent;
     pointer-events: none;
   }
 
+  /* A plain vertical stack -- shared by the play/record-arm/share
+     column AND #iconRail (index.html's own theme/record-manage pair,
+     see its own markup): both are just "a few differently-sized
+     controls, stacked," with nothing else distinguishing them, so one
+     class serves both rather than a near-duplicate dedicated
+     .icon-rail. align-items:center keeps the play/record-arm/share
+     stack's children horizontally centered on each other regardless of
+     width (record.js's rec-arm-square vs #playBtn's own larger circle);
+     #iconRail overrides this to flex-end below, flush with its own
+     right edge instead, since #themeToggleBtn/.rec-manage-btn's own
+     icons sit at the END of each button's content box, not centered in
+     it -- flex-end on the box is what lines THOSE up with each other,
+     where centering the boxes themselves would not. A no-op with a
+     single child alone (nothing for gap to apply to). */
   .play-container {
     display: flex;
-    flex-direction: column; /* stacks the optional record-arm toggle
-      (record.js, if loaded) directly above #playBtn, rather than
-      beside it -- align-items centers it to the same horizontal
-      center regardless of the two differing in width. A no-op with
-      just #playBtn alone (one child, nothing for gap to apply to). */
+    flex-direction: column;
     align-items: center;
     gap: 1rem;
     background: transparent;
     pointer-events: auto; /* opts back in -- see .play-row's own comment */
+    z-index: 1050; /* only matters for #iconRail's own instance of this
+      class -- keeps #themeToggleBtn/.rec-manage-btn reachable above
+      Bootstrap's offcanvas/backdrop (1045/1040) while that's open.
+      z-index applies to a flex item the same as a positioned element,
+      no position of its own needed for it to take effect; harmless on
+      the play/record-arm/share stack, which never overlaps anything
+      that would care. */
+  }
+
+  #iconRail {
+    align-items: flex-end;
+  }
+
+  /* 0 left/right instead of .theme-toggle-btn/.rec-manage-btn's own
+     former 0.33rem each-side padding: with align-items:flex-end above,
+     horizontal padding on either button would just push ITS icon left
+     of the other's by that same amount, undoing the flush-right
+     alignment the override is for. Vertical padding (click-target
+     height) is unaffected, kept as it was. */
+  #iconRail > button {
+    padding: 0.33rem 0;
   }
 
   .play-overlay {
@@ -1245,51 +1298,10 @@
       e.g. "block" to restore it, no markup/JS changes needed. */
   }
 
-  /* A plain edge tab, transparent and pointer-events:none, same
-     reasoning as record.css's own (now former) .rec-manage-handle:
-     claims no real screen space of its own, rather than reserving a
-     visible rail. flex-direction:column + justify-content:center
-     stacks its children from the middle out in DOM order --
-     #themeToggleBtn (markup above) first, so it's the one above
-     whatever record.js appends after it (.rec-manage-btn, see its own
-     JS) -- no pixel math between the two needed, just DOM order and
-     this gap.
-
-     top/height, not the full viewport (old top:0/bottom:0), so the
-     pair centers on .play-row's own band instead of hugging the
-     bottom of the screen -- --rail-top/--rail-height are JS-measured
-     off .play-row's own getBoundingClientRect() (see updatePlayY() in
-     karaoke.js), the same band the left column's rec-arm-btn/
-     play-overlay/rec-share-btn stack already occupies, so both
-     columns read as filling the same row rather than one hugging the
-     bottom and the other floating independently. z-index logic
-     identical to .rec-manage-handle's own former reasoning: above
-     Bootstrap's offcanvas/backdrop (1045/1040) so it stays reachable
-     even while that's open. */
-  .icon-rail {
-    position: fixed;
-    top: var(--rail-top, 0);
-    height: var(--rail-height, 100%);
-    right: 0;
-    width: 2rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    pointer-events: none;
-    z-index: 1050;
-  }
-
   .theme-toggle-btn {
-    pointer-events: auto; /* opts back in against .icon-rail's own none */
     appearance: none;
     background: none;
     border: none;
-    padding: 0.33rem;
-    margin-right: 1.2rem; /* same offset from the rail's own right edge
-      as .rec-manage-btn's own margin-right -- keeps both buttons aligned
-      on the same vertical line */
     display: flex;
     align-items: center;
     color: var(--parchment);

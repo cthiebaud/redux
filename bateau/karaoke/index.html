@@ -223,22 +223,6 @@
 
 <div class="swipe-safe-zone" aria-hidden="true"></div>
 
-<!-- The page's own fixed right-edge icon rail -- a plain, always-present
-     column this page owns outright, not something record.js supplies:
-     that file is fully optional/droppable (see its own top comment),
-     so #themeToggleBtn -- a core feature, nothing to do with recording
-     -- can't live inside anything it creates. record.js, when it DOES
-     load, appends its own .rec-manage-btn into this SAME rail (see its
-     own JS) rather than building a second one of its own, so the two
-     buttons stack via plain flex order/gap, not independently-computed
-     pixel offsets -- #themeToggleBtn first in markup is what puts it
-     above .rec-manage-btn once that one's appended after it. -->
-<div class="icon-rail" id="iconRail">
-  <button type="button" class="theme-toggle-btn" id="themeToggleBtn">
-    <svg aria-hidden="true"><use></use></svg>
-  </button>
-</div>
-
 <main>
   <div class="stage">
     <div class="cylinder" id="cylinder"></div>
@@ -246,6 +230,25 @@
   <div class="play-row">
     <div class="play-container">
       <button class="play-overlay" id="playBtn" aria-label="Lecture"><svg><use href="/karaoke/svg/icons.svg#icon-play"></use></svg></button>
+    </div>
+    <!-- The page's own right-edge icon column -- a second instance of
+         .play-container's own plain centered-stack pattern (see its own
+         CSS), not a dedicated class of its own: sibling of the real
+         .play-container inside .play-row, positioned by that row's own
+         flex (flush right where .play-container sits flush left), same
+         as everything else in this row. Not something record.js
+         supplies: that file is fully optional/droppable (see its own
+         top comment), so #themeToggleBtn -- a core feature, nothing to
+         do with recording -- can't live inside anything it creates.
+         record.js, when it DOES load, appends its own .rec-manage-btn
+         into this SAME column (see its own JS) rather than building one
+         of its own, so the two buttons stack via plain flex order/gap --
+         #themeToggleBtn first in markup is what puts it above
+         .rec-manage-btn once that one's appended after it. -->
+    <div class="play-container" id="iconRail">
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn">
+        <svg aria-hidden="true"><use></use></svg>
+      </button>
     </div>
   </div>
 </main>
