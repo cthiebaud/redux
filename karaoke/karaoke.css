@@ -498,28 +498,24 @@
   .balance-tri--music { fill: url(#balanceMusicGrad); }
   .balance-tri--voice { fill: url(#balanceVoiceGrad); }
 
-  /* The actual thumb -- not a circle after all, a horizontal bar,
-     precisely .playhead's own hashed look (see the shared background
-     rule below, shared with .playhead's own CSS rather than a second
-     copy of the same gradient) just turned 90°: that one marks a
-     moment along the waveforms' own horizontal axis with a vertical
-     bar, this one marks a value along the balance lane's own vertical
-     axis with a horizontal one -- same thickness (4px), same
-     diagonal hash, same meaning (a precise marker, not a filled
-     region). */
+  /* The actual thumb -- a small icon (svg/icons.svg#icon-balance-mark),
+     sized well under the lane's own 1.25rem width
+     (.balance-slider-wrap) so it reads as a mark IN the lane, not a
+     bar spanning it. */
   .balance-thumb {
     position: absolute;
-    left: 0;
-    width: 100%;
-    height: 4px;
+    left: 50%;
+    width: 0.8rem;
+    height: 0.8rem;
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
       (bottom, all vocal) .. 1 (top, all instrumental) -- see
       applyBalance(). Unclamped, same as .playhead's own margin-left --
-      a 4px bar landing exactly at 0% or 100% only overshoots by half
-      its own negligible thickness, same trade-off already accepted
-      there. */
-    transform: translateY(-50%); /* centers the bar ON the computed
-      position, same convention as .balance-center-dot's own */
+      a tiny overshoot past 0%/100% is negligible against the icon's
+      own small size, same trade-off already accepted there. */
+    transform: translate(-50%, -50%); /* centers the icon on both axes
+      over the computed position */
+    border-radius: 50%; /* the icon's own circle already clips its
+      checkerboard to round -- this is only a safety backstop */
     pointer-events: none; /* decorative -- #balanceSlider (invisible,
       z-index:2, see its own CSS) is what actually receives the drag,
       wherever in the lane it lands */
@@ -957,12 +953,7 @@
        to land on a wrong position before correcting itself. */
   }
 
-  /* The hashed look itself -- shared with .balance-thumb (the balance
-     lane's own value marker, see its own CSS), not a second copy of
-     the same gradient: that one is this one turned 90°, same
-     thickness, same meaning, not just a similar look arrived at
-     separately. */
-  .playhead, .balance-thumb {
+  .playhead {
     background: repeating-linear-gradient(
       45deg,
       var(--parchment) 0px,
