@@ -32,11 +32,33 @@
      reflect: #balanceSlider is a native <input type=range>, not an
      SVG, so this is a plain drawn approximation of it for the guide
      only.
-     icon-balance-mark is a plain geometric construction (a circle
-     quartered into a black/white checkerboard), not traced from any
-     third-party file — fixed two-tone, not fill="currentColor" like
-     the rest of this sprite, since both colors are the point of the
-     mark rather than something the page's own theme should recolor. -->
+     icon-periscope is svgrepo.com's own periscope icon
+     (periscope-svgrepo-com-edited.svg, this same folder), trimmed down
+     from the original (periscope-svgrepo-com.svg, also here): the
+     eyepiece/tube above the lens and the little boat-on-waves glyph
+     inside it are both gone, and the wavy scalloped line left behind
+     after that removal (bottom of the lens' inner circle) is redrawn
+     as a plain arc — just the lens ring and its two side handles
+     remain. Two departures of its own from the original: the inner
+     lens ring's own fill is the same wave-frame-color custom property
+     .wave-frame-corner/.wave-frame-tee/.balance-center-dot already
+     share (see .tracks' own CSS), not fill="currentColor" like the
+     rest of this sprite (the outer ring/handles here still are); and a
+     second, plain ring shape (an evenodd circle-in-a-circle, no
+     relation to either original path) fills the gap between that inner
+     ring's own outer edge and the outer ring's inner edge with the
+     same wave-frame-color, rather than leaving that gap empty. A third
+     addition, painted first (i.e. underneath both of those): another
+     evenodd ring (same technique, same two radii as the inner lens
+     ring and the gap ring combined) filled with the ink custom
+     property (the page's own base background, see :root) instead of
+     wave-frame-color — an opaque backing for just that band, not the
+     lens' own open center, which stays genuinely see-through on
+     purpose. #playhead's own consumer (.balance-thumb) sits directly
+     over #timelineMap's own colored phase map (same grid column, see
+     .tracks); without this backing, THAT would show through
+     wave-frame-color's own deliberate translucency instead of this
+     icon's intended dim-frame tint reading clearly against it. -->
 <svg xmlns="http://www.w3.org/2000/svg">
   <!-- A drawn shape, not a ▶ text glyph: a font's own glyph metrics
        rarely center the visible ink within its character cell, so
@@ -98,13 +120,31 @@
   </symbol>
   <!-- the moon shows while light, offering dark — see icon-sun's own comment above. -->
   <symbol id="icon-moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.9955 11.7115L22.2448 11.6721C22.2326 11.2847 22.0414 10.9249 21.7272 10.698C21.413 10.4711 21.0113 10.4029 20.6397 10.5132L20.9955 11.7115ZM12.2885 3.00454L13.4868 3.36028C13.5971 2.98873 13.5289 2.58703 13.302 2.2728C13.0751 1.95857 12.7153 1.76736 12.3279 1.75516L12.2885 3.00454ZM20.6397 10.5132C20.1216 10.667 19.5716 10.75 19 10.75V13.25C19.815 13.25 20.6046 13.1314 21.3512 12.9098L20.6397 10.5132ZM19 10.75C15.8244 10.75 13.25 8.17564 13.25 5H10.75C10.75 9.55635 14.4437 13.25 19 13.25V10.75ZM13.25 5C13.25 4.42841 13.333 3.87841 13.4868 3.36028L11.0902 2.64879C10.8686 3.39542 10.75 4.18496 10.75 5H13.25ZM12 4.25C12.0834 4.25 12.1665 4.25131 12.2492 4.25392L12.3279 1.75516C12.219 1.75173 12.1097 1.75 12 1.75V4.25ZM4.25 12C4.25 7.71979 7.71979 4.25 12 4.25V1.75C6.33908 1.75 1.75 6.33908 1.75 12H4.25ZM12 19.75C7.71979 19.75 4.25 16.2802 4.25 12H1.75C1.75 17.6609 6.33908 22.25 12 22.25V19.75ZM19.75 12C19.75 16.2802 16.2802 19.75 12 19.75V22.25C17.6609 22.25 22.25 17.6609 22.25 12H19.75ZM19.7461 11.7508C19.7487 11.8335 19.75 11.9166 19.75 12H22.25C22.25 11.8903 22.2483 11.781 22.2448 11.6721L19.7461 11.7508Z"/></symbol>
-  <symbol id="icon-balance-mark" viewBox="0 0 16 16">
-    <clipPath id="icon-balance-mark-clip"><circle cx="8" cy="8" r="8"/></clipPath>
-    <g clip-path="url(#icon-balance-mark-clip)">
-      <rect width="8" height="8" fill="#000"/>
-      <rect x="8" width="8" height="8" fill="#fff"/>
-      <rect y="8" width="8" height="8" fill="#fff"/>
-      <rect x="8" y="8" width="8" height="8" fill="#000"/>
-    </g>
+  <symbol id="icon-periscope" viewBox="0 0 512 375.46699" fill="currentColor">
+    <path fill="var(--ink)" fill-rule="evenodd" transform="translate(0 -136.533)" d="M256,494.933A170.667,170.667,0,1,1,256,153.6
+      A170.667,170.667,0,1,1,256,494.933M256,460.8A136.533,136.533,0,1,0,256,187.734
+      A136.533,136.533,0,1,0,256,460.8"/>
+    <path fill="var(--wave-frame-color)" transform="translate(0 -136.533)" d="M256,170.667c-84.693,0-153.6,68.907-153.6,153.6c0,14.916,2.244,29.295,6.221,42.931
+      c0.068,0.495,0.213,0.947,0.375,1.417C128.077,431.753,186.735,477.867,256,477.867c84.693,0,153.6-68.907,153.6-153.6
+      S340.693,170.667,256,170.667z M256,460.8A136.533,136.533,0,0,1,119.467,324.267A136.533,136.533,0,0,1,256,187.734
+      A136.533,136.533,0,0,1,392.533,324.267A136.533,136.533,0,0,1,256,460.8Z"/>
+    <path fill="var(--wave-frame-color)" fill-rule="evenodd" transform="translate(0 -136.533)" d="M256,494.933A170.667,170.667,0,1,1,256,153.6
+      A170.667,170.667,0,1,1,256,494.933M256,477.867A153.6,153.6,0,1,0,256,170.667
+      A153.6,153.6,0,1,0,256,477.867"/>
+    <path transform="translate(0 -136.533)" d="M477.867,290.133h-37.427c-16.068-87.876-92.587-153.6-184.439-153.6c-90.598,0-168.516,65.562-184.516,153.6h-37.35
+      C15.309,290.133,0,305.442,0,324.267C0,343.091,15.309,358.4,34.133,358.4h37.427C87.629,446.276,164.156,512,256,512
+      c90.735,0,168.619-65.562,184.465-153.6h37.402c18.825,0,34.133-15.309,34.133-34.133
+      C512,305.442,496.691,290.133,477.867,290.133z M477.867,341.333h-44.484c-0.375,0-0.7,0.171-1.058,0.213
+      c-0.597,0.077-1.178,0.154-1.724,0.35c-0.503,0.171-0.93,0.418-1.382,0.683c-0.503,0.282-0.973,0.555-1.399,0.939
+      c-0.401,0.35-0.717,0.751-1.041,1.169c-0.341,0.435-0.666,0.862-0.922,1.365c-0.256,0.503-0.41,1.041-0.555,1.604
+      c-0.102,0.358-0.316,0.666-0.367,1.041C413.406,432.068,340.779,494.933,256,494.933c-91.324,0-166.212-71.39-170.479-162.534
+      c-0.213-4.702-4.139-8.226-8.917-8.124c-4.71,0.222-8.346,4.215-8.132,8.926c0.128,2.748,0.538,5.419,0.785,8.132H34.133
+      c-9.412,0-17.067-7.654-17.067-17.067c0-9.412,7.654-17.067,17.067-17.067h44.416c0.384,0,0.717-0.171,1.092-0.222
+      c0.572-0.077,1.126-0.145,1.655-0.333c0.529-0.179,0.99-0.435,1.459-0.708c0.478-0.282,0.922-0.538,1.323-0.896
+      c0.427-0.367,0.759-0.785,1.101-1.22c0.324-0.427,0.64-0.836,0.887-1.314c0.256-0.512,0.418-1.058,0.563-1.63
+      c0.102-0.35,0.316-0.649,0.367-1.024C98.679,216.474,171.332,153.6,256,153.6c91.324,0,166.204,71.39,170.47,162.526
+      c0.222,4.574,3.994,8.141,8.525,8.141c0.128,0,0.273-0.008,0.401-0.008c4.71-0.222,8.346-4.224,8.132-8.926
+      c-0.128-2.756-0.538-5.419-0.785-8.132h35.123c9.404,0,17.067,7.654,17.067,17.067
+      C494.933,333.679,487.27,341.333,477.867,341.333z"/>
   </symbol>
 </svg>

@@ -498,17 +498,23 @@
   .balance-tri--music { fill: url(#balanceMusicGrad); }
   .balance-tri--voice { fill: url(#balanceVoiceGrad); }
 
-  /* The actual thumb -- a small icon (svg/icons.svg#icon-balance-mark),
-     living on #playhead now (see its own CSS/markup), not in the
-     balance lane (.balance-slider-wrap) it used to sit in: riding along
-     #playhead's own horizontal position (left:50% centers it on that
-     4px line) while still tracking the balance value vertically, same
-     as before. */
+  /* The actual thumb -- a small icon (svg/icons.svg#icon-periscope,
+     a periscope lens rather than the former checkerboard mark), living
+     on #playhead now (see its own CSS/markup), not in the balance lane
+     (.balance-slider-wrap) it used to sit in: riding along #playhead's
+     own horizontal position (left:50% centers it on that 4px line)
+     while still tracking the balance value vertically, same as before.
+     color sets what the icon's own fill="currentColor" resolves to --
+     needed explicitly (same reasoning as .rec-share-btn svg's own,
+     see icons.svg's top comment): the browser's own default fill
+     (black) would otherwise go unset here, same as every other
+     currentColor icon on this page. */
   .balance-thumb {
     position: absolute;
     left: 50%;
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    color: var(--parchment);
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
       (bottom, all vocal) .. 1 (top, all instrumental) -- see
       applyBalance(), which now sets this on :root rather than on
@@ -517,10 +523,30 @@
       .playhead's own margin-left -- a tiny overshoot past 0%/100% is
       negligible against the icon's own small size, same trade-off
       already accepted there. */
-    transform: translate(-50%, -50%); /* centers the icon on both axes
-      over the computed position */
-    border-radius: 50%; /* the icon's own circle already clips its
-      checkerboard to round -- this is only a safety backstop */
+    margin: calc(-0.6rem + 0.5px) 0 0 -0.6rem; /* centers the icon on
+      both axes over the computed top/left point -- half of this
+      element's own fixed 1.2rem width/height, not a
+      transform:translate(-50%,-50%) (this used to be exactly that): a
+      transform promotes this to its own GPU-composited layer, which
+      rounds its final screen position independently of (and by a
+      device pixel or two different from) .balance-center-dot's own
+      line, sharing this same #playhead parent but positioned without
+      any transform of its own (see its CSS, fixed the same way for the
+      same reason) -- margin keeps both in the same layout/rounding
+      path instead. The +0.5px on top specifically: .balance-center-dot
+      (and .wave-frame-tee::after, the mark this whole row's own dead
+      center has to line up with) is a zero-height box with a 1px
+      border-top (see either one's own CSS) -- border-box sizing (see
+      the page's own global *{} reset) can't shrink a border thinner
+      than the box's own declared height allows, so the rendered box
+      ends up 1px tall regardless, and ITS OWN center sits half of that
+      (0.5px) below the exact point top:50%/top:calc(...) names, not
+      exactly on it. This element has a real, non-zero height, so it
+      doesn't share that same quirk on its own -- confirmed empirically
+      half a device pixel higher than .balance-center-dot's own line
+      without this nudge, measured via getBoundingClientRect() on both
+      once .balance-center-dot's own transform was removed (see its
+      CSS) and could be compared like-for-like. */
     pointer-events: none; /* decorative -- #balanceSlider (invisible,
       z-index:2, see its own CSS) is what actually receives the drag,
       wherever in the lane it lands */
@@ -638,7 +664,7 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 1.25rem; /* wider than .balance-thumb's own 0.8rem,
+    width: 1.5rem; /* wider than .balance-thumb's own 0.8rem,
       deliberately -- #playhead's own position+z-index (see its CSS)
       cap the comparison between this and the thumb to just the two of
       them, and the thumb wins it (z-index:21 vs this one's 3, below),
@@ -646,10 +672,23 @@
       to still read as a mark at all when the two coincide (balance
       resting at 50, playhead crossing dead center) -- a same-width tick
       would vanish completely behind it instead. */
-    transform: translate(-50%, -50%); /* centers on both axes over
-      #playhead's own line -- top:50% alone (no --balance-t in it,
-      unlike .balance-thumb's own) is what keeps this from moving
-      vertically as the thumb does. */
+    height: 0; /* same technique .wave-frame-tee::after already uses
+      (see its own CSS) for its own horizontal tick, deliberately
+      matched here too: a zero-height box's own border-top sits exactly
+      on its top edge, which top:50% alone already puts at the vertical
+      center -- no translateY needed for that axis the way a real-height
+      box would. */
+    margin-left: -0.75rem; /* half of width, negative -- horizontal
+      centering without transform, on purpose: a transform promotes this
+      to its own GPU-composited layer, which can round its final screen
+      position independently of (and by a device pixel different from)
+      .wave-frame-tee::after's own plain, non-transformed line directly
+      above/below it in the DOM, even though both resolve to the exact
+      same computed position on paper (confirmed equal via
+      getBoundingClientRect() before this change) -- margin keeps this
+      in the same layout/rounding path .wave-frame-tee::after's own line
+      already uses, instead of relying on top:50% alone matching by
+      coincidence. */
     border-top: 1px solid var(--wave-frame-color); /* same look as
       .wave-frame-corner/.wave-frame-tee (inherited from .tracks) --
       a short horizontal tick instead of a dot, same color/thickness
@@ -991,7 +1030,16 @@
        give it. */
   }
 
-  .playhead {
+  /* The diagonal stripe itself lives on ::before, not .playhead directly:
+     a mask on .playhead would cut into .balance-thumb/.balance-center-dot
+     too (its own real children now, see their own CSS/markup) -- a
+     mask always clips an element's ENTIRE rendered output, descendants
+     included, not just its own background. ::before has no children of
+     its own, so masking it is safe. */
+  .playhead::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: repeating-linear-gradient(
       45deg,
       var(--parchment) 0px,
@@ -999,6 +1047,27 @@
       transparent 2px,
       transparent 4px
     );
+    /* Punches a hole in this stripe exactly where .balance-thumb sits
+       -- same 50%/--balance-t formula as .balance-thumb's own left/top
+       (see its CSS), so this tracks it with no JS of its own needed:
+       mask-image paints this element by how opaque the gradient is at
+       each point (black = fully shown, transparent = hidden), not by
+       the gradient's own color. Radius is .balance-thumb's own
+       half-HEIGHT, not half its box (0.6rem, half of its 1.2rem
+       width/height square) -- icon-periscope's own viewBox (0 0 512
+       375.46699, see icons.svg) is wider than tall, so the rendered
+       icon only fills 375.46699/512 (~73.3%) of that square box's own
+       height under the default preserveAspectRatio, letterboxed/
+       centered rather than stretched to fill it: 0.6rem * 375.46699/512
+       is where the icon's own edge actually falls, not the emptier
+       0.6rem the box's own height would suggest. Without this hole at
+       all, the stripe would cut straight through the thumb's own open
+       center (genuinely transparent on purpose, see .balance-thumb's
+       own comment) instead of yielding to it the way the surrounding
+       wave-frame-color ring already does (opaque on its own terms, see
+       icon-periscope's own comment in icons.svg). */
+    mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
+    -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
   }
 
   /* A decorative bracket frame around the two waveform rows together --
