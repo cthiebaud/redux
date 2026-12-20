@@ -1062,4 +1062,23 @@
     if (!stoppedForScrub) disarm();
     stoppedForScrub = false;
   }
+
+  // ---- keyboard shortcuts for this file's own three controls, kept
+  // here rather than in karaoke.js's own global keyboard manager:
+  // armBtn/shareBtn/manageBtn only exist when record.js is actually
+  // loaded (see this file's own top comment -- dropping it, db.js,
+  // record.css and manage.html is meant to cost nothing elsewhere), so
+  // this listener has to be equally droppable, not a dependency
+  // karaoke.js would otherwise need to guard against. Each key just
+  // forwards to the same click() already wired above -- armBtn's own
+  // disabled state (no mic permission), shareBtn's own (nothing
+  // shareable yet), and manageBtn's offcanvas toggle all apply exactly
+  // as they would from an actual click, nothing duplicated here.
+  document.addEventListener('keydown', e => {
+    switch (e.code) {
+      case 'KeyR': armBtn.click(); break;
+      case 'KeyS': shareBtn.click(); break;
+      case 'KeyA': manageBtn.click(); break;
+    }
+  });
 })();

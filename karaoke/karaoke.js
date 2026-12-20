@@ -192,6 +192,13 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     quatrain: buildSegments(bar => barInfo(bar).quatrain ?? null),
     verse: buildSegments(bar => { const info = barInfo(bar); return info.quatrain ? verseNumber(info) : null; }),
     bar: buildSegments(bar => bar),
+    // One segment per contiguous run of the same phase -- several
+    // quatrains sharing one phase (KARAOKE_CONFIG.sections' own [from,
+    // to, phase] triples) collapse into a single section here, unlike
+    // the quatrain column above which stops at every quatrain boundary
+    // regardless of phase. Used by the section nav shortcut (Cmd+
+    // Left/Right) below, not by any on-screen button.
+    section: buildSegments(bar => barInfo(bar).phase),
   };
 
   // Index (within `segments`) of the segment containing `bar` -- the
@@ -1298,22 +1305,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
 
   playBtn.addEventListener('click', () => { playing ? pause() : play(); });
 
-  // Space toggles play/pause from anywhere on the page -- a nod to the
-  // keyboard accessibility given up by hiding the scrub range input
-  // (see its CSS). Deliberately just forwards to playBtn's own click
-  // handler above rather than duplicating its logic, and backs off
-  // whenever focus is already on some other interactive control (most
-  // importantly playBtn itself, already handled natively by the browser
-  // for a focused button -- forwarding there too would double-toggle it)
-  // so Space keeps doing whatever that control's own default is.
-  document.addEventListener('keydown', e => {
-    if (e.code !== 'Space') return;
-    const active = document.activeElement;
-    if (active && active !== document.body && active.matches('button, a[href], input, [tabindex]')) return;
-    e.preventDefault();
-    playBtn.click();
-  });
-
   // ---- scrubbing the playhead (bar buttons, scrub bar, cylinder, and
   // waveform click/drag below) always pauses first, but should resume
   // playback afterward if it was playing before -- not on every
@@ -1364,6 +1355,14 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     const target = adjacentSegmentStart(col, currentBar, dir);
     beginScrub();
     stepTo(target === null ? (dir < 0 ? NAV_MIN : NAV_MAX) : target);
+    endScrub();
+  }
+  // Home/End below -- jumpTo() is just navTo()'s own beginScrub/stepTo/
+  // endScrub bookending, without the segment lookup: there's no
+  // "adjacent" to find, always NAV_MIN/NAV_MAX outright.
+  function jumpTo(bar) {
+    beginScrub();
+    stepTo(bar);
     endScrub();
   }
   navBtns.forEach(btn => {
@@ -1696,6 +1695,71 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   updatePlayhead();
   updateBgTintClip();
   updatePlayY();
+
+  // ---- global keyboard shortcuts: one document-level listener for
+  // all of them, not scattered one-off handlers -- a single place that
+  // knows the full set and the one guard (reverbPickerActive() below)
+  // some of them share. Every case just forwards to a click()/navTo()
+  // already wired above rather than duplicating any of its own logic.
+  //
+  // Space is deliberately unconditional now -- no more focus-based
+  // exception (there used to be one: forward to playBtn's own click
+  // only while focus wasn't already on some other interactive
+  // control), which is exactly what made it feel unreliable -- a mute
+  // button, a nav arrow, the reverb toggle, whichever happened to hold
+  // focus at the moment, "stole" Space for its own native behavior
+  // instead of play/pause. preventDefault() on keydown already stops a
+  // focused button's own native Space-triggered click (fired on keyup,
+  // not keydown, so preventing the keydown's own default is enough to
+  // cancel it) -- so toggling here first, always, can't double-toggle
+  // anything.
+  //
+  // The reverb dropdown is the one place Up/Down/Left/Right/Home/End
+  // genuinely collide with Bootstrap's own keyboard navigation among
+  // .dropdown-item entries (both while it's open, moving between
+  // items -- Home/End jump to the first/last one, same as this page's
+  // own jumpTo(NAV_MIN/NAV_MAX) below -- and while just focused on
+  // #reverbBtn itself, where ArrowDown is Bootstrap's own convention
+  // for opening it) -- reverbPickerActive() backs the nav/balance
+  // shortcuts off in either case. Space/c/m/t can't collide with it
+  // (Bootstrap's dropdown binds none of those), so they stay
+  // unconditional too.
+  function reverbPickerActive() {
+    return !!(document.activeElement && document.activeElement.closest('.btn-group.dropup'))
+      || !!document.querySelector('.dropdown-menu.show');
+  }
+
+  const BALANCE_KEY_STEP = 5; // per arrow-key press -- has to clear
+    // BALANCE_SNAP_RANGE (4, see above) in one press, or nudging from
+    // dead center lands back inside the magnet zone and gets pulled
+    // straight back to 50, making the key appear to do nothing at all.
+  function nudgeBalance(delta) {
+    const next = Math.max(0, Math.min(100, Number(balanceSlider.value) + delta));
+    balanceSlider.value = next;
+    balanceSlider.dispatchEvent(new Event('input')); // the same event
+      // applyBalance()/the snap-to-center logic above already listen
+      // for -- not a second, parallel call to applyBalance() itself.
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); playBtn.click(); return; }
+    if (e.code === 'KeyC') { themeToggleBtn.click(); return; }
+    if (e.code === 'KeyM') { muteInstrumentalBtn.click(); return; }
+    if (e.code === 'KeyT') { muteVocalBtn.click(); return; }
+    if (reverbPickerActive()) return;
+    if (e.metaKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }
+    if (e.metaKey && e.code === 'ArrowLeft') { e.preventDefault(); navTo('section', -1); return; }
+    switch (e.code) {
+      case 'ArrowRight': e.preventDefault(); navTo('bar', 1); break;
+      case 'ArrowLeft': e.preventDefault(); navTo('bar', -1); break;
+      case 'ArrowUp': e.preventDefault(); nudgeBalance(BALANCE_KEY_STEP); break;
+      case 'ArrowDown': e.preventDefault(); nudgeBalance(-BALANCE_KEY_STEP); break;
+      case 'PageDown': e.preventDefault(); navTo('quatrain', 1); break;
+      case 'PageUp': e.preventDefault(); navTo('quatrain', -1); break;
+      case 'Home': e.preventDefault(); jumpTo(NAV_MIN); break;
+      case 'End': e.preventDefault(); jumpTo(NAV_MAX); break;
+    }
+  });
 
   // ---- public API, for an outside script (e.g. record.js) to drive
   // playback and add more vocal tracks without reaching into any of

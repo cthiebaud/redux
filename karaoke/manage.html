@@ -30,19 +30,21 @@
      identity (the "ink and parchment" look, see karaoke.css's own
      :root for the same four) -- not content, the same for every song,
      so hardcoded here exactly like there, no per-song config needed.
-     --voice-wave/--voice-wave-dim ARE content (each song samples its
-     own, see its own index.html) -- these two get overridden live,
-     further down, from whatever song actually embeds this page; the
-     values here are only the fallback for the one case that can't
-     know better (opened with no parent at all -- see the script below
-     for why). */
+     --wave-color (this page's own waveform fill) deliberately isn't
+     named --voice-wave, even though it plays the same visual role as
+     index.html's own token of that name -- the two are unrelated
+     values now (this one used to be copied live from the embedding
+     song's own --voice-wave instead, which looked fine over THAT
+     page's own photo background in either theme but went invisible
+     over THIS page's own, which flips to pale in light mode), and a
+     shared name between two independently-set properties invites
+     exactly the confusion that caused that bug. */
   :root {
     --ink: #efe8d6;
     --parchment: #221a0f;
     --parchment-dim: #7a6f58;
     --phosphor: #1f8a73;
-    --voice-wave: #46434f;
-    --voice-wave-dim: #928d8c;
+    --wave-color: #000;
   }
 
   [data-bs-theme="dark"] {
@@ -50,8 +52,7 @@
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
     --phosphor: #8fe3cf;
-    --voice-wave: #e4dee6;
-    --voice-wave-dim: #828088;
+    --wave-color: #fff;
   }
 
   * { box-sizing: border-box; }
@@ -277,13 +278,13 @@
     bottom: 4px;
     border-radius: 2px;
     overflow: hidden;
-    /* background: color-mix(in srgb, var(--voice-wave) 8%, transparent); */
-    border: 1px solid color-mix(in srgb, var(--voice-wave) 30%, transparent);
+    /* background: color-mix(in srgb, var(--wave-color) 8%, transparent); */
+    border: 1px solid color-mix(in srgb, var(--wave-color) 30%, transparent);
   }
 
   .track-clip.builtin {
-    /* background: color-mix(in srgb, var(--voice-wave) 6%, transparent); */
-    border-color: color-mix(in srgb, var(--voice-wave) 25%, transparent); /* same
+    /* background: color-mix(in srgb, var(--wave-color) 6%, transparent); */
+    border-color: color-mix(in srgb, var(--wave-color) 25%, transparent); /* same
       hue as every other take's own border (above) now, just a touch
       fainter -- these are all vocal recordings alike, the original
       included, not a different track color of its own */
@@ -296,7 +297,7 @@
   }
 
   /* The "Original" row's own waveform -- see renderRow()'s own isVocals
-     branch -- waveform_vocal.png's own shape painted in --voice-wave,
+     branch -- waveform_vocal.png's own shape painted in --wave-color,
      not whatever color its own pixels already were (same fix as
      index.html's own #instrumentalWaveformImg, same reasoning: a static
      file's baked-in color can't track this page's live theme the way
@@ -305,7 +306,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    background-color: var(--voice-wave);
+    background-color: var(--wave-color);
     /* mask-image itself (both prefixes) set per-element in JS, not
        here -- waveform_vocal.png is a per-song asset, and this
        stylesheet, unlike the markup that uses it, has no way to know
@@ -441,28 +442,6 @@
   // embedding song's.
   const songConfig = (window.KARAOKE_CONFIG ? window : window.parent).KARAOKE_CONFIG || {};
 
-  // --voice-wave/--voice-wave-dim are the one pair of content colors
-  // this page actually uses (see its own :root/[data-bs-theme="dark"]
-  // for the fallback values, and their own comment for why --ink/
-  // --parchment/--parchment-dim/--phosphor don't need this at all).
-  // Copied from the embedding song's own LIVE computed style, not
-  // songConfig directly -- colors live in each song's own <style>
-  // block as plain CSS, never in KARAOKE_CONFIG, so the current,
-  // already-theme-resolved value is the only form they exist in to
-  // read. Re-synced on every theme change (this page's own mq, right
-  // below) since the parent's own current value depends on exactly
-  // the same thing.
-  function syncVoiceWaveColors() {
-    if (window.self === window.top) return; // nothing to copy FROM when standalone
-    const parentStyle = getComputedStyle(window.parent.document.documentElement);
-    ['--voice-wave', '--voice-wave-dim'].forEach(name => {
-      const value = parentStyle.getPropertyValue(name).trim();
-      if (value) document.documentElement.style.setProperty(name, value);
-    });
-  }
-  syncVoiceWaveColors();
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncVoiceWaveColors);
-
   // Song-specific credits (Wikipedia, background photo, ...) -- see
   // #songCredits' own comment in the markup. Each entry's own label is
   // raw HTML (it needs <i>/<b> here and there, e.g. a song title in
@@ -499,13 +478,12 @@
       const width = canvas.width, height = canvas.height;
       const g = canvas.getContext('2d');
       g.clearRect(0, 0, width, height);
-      // Live --voice-wave (every take here is a vocal recording), not a
+      // Live --wave-color (every take here is a vocal recording), not a
       // hardcoded hex -- a canvas fillStyle can't reference a CSS custom
       // property directly, so this reads it from the computed style
-      // instead, same value, same light/dark switching as the rest of
-      // this page's colors, and the same token index.html's own
-      // voiceWaveColor() reads for the karaoke page's own waveform.
-      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--voice-wave').trim();
+      // instead, same light/dark switching as the rest of this page's
+      // colors (see --wave-color's own :root/[data-bs-theme="dark"]).
+      g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wave-color').trim();
       const step = Math.max(1, Math.floor(channelData.length / width));
       const mid = height / 2;
       for (let x = 0; x < width; x++) {
