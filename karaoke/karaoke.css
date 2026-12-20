@@ -39,8 +39,6 @@
   --phosphor: #8fe3cf;
 }
 
-  * { box-sizing: border-box; }
-
   html, body {
     height: 100%; /* fallback for browsers without dvh -- an unsupported
       value in the next declaration is ignored at parse time, leaving
@@ -240,9 +238,6 @@
   }
 
   .readout {
-    text-align: right;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
     background: transparent;
     margin-left: auto; /* a flex-item property -- only meaningful on
       mobile portrait, the one case .readout actually lives in
@@ -258,13 +253,8 @@
   .phase-table {
     border-collapse: collapse;
     border: none;
-    margin-left: auto; /* right-aligned within .readout, like the old plain label */
-    letter-spacing: 0.02em;
+    margin-left: auto; 
     table-layout: fixed;
-    /* width: 15.9rem; = sum of column widths below -- pinning it explicitly
-      keeps columns truly fixed-width; without it, a table with auto
-      width still grows a column to fit its content despite table-layout:
-      fixed, as soon as a cell's text doesn't fit the declared width. */
   }
 
   .phase-table th, .phase-table td {
@@ -280,7 +270,7 @@
       accidental text selection when clicking near the nav buttons */
   }
 
-  .phase-table th { color: var(--parchment-dim); /* font-size: 0.85em; */
+  .phase-table th { color: var(--parchment-dim);
   }
   .phase-table td { color: var(--parchment); }
 
