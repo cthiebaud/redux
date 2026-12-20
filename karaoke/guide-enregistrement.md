@@ -23,3 +23,22 @@
 5. Chaque enregistrement crée un nouveau fichier audio, sans écraser les précédents : ce que tu entends est la superposition de toutes les pistes non muted (chant original + chaque prise), mélangée à la musique selon la position du curseur d'équilibre.
 6. <svg class="guide-icon"><use href="svg/icons.svg#icon-gear"></use></svg> Si besoin, ouvre **Gérer mes enregistrements** (l'onglet sur le bord droit de l'écran) pour mute/unmute certaines prises, ou faire le ménage.
 7. <svg class="guide-icon"><use href="svg/icons.svg#icon-share"></use></svg> **Partage** le mixage avec Christophe Thiebaud, par WhatsApp : un aperçu s'ouvre pour écouter avant l'envoi.
+
+## Raccourcis clavier
+
+Tout ce qui précède marche aussi au clavier, depuis n'importe où sur la page — inutile de cliquer d'abord sur le bon bouton.
+
+| Touche | Action |
+|---|---|
+| <kbd>Espace</kbd> | Lecture / Pause — déclenche aussi l'enregistrement si le micro est armé |
+| <kbd>←</kbd> / <kbd>→</kbd> | Mesure précédente / suivante |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Équilibre vers la musique / vers la voix |
+| <kbd>Page ↑</kbd> / <kbd>Page ↓</kbd> | Quatrain précédent / suivant |
+| <kbd>⌘</kbd>+<kbd>←</kbd> / <kbd>⌘</kbd>+<kbd>→</kbd> | Section précédente / suivante |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Retour au tout début / Aller à la toute fin |
+| <kbd>C</kbd> | Mode clair / sombre |
+| <kbd>M</kbd> | <span class="quote">Musique</span> : coupe/remet le son |
+| <kbd>T</kbd> | <span class="quote">Texte</span> : coupe/remet le son |
+| <kbd>R</kbd> | Arme/désarme le micro |
+| <kbd>S</kbd> | Partage le mixage |
+| <kbd>A</kbd> | Ouvre/ferme **Gérer mes enregistrements** |
