@@ -23,6 +23,13 @@
   --parchment-dim: #7a6f58;
   --phosphor: #1f8a73;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
+  --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent); /*
+    this page's one shared keyboard-focus indicator (see the global
+    :focus-visible rule near the end of this file) -- derived from
+    --parchment-dim rather than a literal gray, so it still reads as
+    "this page's own dim tone" rather than an unrelated system color,
+    and keeps tracking light/dark mode the same way --parchment-dim
+    itself does, with no separate override needed here. */
 }
 
 [data-bs-theme="dark"] {
@@ -340,17 +347,17 @@
       its children contained here instead of comparing directly
       against the page's root stacking order. */
     display: grid;
-    grid-template-columns: auto 1rem 1fr 0 auto .5rem auto; /* header |
-      gap | waveform | NO gap | .readout's own column (its default home
-      now -- see updateReadoutPlacement()) | a tighter half-gap |
-      balance-slider lane, auto -- sized to match whatever width
-      .balance-slider-wrap's own CSS already declares, not a second
-      hardcoded number here too */
+    grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap |
+      waveform | NO gap | .readout's own column (its default home now
+      -- see updateReadoutPlacement()), the last column now that the
+      former balance-slider lane (.balance-slider-wrap/.balance-gauge,
+      dropped entirely -- every real part of that control lives on
+      #playhead instead now, see its own CSS) is gone */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
     row-gap: 0.4rem; /* between the two rows only -- anything spanning
-      grid-row: 1 / -1 (.timeline-map, .playhead, the bracket marks,
-      .balance-slider-wrap) extends straight through this, same as it
-      did across .track-row's old gap before. */
+      grid-row: 1 / -1 (.timeline-map, .playhead, the bracket marks)
+      extends straight through this, same as it did across .track-row's
+      old gap before. */
     /* no padding of its own -- footer's own padding already insets it,
        now that .tracks lives there instead of sitting directly under
        the fixed header (which is what the old top padding, set from JS,
@@ -360,151 +367,12 @@
       (.wave-frame-corner/.wave-frame-tee) and .balance-center-dot alike. */
   }
 
-  /* The instrumental/vocal balance fader -- its own grid column (see
-     .tracks' own grid-template-columns), spanning every row so it
-     visually governs both at once rather than belonging to either
-     one. The real control is still a native vertical range input
-     (#balanceSlider below) -- keyboard/screen-reader operable, and
-     the one thing actually listened to (see applyBalance() in the
-     script) -- just painted invisible now: .balance-tri--music/--voice
-     is the background wash actually seen here; the moving indicator
-     itself (.balance-thumb/.balance-center-dot, driven by the same
-     input's own value) now lives on #playhead instead (see its own
-     CSS/markup) -- riding along with playback rather than sitting
-     still in this lane. */
-  .balance-slider-wrap {
-    grid-column: 7; /* pushed one column past its old, simpler 5th
-      slot by .readout's own column + gap (see .tracks' own
-      grid-template-columns) -- stays the rightmost thing regardless,
-      reachable by a thumb resting on the screen edge. */
-    grid-row: 1 / -1;
-    position: relative; /* every child below is position:absolute,
-      resolving against THIS box -- which a grid item stretches, by
-      default, to exactly fill its assigned column/rows -- rather than
-      skipping past it to .tracks itself. */
-    margin-block: -.5rem; /* taller than the two waveform rows it
-      otherwise exactly matches (grid-row: 1/-1) -- a plain negative
-      margin, not a child's own top/bottom offset (the old native
-      #balanceSlider's own, pre-redesign): every child here (the
-      triangles and the real input) is position:absolute and
-      inset:0/percentage-based against THIS box, so growing this one
-      box is what grows both together, instead of repeating the
-      same -.5rem on each. #timelineMap/.playhead stay flush at 0,
-      unaffected -- this is this lane's own look, not .tracks' own
-      row-stack's. */
-    width: 1.25rem; /* this control's own width, declared here and only
-      here now -- explicit, not left to the grid's own default stretch-
-      to-fill: .tracks' own grid-template-columns (both versions) has
-      this column as auto, sized to WHATEVER this declares, rather than
-      the other way around, and an auto track can only go by that if
-      there's an actual declared width to read -- every child here is
-      position:absolute, so this box has no in-flow content of its own
-      to size an auto track from. */
-    /* border: 1px solid gray;
-    border-radius: .5rem; */
-    opacity: .5;
-  }
-
-  /* The two regions together ARE the rectangle -- a shared boundary
-     from the bottom-left corner to the top-right corner, not two
-     shapes with a gap or overlap between them -- but that boundary is
-     a curve now, not a straight diagonal: applyBalance()'s own
-     constant-power curve, drawn exactly rather than just gestured at.
-
-     applyBalance() computes, for slider position t (0 bottom..1 top,
-     the same --balance-t driving .balance-thumb below):
-       eased = acos(1 - 2t) / pi
-       angle = eased * pi/2
-       instrumentalGain = sin(angle)
-       vocalGain         = cos(angle)
-     which -- half-angle identities, sin(acos(u)/2)=sqrt((1-u)/2) and
-     cos(acos(u)/2)=sqrt((1+u)/2), with u = 1-2t -- simplifies to
-     exactly instrumentalGain = sqrt(t), vocalGain = sqrt(1-t): the
-     standard equal-power crossfade curve, just arrived at by a longer
-     route.
-
-     Plain sqrt(t) alone (an earlier version of this comment/curve)
-     is NOT the right boundary, though: sqrt(t) and sqrt(1-t) are each
-     other's mirror image as FUNCTIONS (swap t for 1-t and they trade
-     places), but they don't sum to 1 -- only their SQUARES do
-     (t + (1-t) = 1, the actual "constant power" fact) -- so a boundary
-     drawn at x = instrumentalGain(t) directly lands off-center at the
-     slider's own midpoint (sqrt(0.5) ≈ 0.707, not 0.5) and reads as
-     lopsided, not mirrored, exactly what it looked like. The boundary
-     that IS mirrored is the two gains' own RATIO, not either one
-     alone: x(t) = instrumentalGain(t) / (instrumentalGain(t) +
-     vocalGain(t)) -- swapping t for 1-t swaps numerator and the
-     complementary term in the denominator, which is exactly the
-     definition of a curve symmetric through the center point (0.5,0.5),
-     and does land exactly there at t=0.5, both gains equal. In terms
-     of angle (0..pi/2, see applyBalance() above) rather than t
-     directly: x(angle) = sin(angle)/(sin(angle)+cos(angle)), and
-     since y here (this SVG's own, top=0) is 1-t = cos(angle)², the
-     whole curve is the parametric pair (x,y) = (sin(a)/(sin(a)+cos(a)),
-     cos(a)²) for a from 0 to pi/2.
-
-     Not a conic section this time (unlike plain sqrt(t), which is
-     exactly a parabola, one quadratic Bézier, no approximation needed
-     -- see git history for that version) -- a trig ratio doesn't
-     reduce to one exactly the same way, so the two <path>s below
-     sample it at 16 steps and join the samples with plain straight
-     segments instead. 16 was checked, not guessed: against a
-     2000-step reference, the worst point-to-polyline deviation at 16
-     steps is ~0.0012 of the unit square -- sub-pixel at this control's
-     actual rendered size, the curve this page's PNG screenshot
-     actually asked to be fixed was never about needing MORE segments
-     to look smooth, it was the wrong curve entirely (above).
-
-     An SVG, not CSS clip-path: clip-path's own path() syntax takes
-     literal CSS pixels, not percentages, so it can't track this box's
-     actual size (grid-stretched, never a fixed number) the way an SVG
-     viewBox does -- preserveAspectRatio="none" stretches both axes
-     independently to fill it exactly, and this curve, sampled directly
-     in the same 0..1 unit square the viewBox itself uses, stretches
-     correctly right along with it -- no dependency on the box's real
-     pixel aspect ratio baked into the sampled numbers themselves. */
-  .balance-gauge {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    /* opacity: var(--tint-opacity); 80% transparent -- the two triangles read as a
-      faint wash now, not a solid block, closer to this page's general
-      preference for translucent layers over the real photo/mix
-      underneath (.bg-tint, .play-overlay) than a fully opaque one. */
-  }
-
-  /* Each triangle is a gradient, dim at its own narrow (zero-width, "none
-     of this track") end to full color at its own wide ("all of this
-     track") end -- #balanceMusicGrad runs bottom (dim, t=0, no
-     instrumental) to top (full --music-wave, t=1); #balanceVoiceGrad
-     the opposite, top (dim) to bottom (full --voice-wave) -- so the
-     color itself reinforces the same curve the shape already draws,
-     not just a flat tint. Muted (.gauge-music-muted/.gauge-voice-muted,
-     toggled alongside #instrumentalWaveformImg.muted/the vocal canvas's
-     own -- see applyInstrumentalMuteState()/setVocalsMasterMuted())
-     overrides the "full color" stop back to the SAME dim color as the
-     other stop, below -- same two stops, same gradient, just collapsed
-     to one flat color instead of a second rule duplicating the shape. */
-  #balanceMusicGrad .grad-dim { stop-color: var(--music-wave-dim); }
-  #balanceMusicGrad .grad-normal { stop-color: var(--music-wave); }
-  #balanceVoiceGrad .grad-dim { stop-color: var(--voice-wave-dim); }
-  #balanceVoiceGrad .grad-normal { stop-color: var(--voice-wave); }
-
-  .balance-gauge.gauge-music-muted #balanceMusicGrad .grad-normal { stop-color: var(--music-wave-dim); }
-  .balance-gauge.gauge-voice-muted #balanceVoiceGrad .grad-normal { stop-color: var(--voice-wave-dim); }
-
-  .balance-tri--music { fill: url(#balanceMusicGrad); }
-  .balance-tri--voice { fill: url(#balanceVoiceGrad); }
-
   /* The actual thumb -- a small icon (svg/icons.svg#icon-periscope,
      a periscope lens rather than the former checkerboard mark), living
-     on #playhead now (see its own CSS/markup), not in the balance lane
-     (.balance-slider-wrap) it used to sit in: riding along #playhead's
+     on #playhead (see its own CSS/markup): riding along #playhead's
      own horizontal position (left:50% centers it on that 4px line)
-     while still tracking the balance value vertically, same as before.
-     color sets what the icon's own fill="currentColor" resolves to --
+     while still tracking the balance value vertically. color sets what
+     the icon's own fill="currentColor" resolves to --
      needed explicitly (same reasoning as .rec-share-btn svg's own,
      see icons.svg's top comment): the browser's own default fill
      (black) would otherwise go unset here, same as every other
@@ -517,12 +385,10 @@
     color: var(--parchment);
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
       (bottom, all vocal) .. 1 (top, all instrumental) -- see
-      applyBalance(), which now sets this on :root rather than on
-      .balance-slider-wrap, so it still reaches here despite this no
-      longer being that element's own descendant. Unclamped, same as
-      .playhead's own margin-left -- a tiny overshoot past 0%/100% is
-      negligible against the icon's own small size, same trade-off
-      already accepted there. */
+      applyBalance(), which sets this on :root (see its own comment for
+      why). Unclamped, same as .playhead's own margin-left -- a tiny
+      overshoot past 0%/100% is negligible against the icon's own small
+      size, same trade-off already accepted there. */
     margin: calc(-0.6rem + 0.5px) 0 0 -0.6rem; /* centers the icon on
       both axes over the computed top/left point -- half of this
       element's own fixed 1.2rem width/height, not a
@@ -575,61 +441,78 @@
     align-self: center;
   }
 
-  /* Mobile portrait: the one case narrow enough that .tracks can't
-     spare .readout's own column (header, right above, has nothing
-     BUT width to spare there, the opposite of landscape's own
-     problem) -- reverts .tracks/.balance-slider-wrap to their
-     simpler, readout-less shape, matching updateReadoutPlacement()
-     moving .readout itself back into <header> under this exact same
-     condition. max-width, mirroring the small-screen-landscape media
-     query's own max-height elsewhere -- both are really the same
-     "this phone's short edge is small" check, just on whichever
-     dimension is short in each orientation. Has to come AFTER
-     .tracks'/.balance-slider-wrap's own base rules above, not before:
-     equal specificity (one class each) means the cascade breaks ties
-     by source order alone, media query or not -- an override written
-     earlier in the file loses to a later unconditional rule even
-     while its own condition holds (got this backwards once already,
-     the first time .readout moved around). */
-  @media (aspect-ratio <= 1) and (max-width: 480px) {
-    .tracks {
-      grid-template-columns: auto 1rem 1fr 1rem auto;
-    }
-
-    .balance-slider-wrap {
-      grid-column: 5;
-    }
-  }
+  /* Mobile portrait is the one case narrow enough that .tracks can't
+     spare .readout's own column (header, right above, has nothing BUT
+     width to spare there, the opposite of landscape's own problem) --
+     updateReadoutPlacement() moves .readout itself back into <header>
+     under this exact same condition (same MOBILE_PORTRAIT_QUERY, see
+     its own JS). No matching .tracks override needed here anymore: the
+     column that freed up used to go to .balance-slider-wrap (dropped
+     entirely -- every real part of that control lives on #playhead
+     instead now, see its own CSS), which no longer exists to hand it
+     to -- an empty trailing auto column simply collapses to 0 width
+     on its own. */
 
   /* The real control -- still a native vertical range input (the one
      thing applyBalance()'s own 'input' listener reads), just invisible
-     now (opacity:0, not display:none -- still paintable/hit-testable,
-     which is what keeps it draggable): .balance-tri--music/--voice (the
-     thumb/dot moved to #playhead, see their own CSS/markup, so it's
-     just the triangles sharing this lane now) is the only thing
-     actually seen. inset:0 (not its own top/bottom offset) is what
-     gives this the same -.5rem overshoot past the two waveform rows as
-     the triangles -- that's .balance-slider-wrap's own margin-block now
-     (see its CSS), not this element's own, so both stay in sync off one
-     declaration instead of two matching ones. -webkit-appearance:
-     slider-vertical (Chrome/Safari) and the orient="vertical" attribute
-     set in the markup (Firefox) are both still needed, not for how
-     either paints (invisible either way) but for real vertical drag
-     semantics -- the one thing this input is kept around for. */
+     (opacity:0, not display:none -- still paintable/hit-testable, which
+     is what keeps it draggable). Lives on #playhead (see its own
+     CSS/markup), a sibling of .balance-thumb/.balance-center-dot:
+     dragging/clicking acts directly on .balance-thumb, wherever
+     playback currently has it.
+
+     Full top:0/bottom:0 height again (two earlier versions of this got
+     it wrong in opposite directions): a short version exactly matching
+     .balance-thumb's own small box made EVERY click anywhere in that
+     box jump the value by a huge amount, since a native range input
+     maps its own FULL 0..100 range across its own layout height
+     regardless of how it's clipped -- a tiny box means a tiny drag
+     distance covers the whole range, reading as a flicker/jump on the
+     first click alone, before any real drag. A tall version with no
+     clip-path (even earlier) fixed that but reopened the ORIGINAL
+     problem instead: its always-present full-height hit band blocked
+     #timelineMap's own click/drag-to-seek (see its own CSS) anywhere
+     along it, for however long the playhead happened to sit there.
+     clip-path below is what resolves both at once: the element's own
+     layout height stays tall (smooth, precise drag, once one actually
+     starts), while clip-path restricts where a click can first LAND to
+     a small circle on .balance-thumb's own current position -- outside
+     it, this is excluded from hit-testing entirely (clip-path does
+     that, not just visual clipping), so the click falls through to
+     #timelineMap instead. A drag already in progress keeps tracking
+     the pointer even once it moves outside that circle (standard
+     browser pointer-capture behavior for an in-progress slider drag,
+     not re-checked against clip-path on every move), so the one
+     restriction is on where a drag can START, not where it can reach.
+     -webkit-appearance: slider-vertical (Chrome/Safari) and the
+     orient="vertical" attribute set in the markup (Firefox) are both
+     still needed, not for how either paints (invisible either way) but
+     for real vertical drag semantics -- the one thing this input is
+     kept around for. */
   #balanceSlider {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1.2rem;
+    margin-left: -0.6rem;
+    clip-path: circle(0.6rem at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
     display: block; /* overrides input[type="range"]'s own display:none
       below (deliberate, for the horizontal scrub bar) -- #balanceSlider
       wins on specificity regardless of source order, but still needs
       its own explicit value to actually do so. */
-    z-index: 2; /* above .balance-tri--music/--voice (pointer-events:
-      none, same as .balance-thumb/.balance-center-dot, which don't
-      share this lane -- or this stacking context -- at all anymore,
-      see their own CSS) -- moot for hit-testing regardless, just keeps
-      this the thing that actually receives every drag, wherever in the
-      lane it lands */
+    pointer-events: auto; /* opts back in against #playhead's own none
+      (see its CSS, there so empty space around it doesn't steal clicks
+      meant for the waveform/#timelineMap behind it) -- without this,
+      clicks/drags landing on .balance-thumb's own visible footprint
+      would fall through this (inheriting #playhead's none) and
+      .balance-thumb/.balance-center-dot (both none on their own
+      terms too) straight to #timelineMap underneath, seeking playback
+      instead of adjusting balance. */
+    z-index: 2; /* above .balance-thumb (21)/.balance-center-dot (3, see
+      their own CSS) -- moot for hit-testing (pointer-events:none on
+      both), just keeps this the thing that actually receives every
+      drag landing on .balance-thumb's own footprint */
     -webkit-appearance: slider-vertical;
     opacity: 0;
     cursor: pointer;
@@ -642,13 +525,19 @@
      (this page's one dedicated :focus-visible rule -- everywhere else
      relies on the browser's own default ring, sufficient when the
      control being focused is itself still visible, not the case here).
-     Scoped at .tracks, not .balance-slider-wrap: .balance-thumb lives on
-     #playhead now (see its own CSS/markup), a sibling of
-     .balance-slider-wrap rather than a descendant of it, so .tracks is
-     the nearest ancestor :has() can anchor on that still contains both
-     #balanceSlider and the thumb it's proxying focus onto. */
-  .tracks:has(#balanceSlider:focus-visible) .balance-thumb {
-    outline: 2px solid var(--phosphor);
+     Scoped at #playhead, the immediate parent #balanceSlider/
+     .balance-thumb now share (see both's own CSS/markup) -- the
+     nearest ancestor :has() can anchor on that contains both. */
+  #playhead:has(#balanceSlider:focus-visible) .balance-thumb {
+    outline: 1px dotted var(--focus-color); /* same mark the page's one
+      shared :focus-visible rule (near the end of this file) puts on
+      every other control -- #balanceSlider itself matches that rule's
+      own selector too (it's a real <input>), but opacity:0 makes
+      anything drawn directly on it invisible, which is the whole reason
+      this proxy exists in the first place. outline, not border-bottom,
+      for the same reason that rule uses it too: never reserves space
+      of its own, so this never shifts the icon by a pixel on focus/
+      blur. */
     outline-offset: 2px;
   }
 
@@ -733,16 +622,28 @@
     appearance: none;
     background: none;
     /* border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent); */
-    color: var(--parchment-dim);
-    /*  color: var(--parchment); audible (mute off) look -- bright border
-      and text; dimmed instead when actually muted, see .muted below */
-    /* font-family: 'Spectral', serif; 
+    color: var(--parchment-dim); /* the TEXT's own color, deliberately
+      the same whether audible or muted -- text-decoration:line-through
+      (see .muted below) is this button's own signal for "muted",
+      already sufficient on its own; .mute-icon (see its own CSS) is
+      the one thing that still needs an audible/muted color swap, since
+      an icon has no line-through equivalent of its own to lean on. */
+    /* font-family: 'Spectral', serif;
     font-size: 0.65rem; */
     /* letter-spacing: 0.08em; */
     /* padding: 0.25rem 0.6rem;
-    border-radius: 2px; 
+    border-radius: 2px;
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease;*/
+  }
+
+  /* The <u>M</u>usique/<u>T</u>exte markup (see index.html) still marks
+     which letter is this row's own keyboard shortcut (KeyM/KeyT, see
+     the global keyboard listener in karaoke.js) -- just not with a
+     literal underline anymore, which read as visual noise rather than
+     a clear hint. */
+  .mute-btn u {
+    text-decoration: none;
   }
 
   /* #muteInstrumental gets .muted directly (it has no sibling to
@@ -752,10 +653,9 @@
      dims along with it, not just the text button on its own. */
   .mute-btn.muted,
   #vocalHeaderCell.muted .mute-btn {
-    
-    color: var(--parchment-dim);
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
-    text-decoration: line-through;
+    text-decoration: line-through; /* the text's own signal -- no color
+      change alongside it, see .mute-btn's own base rule */
   }
 
   #vocalHeaderCell.muted .reverb-btn {
@@ -868,6 +768,15 @@
     width: 15px;
     height: 15px;
     flex: 0 0 auto;
+    color: var(--parchment); /* always this, muted or not -- deliberately
+      NOT a dim/bright toggle the way an earlier version of this rule
+      had it: muted is a state of the TRACK, not of this BUTTON, which
+      stays exactly as clickable either way (to unmute again) -- dimming
+      it read as "disabled", which it never actually is. The icon's own
+      shape is already this control's real signal for track state
+      (instrumentalMuted ? icon-muted : icon-audible, swapped in
+      applyInstrumentalMuteState()/setVocalsMasterMuted()); color has
+      nothing left to say on top of that. */
   }
 
   .mute-icon svg {
@@ -917,9 +826,8 @@
      actually recolor until this became a mask instead of an <img> src.
      mask-image paints background-color (below) through the PNG's own
      alpha channel -- same visible shape, now driven by the same token
-     every other instrumental-colored thing on this page (the balance
-     gauge's own .balance-tri--music) already uses, instead of being
-     the one waveform with no real color of its own. */
+     every other instrumental-colored thing on this page uses, instead
+     of being the one waveform with no real color of its own. */
   #instrumentalWaveformImg {
     background-color: color-mix(in srgb, var(--music-wave) calc(var(--instrumental-gain, 1) * 100%), var(--music-wave-dim)); /*
       --instrumental-gain: 0 (silent, fully --music-wave-dim) .. 1 (this
@@ -1016,7 +924,7 @@
       grid item, that's its grid AREA's real width (the waveform
       column's own), not .tracks' full width -- so this is already
       exactly "how far across the waveform column", no extra term
-      needed to exclude the header column or the slider's lane. */
+      needed to exclude the header column or .readout's own. */
     pointer-events: none;
     /* Spans every row (grid-row: 1 / -1), not just one -- a grid item
        spanning multiple rows extends straight through the row-gap
@@ -1025,9 +933,7 @@
        updatePlayhead() -- just currentTime/duration, nothing here
        reads layout geometry at all, so there's no render-timing race
        to land on a wrong position before correcting itself. Also what
-       .balance-thumb's own top:calc(...) now measures against, same
-       full height .balance-slider-wrap's own matching grid-row used to
-       give it. */
+       .balance-thumb's own top:calc(...) measures against. */
   }
 
   /* The diagonal stripe itself lives on ::before, not .playhead directly:
@@ -1267,13 +1173,64 @@
      the mute buttons, this one) -- no color change, just a
      very slight "thicker" look via a tight drop-shadow halo, which reads
      the same whether the control's content is text, a filled icon, or a
-     stroked one. No dedicated :focus-visible styling anymore either --
-     a phosphor outline/color swap on both hover and focus read as too
-     shiny; the browser's own default focus ring is enough now. */
+     stroked one. */
   .nav-btn:hover:not(:disabled),
   .mute-btn:hover,
   .play-overlay:hover {
     filter: drop-shadow(0 0 0.35px currentColor);
+  }
+
+  /* This page's one shared keyboard-focus indicator, everywhere at
+     once: a dedicated phosphor outline/color swap (an earlier attempt,
+     on both hover and focus) read as too shiny and was dropped in
+     favor of the browser's own default focus ring instead -- which
+     turned out to have the opposite problem, a stark, inconsistent
+     shape/color per browser that never matched this page's own quiet
+     ink-and-parchment look. A plain outline (not border-bottom, tried
+     first): outline is drawn outside the box and never reserves space
+     of its own, so this never shifts anything by a pixel on focus/blur
+     the way adding/removing a border would -- no reserve-the-space
+     workaround needed either (border would need one; .reverb-dropdown-
+     menu's own .dropdown-item, see its own CSS, is exactly that
+     workaround, kept there since a border is what that one specifically
+     wants to animate). It also sidesteps the one real risk a shared
+     border-color rule would have had here: nothing else on this page
+     sets outline for any other reason, so there's no specificity fight
+     against some unrelated state's own border-color (.muted,
+     Bootstrap's own component defaults, ...) to win with !important --
+     box-shadow:none is the only override actually needed, since
+     Bootstrap's own buttons/dropdown-item use box-shadow, not outline,
+     for their default focus ring. :focus-visible, not :focus: a mouse
+     click's own focus shouldn't show this, only real keyboard
+     navigation should.
+
+     :not(.btn, .play-overlay, .dropdown-item): excludes every control
+     that already draws a REAL border of its own -- Bootstrap's own
+     .btn-outline-secondary (.mute-btn/#reverbBtn, the manage-offcanvas's
+     own guide link) and .btn-secondary/.btn-primary (the share modal's
+     own Cancel/Send) all carry one, same as .play-overlay's own custom
+     border. Adding this outline on top of an existing border reads as
+     two concentric boxes, not one mark -- see the next rule instead,
+     which recolors THEIR OWN border rather than drawing a second one
+     around it. .dropdown-item is excluded for a different reason: it
+     already has its own dedicated hover/focus mechanism (border-bottom,
+     --phosphor, see its own CSS) serving double duty as a reverb-type
+     preview, not just a focus indicator -- left alone entirely. */
+  :is(button, a, input, select, textarea, [tabindex]):not(.btn, .play-overlay, .dropdown-item):focus-visible {
+    outline: 1px dotted var(--focus-color);
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+
+  /* The .btn/.play-overlay exclusion above, completed: these already
+     reserve their own border space, so recoloring it (not adding an
+     outline alongside it) is both sufficient and already zero-shift,
+     the same reasoning the outline rule above uses, just via the
+     border these controls already have instead of one more layer. */
+  :is(.btn, .play-overlay):focus-visible {
+    outline: none;
+    box-shadow: none !important;
+    border-color: var(--focus-color) !important;
   }
 
   .stage {

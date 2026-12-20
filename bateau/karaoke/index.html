@@ -141,9 +141,9 @@
      sky/sea colors -- that choice isn't gone, just not re-made yet;
      swap these four back to an intentional pair once the grayscale
      check is done, the same way #instrumentalWaveformImg/
-     #vocalWaveformMask/.balance-tri--music/--voice already expect to
-     read whatever these actually resolve to -- nothing downstream
-     needs to change when that happens.) The -dim pair is what each
+     #vocalWaveformMask already expect to read whatever these actually
+     resolve to -- nothing downstream needs to change when that
+     happens.) The -dim pair is what each
      becomes while muted -- same "which color counts as dimmed" role
      --parchment-dim already plays for --parchment, moving toward
      whichever ground is closest (darker in dark mode, lighter in
@@ -270,32 +270,19 @@
       </div>
     </div>
     <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" aria-hidden="true"></div></div>
-    <div class="balance-slider-wrap" id="balanceSliderWrap">
-      <svg class="balance-gauge" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="balanceMusicGrad" x1="0" y1="1" x2="0" y2="0">
-            <stop class="grad-dim" offset="0%"></stop>
-            <stop class="grad-normal" offset="100%"></stop>
-          </linearGradient>
-          <linearGradient id="balanceVoiceGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop class="grad-dim" offset="0%"></stop>
-            <stop class="grad-normal" offset="100%"></stop>
-          </linearGradient>
-        </defs>
-        <path class="balance-tri--music" d="M0,0 L1,0 L0.9103,0.0096 L0.8341,0.0381 L0.7673,0.0843 L0.7071,0.1464 L0.6517,0.2222 L0.5995,0.3087 L0.5492,0.4025 L0.5000,0.5000 L0.4508,0.5975 L0.4005,0.6913 L0.3483,0.7778 L0.2929,0.8536 L0.2327,0.9157 L0.1659,0.9619 L0.0897,0.9904 L0.0000,1.0000 Z"></path>
-        <path class="balance-tri--voice" d="M1,0 L1,1 L0,1 L0.0897,0.9904 L0.1659,0.9619 L0.2327,0.9157 L0.2929,0.8536 L0.3483,0.7778 L0.4005,0.6913 L0.4508,0.5975 L0.5000,0.5000 L0.5492,0.4025 L0.5995,0.3087 L0.6517,0.2222 L0.7071,0.1464 L0.7673,0.0843 L0.8341,0.0381 L0.9103,0.0096 Z"></path>
-      </svg>
-      <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
-    </div>
-    <!-- .balance-thumb/.balance-center-dot moved here from
-         #balanceSliderWrap above (see its own CSS and karaoke.js's own
-         applyBalance()): riding along #playhead's own horizontal
-         position now, not sitting still in the balance lane, while
-         keeping their original vertical behavior (thumb tracks
-         --balance-t, dot stays fixed at the vertical center). -->
+    <!-- The instrumental/vocal balance control, in full: .balance-thumb
+         (the visible icon)/.balance-center-dot (the fixed reference
+         tick)/#balanceSlider (the real, invisible, keyboard/screen-
+         reader-operable input -- see all three's own CSS) all live
+         here, riding along with #playhead's own horizontal position
+         rather than sitting in a lane of their own at the row's edge
+         (the former .balance-slider-wrap/.balance-gauge, dropped
+         entirely once every real part of this control had moved here
+         instead, leaving that lane with nothing left to show). -->
     <div class="playhead" id="playhead">
       <svg class="balance-thumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
       <div class="balance-center-dot" aria-hidden="true"></div>
+      <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     </div>
     <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
     <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>

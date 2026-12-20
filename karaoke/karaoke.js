@@ -978,7 +978,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? `${ENGINE_BASE}svg/icons.svg#icon-muted` : `${ENGINE_BASE}svg/icons.svg#icon-audible`);
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
     document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
-    balanceGaugeEl.classList.toggle('gauge-music-muted', instrumentalMuted);
   }
 
   // #balanceSlider's own handler -- the one function that sets both
@@ -989,22 +988,16 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // present at once. value: 0 (bottom) = all vocal, 100 (top) = all
   // instrumental, 50 = equal power either side.
   const balanceSlider = document.getElementById('balanceSlider');
-  const balanceSliderWrap = balanceSlider.closest('.balance-slider-wrap');
-  const balanceGaugeEl = balanceSliderWrap.querySelector('.balance-gauge'); // .gauge-music-muted/.gauge-voice-muted
-    // live here -- see applyInstrumentalMuteState()/setVocalsMasterMuted()
   const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
   const vocalWaveformEl = vocalWaveformMaskEl.closest('.waveform');
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
     const t = value / 100;
-    // On :root, not .balance-slider-wrap: .balance-thumb now lives on
-    // #playhead instead (see its own CSS/markup), a sibling of
-    // .balance-slider-wrap rather than a descendant of it, so it needs
-    // a common ancestor to inherit this from -- :root is simplest,
-    // matching --play-y/--footer-height/--stage-offset's own home
-    // (see updatePlayY()) rather than introducing a different pattern
-    // just for this one. Same t also drives the gains below, not a
-    // separate readout of the slider's own value.
+    // On :root, matching --play-y/--footer-height/--stage-offset's own
+    // home (see updatePlayY()) rather than introducing a different
+    // pattern just for this one -- read by .balance-thumb's own CSS.
+    // Same t also drives the gains below, not a separate readout of
+    // the slider's own value.
     document.documentElement.style.setProperty('--balance-t', t);
     // Equal-power again (angle = eased*pi/2; sin/cos) -- sin(angle)^2 +
     // cos(angle)^2 = 1 always, for ANY angle, so remapping *which*
@@ -1092,7 +1085,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
     muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? `${ENGINE_BASE}svg/icons.svg#icon-muted` : `${ENGINE_BASE}svg/icons.svg#icon-audible`);
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
-    balanceGaugeEl.classList.toggle('gauge-voice-muted', muted);
     vocalWaveformMaskEl.classList.toggle('muted', muted); // swaps
       // --voice-wave for --voice-wave-dim (see its own CSS) -- live CSS
       // now, same as #instrumentalWaveformImg.muted, not something that
@@ -1203,16 +1195,14 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
 
   // .readout (the quatrain/verse/bar table) lives in .tracks' own
   // grid by default -- a column of its own between the waveforms and
-  // the balance slider (see .tracks .readout's own CSS) -- joining
-  // .title in <header> instead only on mobile portrait, the one case
-  // narrow enough that .tracks can't spare it that column (CSS again
-  // -- see the matching override, same media query, right after
-  // .tracks'/.balance-slider-wrap's own base rules). This only moves
-  // the one existing #phaseTable element back and forth between
-  // <header> and .tracks as that media query starts/stops matching --
-  // not a toggle of anything else, and not a clone: there's only ever
-  // one, so its own ids (#quatrainCell etc.) stay meaningful wherever
-  // it currently lives.
+  // its own last column now (see .tracks .readout's own CSS) --
+  // joining .title in <header> instead only on mobile portrait, the
+  // one case narrow enough that .tracks can't spare it that column.
+  // This only moves the one existing #phaseTable element back and
+  // forth between <header> and .tracks as that media query starts/
+  // stops matching -- not a toggle of anything else, and not a clone:
+  // there's only ever one, so its own ids (#quatrainCell etc.) stay
+  // meaningful wherever it currently lives.
   const MOBILE_PORTRAIT_QUERY = '(aspect-ratio <= 1) and (max-width: 480px)';
   function updateReadoutPlacement() {
     const readoutEl = document.querySelector('.readout');
@@ -1224,7 +1214,11 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
         headerEl.appendChild(readoutEl);
       }
     } else if (readoutEl.parentElement !== tracksEl) {
-      tracksEl.insertBefore(readoutEl, document.querySelector('.balance-slider-wrap'));
+      tracksEl.appendChild(readoutEl); // its own last column (see its
+        // CSS's grid-column) regardless of DOM order -- this just needs
+        // to land inside .tracks at all, same as .balance-slider-wrap
+        // (dropped entirely -- every real part of that control lives on
+        // #playhead now) used to be the insertBefore anchor for.
     }
   }
 
