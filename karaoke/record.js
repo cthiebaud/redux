@@ -66,7 +66,7 @@
 
   const armBtn = document.createElement('button');
   armBtn.id = 'recArmBtn';
-  armBtn.className = 'rec-arm-btn';
+  armBtn.className = 'btn rec-arm-btn';
   armBtn.type = 'button';
   armBtn.setAttribute('aria-pressed', 'false');
   armBtn.setAttribute('aria-label', 'Activer l’enregistrement pour la prochaine lecture');
@@ -84,7 +84,7 @@
   const shareBtn = document.createElement('button');
   shareBtn.id = 'recShareBtn';
   shareBtn.type = 'button';
-  shareBtn.className = 'rec-share-btn';
+  shareBtn.className = 'btn rec-share-btn';
   shareBtn.disabled = true;
   shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-share"></use></svg>`;
   playContainer.appendChild(shareBtn);
@@ -176,7 +176,7 @@
   const manageBtn = document.createElement('button');
   manageBtn.id = 'recManageBtn';
   manageBtn.type = 'button';
-  manageBtn.className = 'rec-manage-btn';
+  manageBtn.className = 'btn rec-manage-btn';
   manageBtn.title = 'Gérer mes enregistrements';
   manageBtn.setAttribute('aria-label', 'Gérer mes enregistrements');
   manageBtn.setAttribute('data-bs-toggle', 'offcanvas');

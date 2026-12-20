@@ -641,8 +641,71 @@
        Shared by both tracks, not per-row. */
   }
 
+  /* One shared visual language for every Bootstrap .btn on the page --
+     both our own non-Bootstrap buttons (.play-overlay below, and
+     record.css's own rec-* buttons, each given this class too) and
+     Bootstrap's own otherwise-untouched ones (the share modal's own
+     Cancel/Send, the manage-offcanvas guide link): overriding these
+     --bs-btn-* custom properties, not the properties themselves, keeps
+     Bootstrap's own :hover/:disabled/:focus-visible selectors (already
+     written against these variables in its own stylesheet) working
+     unmodified, rather than fighting them with a second, competing set
+     of literal overrides. karaoke.css loads after bootstrap.min.css
+     (see index.html's own comment on load order), so this rule -- same
+     specificity as Bootstrap's own .btn-primary/.btn-secondary/
+     .btn-outline-secondary, one class each -- wins outright over
+     theirs for every property listed here, which is what replaces
+     Bootstrap's blue/gray defaults everywhere a bare .btn/.btn-
+     secondary/.btn-outline-secondary shows up, not just on controls
+     this file already styled individually. The background/border
+     recipe below is the exact translucent chip .play-overlay/.mute-btn/
+     .reverb-btn already each wrote out in full on their own -- centralized
+     here instead now.
+
+     Hover/active intentionally repeat the resting values rather than
+     tinting further: this page dropped the one hover affordance it had
+     (a drop-shadow halo) without a replacement yet, and matching hover/
+     active to rest here keeps that true everywhere a plain .btn
+     appears, instead of some controls silently regaining a hover
+     effect through Bootstrap's own default the moment they're given
+     this class. */
+
   .btn {
-    --bs-btn-border-color: var(--parchment-dim);
+    --bs-btn-color: var(--parchment);
+    --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
+    --bs-btn-border-color: color-mix(in srgb, var(--parchment) 35%, transparent);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-bg: var(--bs-btn-bg);
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-bg: var(--bs-btn-bg);
+    --bs-btn-active-border-color: var(--bs-btn-border-color);
+    --bs-btn-disabled-color: var(--parchment-dim);
+    --bs-btn-disabled-bg: var(--bs-btn-bg);
+    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
+    --bs-btn-disabled-opacity: 1; /* dim color is this page's only "off"
+      signal (.mute-btn/.nav-btn's own convention) -- Bootstrap's own
+      0.65 default would ALSO fade whatever's behind a translucent
+      button, on top of that. */
+  }
+
+  /* The one filled exception -- a primary action (just the share
+     modal's own Send button right now) still reads as the single
+     emphasized control in its dialog, inverted rather than outlined
+     like everything .btn defaults to above. */
+  .btn-primary {
+    --bs-btn-color: var(--ink);
+    --bs-btn-bg: var(--parchment);
+    --bs-btn-border-color: var(--parchment);
+    --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-bg: var(--bs-btn-bg);
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+    --bs-btn-active-color: var(--bs-btn-color);
+    --bs-btn-active-bg: var(--bs-btn-bg);
+    --bs-btn-active-border-color: var(--bs-btn-border-color);
+    --bs-btn-disabled-color: var(--ink);
+    --bs-btn-disabled-bg: var(--parchment-dim);
+    --bs-btn-disabled-border-color: var(--parchment-dim);
   }
 
   .mute-btn {
@@ -658,25 +721,15 @@
       label happens to be longer, the same way a shared column width
       always does. */
     appearance: none;
-    background: color-mix(in srgb, var(--ink) 55%, transparent); /* same
-      translucent backdrop chip .play-overlay's own CSS uses -- without
-      it, both Bootstrap's own .btn-outline-secondary border (barely
-      visible against the photo's own mid-gray sea, let alone a vivid
-      mix-blend-mode phase tint) and this button's own dim label text
-      (see its own comment just below) sit directly on whatever's
-      behind, rather than a controlled surface. */
-    border-color: color-mix(in srgb, var(--parchment) 35%, transparent) !important; /*
-      overrides Bootstrap's own .btn-outline-secondary border-color
-      (same specificity, one class each -- !important here since this
-      file's own rule and Bootstrap's own load order aren't reliably
-      one way or the other to depend on instead), same recipe as the
-      background chip just above. */
-    color: var(--parchment-dim); /* the TEXT's own color, deliberately
-      the same whether audible or muted -- text-decoration:line-through
-      (see .muted below) is this button's own signal for "muted",
-      already sufficient on its own; .mute-icon (see its own CSS) is
-      the one thing that still needs an audible/muted color swap, since
-      an icon has no line-through equivalent of its own to lean on. */
+    --bs-btn-color: var(--parchment-dim); /* the TEXT's own color,
+      deliberately the same whether audible or muted --
+      text-decoration:line-through (see .muted below) is this button's
+      own signal for "muted", already sufficient on its own; .mute-icon
+      (see its own CSS) is the one thing that still needs an audible/
+      muted color swap, since an icon has no line-through equivalent of
+      its own to lean on. Background/border otherwise come from the
+      shared .btn rule above -- same chip recipe this used to spell out
+      on its own. */
     /* font-family: 'Spectral', serif;
     font-size: 0.65rem; */
     /* letter-spacing: 0.08em; */
@@ -744,17 +797,11 @@
       passes that height on down to the button itself. */
     padding: 0 0.5rem;
     appearance: none;
-    background: color-mix(in srgb, var(--ink) 55%, transparent); /* same
-      translucent backdrop chip .play-overlay's own CSS uses -- this
-      icon (concentric circles, busier than a single stroke) read as a
-      blur of lines directly over the photo/phase-tint, not a
-      recognizable glyph; a controlled backdrop behind it reads as a
-      shape here since this button already has real padding of its
-      own, unlike the icon-rail buttons'. */
-    border: 1px solid color-mix(in srgb, var(--parchment) 35%, transparent);
-    border-radius: 4px;
-    color: var(--parchment);
-    cursor: pointer;
+    border-radius: 4px; /* background/border/color come from the shared
+      .btn rule above -- this icon (concentric circles, busier than a
+      single stroke) needs that same controlled backdrop to read as a
+      shape rather than a blur of lines directly over the photo/phase-
+      tint, same as it always did, just centralized now. */
   }
 
   /* "Pas de réverb." picked in the menu -- same "dimmed = off" convention as
@@ -1200,6 +1247,7 @@
   }
 
   .play-overlay {
+    --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
     width: var(--play-size); /* vmin-based clamp (see :root) -- scales
       with whichever viewport dimension is tighter, so a short/mobile-
       landscape viewport shrinks it too, not just a narrow one. */
@@ -1208,12 +1256,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
     appearance: none;
-    cursor: pointer;
-    background: color-mix(in srgb, var(--ink) 55%, transparent);
-    border: 1px solid color-mix(in srgb, var(--parchment) 35%, transparent);
-    color: var(--parchment);
-    transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    transition: transform 0.15s ease; /* color/background-color/
+      border-color transitions already come from Bootstrap's own .btn
+      base rule (see index.html's load-order comment) -- only the press
+      feedback below is this button's own. */
   }
 
   .play-overlay svg {
@@ -1225,56 +1273,35 @@
   .play-overlay:active { transform: scale(0.94); }
 
   /* This page's one shared keyboard-focus indicator, everywhere at
-     once: a dedicated phosphor outline/color swap (an earlier attempt,
-     on both hover and focus) read as too shiny and was dropped in
-     favor of the browser's own default focus ring instead -- which
-     turned out to have the opposite problem, a stark, inconsistent
-     shape/color per browser that never matched this page's own quiet
-     ink-and-parchment look. A plain outline (not border-bottom, tried
-     first): outline is drawn outside the box and never reserves space
-     of its own, so this never shifts anything by a pixel on focus/blur
-     the way adding/removing a border would -- no reserve-the-space
-     workaround needed either (border would need one; .reverb-dropdown-
-     menu's own .dropdown-item, see its own CSS, is exactly that
-     workaround, kept there since a border is what that one specifically
-     wants to animate). It also sidesteps the one real risk a shared
-     border-color rule would have had here: nothing else on this page
-     sets outline for any other reason, so there's no specificity fight
-     against some unrelated state's own border-color (.muted,
-     Bootstrap's own component defaults, ...) to win with !important --
-     box-shadow:none is the only override actually needed, since
+     once (just .dropdown-item excluded, see below): a dedicated
+     phosphor outline/color swap (an earlier attempt, on both hover and
+     focus) read as too shiny and was dropped in favor of the browser's
+     own default focus ring instead -- which turned out to have the
+     opposite problem, a stark, inconsistent shape/color per browser
+     that never matched this page's own quiet ink-and-parchment look. A
+     plain outline (not border-bottom, tried first): drawn OUTSIDE the
+     box, so it never reserves space of its own -- unlike a border, this
+     never shifts anything by a pixel on focus/blur, and (unlike an
+     earlier version of this rule, which had to recolor a control's own
+     border instead wherever one already existed -- .play-overlay/
+     .mute-btn/#reverbBtn/the share modal's own Cancel+Send) it never
+     needs to: outline and border paint independently, so this dotted
+     ring just sits a couple pixels outside whatever border a control
+     already has, rather than fighting over the same one.
+     box-shadow:none is the only other override needed, since
      Bootstrap's own buttons/dropdown-item use box-shadow, not outline,
      for their default focus ring. :focus-visible, not :focus: a mouse
      click's own focus shouldn't show this, only real keyboard
      navigation should.
 
-     :not(.btn, .play-overlay, .dropdown-item): excludes every control
-     that already draws a REAL border of its own -- Bootstrap's own
-     .btn-outline-secondary (.mute-btn/#reverbBtn, the manage-offcanvas's
-     own guide link) and .btn-secondary/.btn-primary (the share modal's
-     own Cancel/Send) all carry one, same as .play-overlay's own custom
-     border. Adding this outline on top of an existing border reads as
-     two concentric boxes, not one mark -- see the next rule instead,
-     which recolors THEIR OWN border rather than drawing a second one
-     around it. .dropdown-item is excluded for a different reason: it
-     already has its own dedicated hover/focus mechanism (border-bottom,
-     --phosphor, see its own CSS) serving double duty as a reverb-type
-     preview, not just a focus indicator -- left alone entirely. */
-  :is(button, a, input, select, textarea, [tabindex]):not(.btn, .play-overlay, .dropdown-item):focus-visible {
+     .dropdown-item is the one exclusion: it already has its own
+     dedicated hover/focus mechanism (border-bottom, --phosphor, see its
+     own CSS) serving double duty as a reverb-type preview, not just a
+     focus indicator -- left alone entirely. */
+  :is(button, a, input, select, textarea, [tabindex]):not(.dropdown-item):focus-visible {
     outline: 1px dotted var(--focus-color);
     outline-offset: 2px;
     box-shadow: none !important;
-  }
-
-  /* The .btn/.play-overlay exclusion above, completed: these already
-     reserve their own border space, so recoloring it (not adding an
-     outline alongside it) is both sufficient and already zero-shift,
-     the same reasoning the outline rule above uses, just via the
-     border these controls already have instead of one more layer. */
-  :is(.btn, .play-overlay):focus-visible {
-    outline: none;
-    box-shadow: none !important;
-    border-color: var(--focus-color) !important;
   }
 
   .stage {
@@ -1387,10 +1414,21 @@
   .theme-toggle-btn {
     appearance: none;
     background: none;
-    border: none;
+    border: none; /* stays borderless/transparent at rest (unlike the
+      shared .btn rule's own chip default) -- but Bootstrap's own
+      :hover/:active/:disabled rules set background-color directly, at
+      higher specificity than this plain class can out-cascade with a
+      literal property, so the three variables below (what those rules
+      actually read) are what keep this transparent in every state, not
+      just at rest. border needs no equivalent: border:none above sets
+      border-style:none, which none of Bootstrap's own state rules ever
+      touch (they only ever set border-COLOR), so the border stays gone
+      regardless. */
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-active-bg: transparent;
+    --bs-btn-disabled-bg: transparent;
     display: flex;
     align-items: center;
-    color: var(--parchment);
     cursor: pointer;
   }
 

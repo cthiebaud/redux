@@ -17,7 +17,13 @@
 .rec-arm-btn {
   appearance: none;
   background: none;
-  border: none;
+  border: none; /* stays borderless/transparent in every state -- see
+    index.html's own .theme-toggle-btn comment for why the three
+    variables below (not just this literal background/border) are what
+    that actually takes once this carries the shared .btn class too. */
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
   padding: 0;
   display: inline-flex;
   cursor: pointer;
@@ -68,11 +74,13 @@
 .rec-share-btn {
   appearance: none;
   background: none;
-  border: none;
+  border: none; /* see .rec-arm-btn's own comment -- same reasoning */
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
   padding: 0;
   display: inline-flex;
   cursor: pointer;
-  color: var(--parchment);
 }
 
 .rec-share-btn svg {
@@ -82,12 +90,15 @@
      the shared sprite (see svg/icons.svg's own top comment) -- every
      consumer sets it, not currentColor via an SVG attribute: black
      (SVG's own initial fill) on this page's dark background is
-     effectively invisible, so this has to be explicit. */
-  fill: var(--parchment);
+     effectively invisible, so this has to be explicit -- currentColor
+     here (rather than a literal color variable) is what then tracks
+     this button's own color automatically, resting or disabled, via
+     the shared .btn rule's own --bs-btn-color/--bs-btn-disabled-color
+     (see index.html's own CSS). */
+  fill: currentColor;
 }
 
-.rec-share-btn:disabled svg {
-  fill: var(--parchment-dim);
+.rec-share-btn:disabled {
   cursor: default;
 }
 
@@ -115,13 +126,12 @@
 .rec-manage-btn {
   appearance: none;
   background: none;
-  border: none;
+  border: none; /* see .rec-arm-btn's own comment -- same reasoning */
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
   display: flex;
   align-items: center;
-  color: var(--parchment); /* always clickable -- unlike .mute-btn's
-    actual dim/bright toggle (muted vs audible), there's no "off" state
-    here for dim to mean, so this stays at the same bright default
-    those use for "on" rather than looking disabled at rest. */
   cursor: pointer;
 }
 
@@ -145,7 +155,8 @@
   height: 16px;
   transition: transform 0.2s ease;
   transform: translateX(0);
-  fill: var(--parchment);
+  fill: currentColor; /* see .rec-share-btn svg's own comment -- same
+    reasoning, same sprite convention */
 }
 
 /* Slides the strip left by exactly one glyph-width, swapping which
