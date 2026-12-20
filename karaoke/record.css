@@ -27,9 +27,13 @@
   width: clamp(0.95rem, 3.4vmin, 1.55rem);
   height: clamp(0.95rem, 3.4vmin, 1.55rem);
   border-radius: 2px;
-  background: color-mix(in srgb, #e0453a 35%, var(--ink)); /* dimmed,
-    not armed -- a duller red, not a transparent one, so it never
-    shows whatever's behind it through the square itself. */
+  background: #7a2e29; /* dimmed, not armed -- a duller, darker red
+    than #e0453a's own armed value below, not a mix with --ink: that
+    mix read as too dark in dark mode's own near-black --ink and too
+    light in light mode's own near-white one, since the mixed-in
+    color -- not the red itself -- was doing most of the work. A
+    plain color stays the same dull red in both themes, same as
+    #e0453a's own armed value already does. */
   transition: background-color 0.15s ease;
 }
 
