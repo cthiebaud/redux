@@ -217,8 +217,8 @@
 
 <header>
 <div class="title">
-  <b>Le Bateau ivre</b>
-  <span class="title-author">— Arthur Rimbaud, 1871</span>
+  <span id="title">Le Bateau ivre</span>
+  <span id="author">— Arthur Rimbaud, 1871</span>
 </div>
 <div class="readout">
   <table class="phase-table" id="phaseTable">
@@ -304,8 +304,8 @@
          entirely once every real part of this control had moved here
          instead, leaving that lane with nothing left to show). -->
     <div class="playhead" id="playhead">
-      <svg class="balance-thumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
-      <div class="balance-center-dot" aria-hidden="true"></div>
+      <svg class="balance-thumb" id="balanceThumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
+      <div class="balance-center-dot" id="balanceCenterDot" aria-hidden="true"></div>
       <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     </div>
     <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>

@@ -87,13 +87,6 @@
   cursor: default;
 }
 
-.rec-share-btn:hover:not(:disabled) {
-  /* Same subtle hover affordance as index.html's own nav-btn/mute-btn/
-     play-overlay -- duplicated, not joined into that shared selector,
-     to keep this optional add-on's CSS self-contained (see this
-     file's own top comment). */
-  filter: drop-shadow(0 0 0.35px currentColor);
-}
 
 /* The share modal's own preview player: visible the whole time the
    modal is open, not swapped in once ready -- just inert-looking
@@ -126,14 +119,6 @@
     here for dim to mean, so this stays at the same bright default
     those use for "on" rather than looking disabled at rest. */
   cursor: pointer;
-}
-
-.rec-manage-btn:hover {
-  /* Same subtle hover affordance as index.html's own nav-btn/mute-btn/
-     play-overlay (see its shared rule) -- duplicated, not joined into
-     that selector list, to keep this optional add-on's CSS
-     self-contained (see this file's own top comment). */
-  filter: drop-shadow(0 0 0.35px currentColor);
 }
 
 /* A fixed window exactly two glyphs wide (the svg itself is three --

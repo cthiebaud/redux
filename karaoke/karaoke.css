@@ -225,23 +225,17 @@
     font-family: 'Spectral', Georgia, serif;
     font-size: 1.5rem;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--parchment-dim);
-    font-style: italic;
-  }
-
-  .title b {
-    font-style: normal;
     color: var(--parchment);
+  }
+  
+  #title {
     font-weight: 600;
     white-space: nowrap;
+    text-transform: uppercase;
   }
 
-  .title-author {
-    text-transform: none; /* the author's own name in natural case,
-      against .title's own uppercase */
+  #author {
     font-size: 1rem;
-    color: var(--parchment); /* brighter than .title's own dim default */
     white-space: nowrap;
   }
 
@@ -286,7 +280,8 @@
       accidental text selection when clicking near the nav buttons */
   }
 
-  .phase-table th { color: var(--parchment-dim); /* font-size: 0.85em; */}
+  .phase-table th { color: var(--parchment-dim); /* font-size: 0.85em; */
+  }
   .phase-table td { color: var(--parchment); }
 
   /* Quatrain, Verse, Bar: numeric, right-aligned. Fixed widths (not
@@ -673,8 +668,19 @@
       label happens to be longer, the same way a shared column width
       always does. */
     appearance: none;
-    background: none;
-    /* border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent); */
+    background: color-mix(in srgb, var(--ink) 55%, transparent); /* same
+      translucent backdrop chip .play-overlay's own CSS uses -- without
+      it, both Bootstrap's own .btn-outline-secondary border (barely
+      visible against the photo's own mid-gray sea, let alone a vivid
+      mix-blend-mode phase tint) and this button's own dim label text
+      (see its own comment just below) sit directly on whatever's
+      behind, rather than a controlled surface. */
+    border-color: color-mix(in srgb, var(--parchment) 35%, transparent) !important; /*
+      overrides Bootstrap's own .btn-outline-secondary border-color
+      (same specificity, one class each -- !important here since this
+      file's own rule and Bootstrap's own load order aren't reliably
+      one way or the other to depend on instead), same recipe as the
+      background chip just above. */
     color: var(--parchment-dim); /* the TEXT's own color, deliberately
       the same whether audible or muted -- text-decoration:line-through
       (see .muted below) is this button's own signal for "muted",
@@ -748,9 +754,15 @@
       passes that height on down to the button itself. */
     padding: 0 0.5rem;
     appearance: none;
-    background: none;
-    /*border: 1px solid color-mix(in srgb, var(--parchment) 45%, transparent);
-    border-radius: 2px;*/
+    background: color-mix(in srgb, var(--ink) 55%, transparent); /* same
+      translucent backdrop chip .play-overlay's own CSS uses -- this
+      icon (concentric circles, busier than a single stroke) read as a
+      blur of lines directly over the photo/phase-tint, not a
+      recognizable glyph; a controlled backdrop behind it reads as a
+      shape here since this button already has real padding of its
+      own, unlike the icon-rail buttons'. */
+    border: 1px solid color-mix(in srgb, var(--parchment) 35%, transparent);
+    border-radius: 4px;
     color: var(--parchment);
     cursor: pointer;
   }
@@ -1222,17 +1234,6 @@
 
   .play-overlay:active { transform: scale(0.94); }
 
-  /* Hover, shared by every clickable control on the page (nav-btn,
-     the mute buttons, this one) -- no color change, just a
-     very slight "thicker" look via a tight drop-shadow halo, which reads
-     the same whether the control's content is text, a filled icon, or a
-     stroked one. */
-  .nav-btn:hover:not(:disabled),
-  .mute-btn:hover,
-  .play-overlay:hover {
-    filter: drop-shadow(0 0 0.35px currentColor);
-  }
-
   /* This page's one shared keyboard-focus indicator, everywhere at
      once: a dedicated phosphor outline/color swap (an earlier attempt,
      on both hover and focus) read as too shiny and was dropped in
@@ -1406,12 +1407,6 @@
   .theme-toggle-btn svg {
     width: 16px;
     height: 16px;
-  }
-
-  .theme-toggle-btn:hover {
-    /* same subtle hover affordance as every other clickable control on
-       this page (.nav-btn/.mute-btn/.play-overlay/record.css's own) */
-    filter: drop-shadow(0 0 0.35px currentColor);
   }
 
   @media (prefers-reduced-motion: reduce) {
