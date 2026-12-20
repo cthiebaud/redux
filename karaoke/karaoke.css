@@ -367,10 +367,11 @@
      (#balanceSlider below) -- keyboard/screen-reader operable, and
      the one thing actually listened to (see applyBalance() in the
      script) -- just painted invisible now: .balance-tri--music/--voice
-     and .balance-thumb are what's actually seen, driven by the same
-     input's own value (applyBalance() sets --balance-t, consumed by
-     .balance-thumb's own position below) rather than by the input's
-     native, now-hidden thumb. */
+     is the background wash actually seen here; the moving indicator
+     itself (.balance-thumb/.balance-center-dot, driven by the same
+     input's own value) now lives on #playhead instead (see its own
+     CSS/markup) -- riding along with playback rather than sitting
+     still in this lane. */
   .balance-slider-wrap {
     grid-column: 7; /* pushed one column past its old, simpler 5th
       slot by .readout's own column + gap (see .tracks' own
@@ -385,9 +386,9 @@
       otherwise exactly matches (grid-row: 1/-1) -- a plain negative
       margin, not a child's own top/bottom offset (the old native
       #balanceSlider's own, pre-redesign): every child here (the
-      triangles, the thumb, the real input) is position:absolute and
+      triangles and the real input) is position:absolute and
       inset:0/percentage-based against THIS box, so growing this one
-      box is what grows all of them together, instead of repeating the
+      box is what grows both together, instead of repeating the
       same -.5rem on each. #timelineMap/.playhead stay flush at 0,
       unaffected -- this is this lane's own look, not .tracks' own
       row-stack's. */
@@ -401,13 +402,6 @@
       to size an auto track from. */
     /* border: 1px solid gray;
     border-radius: .5rem; */
-    overflow: visible; /* explicit, not left to the default, so it reads
-      as a deliberate choice -- .balance-thumb (see its own CSS) is
-      allowed to spill past this box's own top/bottom edge at the two
-      ends of its travel (--balance-t near 0 or 1) rather than being
-      clipped there. Nothing else here actually reaches past this box's
-      own bounds (the gauge SVG fills it exactly, the center-dot sits
-      flush), so this only changes the thumb's own look in practice. */
     opacity: .5;
   }
 
@@ -505,9 +499,11 @@
   .balance-tri--voice { fill: url(#balanceVoiceGrad); }
 
   /* The actual thumb -- a small icon (svg/icons.svg#icon-balance-mark),
-     sized well under the lane's own 1.25rem width
-     (.balance-slider-wrap) so it reads as a mark IN the lane, not a
-     bar spanning it. */
+     living on #playhead now (see its own CSS/markup), not in the
+     balance lane (.balance-slider-wrap) it used to sit in: riding along
+     #playhead's own horizontal position (left:50% centers it on that
+     4px line) while still tracking the balance value vertically, same
+     as before. */
   .balance-thumb {
     position: absolute;
     left: 50%;
@@ -515,9 +511,12 @@
     height: 0.8rem;
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
       (bottom, all vocal) .. 1 (top, all instrumental) -- see
-      applyBalance(). Unclamped, same as .playhead's own margin-left --
-      a tiny overshoot past 0%/100% is negligible against the icon's
-      own small size, same trade-off already accepted there. */
+      applyBalance(), which now sets this on :root rather than on
+      .balance-slider-wrap, so it still reaches here despite this no
+      longer being that element's own descendant. Unclamped, same as
+      .playhead's own margin-left -- a tiny overshoot past 0%/100% is
+      negligible against the icon's own small size, same trade-off
+      already accepted there. */
     transform: translate(-50%, -50%); /* centers the icon on both axes
       over the computed position */
     border-radius: 50%; /* the icon's own circle already clips its
@@ -525,16 +524,14 @@
     pointer-events: none; /* decorative -- #balanceSlider (invisible,
       z-index:2, see its own CSS) is what actually receives the drag,
       wherever in the lane it lands */
-    z-index: 21; /* above every other z-indexed thing .tracks' own
-      stacking context contains (.playhead's own 20 is the previous
-      ceiling) -- .tracks establishes that context itself (z-index:0,
-      see its own CSS), so nothing outside it can ever outrank this
-      regardless of how high it goes. Needed now that
-      .balance-slider-wrap's own overflow:visible (see its CSS) lets
-      this spill past the lane's own edges at the extremes of its
-      travel, rather than being clipped there -- without this, that
-      overflow could land behind a neighboring element instead of
-      visibly on top of it. */
+    z-index: 21; /* above .balance-center-dot (3, below) -- both are
+      #playhead's own children now, so this only has to outrank that
+      one sibling: #playhead's own position+z-index (see its CSS) make
+      it a stacking context of its own, capping the comparison there
+      regardless of how high either value goes. Needed so the thumb
+      stays visibly on top of the dot rather than the reverse when the
+      two coincide (balance resting at 50, playhead crossing dead
+      center) -- see .balance-center-dot's own comment. */
   }
 
   /* .readout's default home (see updateReadoutPlacement()) -- a
@@ -581,18 +578,18 @@
   /* The real control -- still a native vertical range input (the one
      thing applyBalance()'s own 'input' listener reads), just invisible
      now (opacity:0, not display:none -- still paintable/hit-testable,
-     which is what keeps it draggable): .balance-tri--music/--voice and
-     .balance-thumb above are the only thing actually seen. inset:0
-     (not its own top/bottom offset) is what gives this the same
-     -.5rem overshoot past the two waveform rows as the triangles and
-     thumb above -- that's .balance-slider-wrap's own margin-block now
-     (see its CSS), not this element's own, so all four stay in sync
-     off one declaration instead of four matching ones. -webkit-
-     appearance: slider-vertical (Chrome/Safari) and the orient=
-     "vertical" attribute set in the markup (Firefox) are both still
-     needed, not for how either paints (invisible either way) but for
-     real vertical drag semantics -- the one thing this input is kept
-     around for. */
+     which is what keeps it draggable): .balance-tri--music/--voice (the
+     thumb/dot moved to #playhead, see their own CSS/markup, so it's
+     just the triangles sharing this lane now) is the only thing
+     actually seen. inset:0 (not its own top/bottom offset) is what
+     gives this the same -.5rem overshoot past the two waveform rows as
+     the triangles -- that's .balance-slider-wrap's own margin-block now
+     (see its CSS), not this element's own, so both stay in sync off one
+     declaration instead of two matching ones. -webkit-appearance:
+     slider-vertical (Chrome/Safari) and the orient="vertical" attribute
+     set in the markup (Firefox) are both still needed, not for how
+     either paints (invisible either way) but for real vertical drag
+     semantics -- the one thing this input is kept around for. */
   #balanceSlider {
     position: absolute;
     inset: 0;
@@ -601,13 +598,12 @@
       below (deliberate, for the horizontal scrub bar) -- #balanceSlider
       wins on specificity regardless of source order, but still needs
       its own explicit value to actually do so. */
-    z-index: 2; /* above .balance-tri--music/--voice and
-      .balance-center-dot (all pointer-events:none, same as
-      .balance-thumb -- now visually above this at z-index:21, see its
-      own CSS, but still just as unreachable to a click, which is all
-      that actually matters here: pointer-events:none takes a layer out
-      of hit-testing regardless of paint order, so this is still what
-      receives every drag, wherever in the lane it lands) */
+    z-index: 2; /* above .balance-tri--music/--voice (pointer-events:
+      none, same as .balance-thumb/.balance-center-dot, which don't
+      share this lane -- or this stacking context -- at all anymore,
+      see their own CSS) -- moot for hit-testing regardless, just keeps
+      this the thing that actually receives every drag, wherever in the
+      lane it lands */
     -webkit-appearance: slider-vertical;
     opacity: 0;
     cursor: pointer;
@@ -619,8 +615,13 @@
      focus stays visible despite the real control being invisible
      (this page's one dedicated :focus-visible rule -- everywhere else
      relies on the browser's own default ring, sufficient when the
-     control being focused is itself still visible, not the case here). */
-  .balance-slider-wrap:has(#balanceSlider:focus-visible) .balance-thumb {
+     control being focused is itself still visible, not the case here).
+     Scoped at .tracks, not .balance-slider-wrap: .balance-thumb lives on
+     #playhead now (see its own CSS/markup), a sibling of
+     .balance-slider-wrap rather than a descendant of it, so .tracks is
+     the nearest ancestor :has() can anchor on that still contains both
+     #balanceSlider and the thumb it's proxying focus onto. */
+  .tracks:has(#balanceSlider:focus-visible) .balance-thumb {
     outline: 2px solid var(--phosphor);
     outline-offset: 2px;
   }
@@ -628,27 +629,34 @@
   /* A fixed marker at the slider's own dead center -- not tied to the
      thumb's current position, unlike the thumb itself, so it stays put
      as the one visual reference for where the magnet (see
-     BALANCE_SNAP_RANGE in JS) actually catches the cursor. */
+     BALANCE_SNAP_RANGE in JS) actually catches the cursor. Lives on
+     #playhead now too (see its own CSS/markup), moving horizontally
+     with playback same as the thumb, but -- unlike the thumb -- still
+     pinned to the vertical center regardless of --balance-t, exactly as
+     it was back when it sat in the (now-static) balance lane. */
   .balance-center-dot {
     position: absolute;
     top: 50%;
-    right: 0; /* flush with the lane's own right edge -- same as
-      every other child here, so this lines up under it exactly rather
-      than needing its own separate centering math. */
-    left: 0;
-    /*height: 0; */
-    transform: translateY(-50%); /* only vertical centering needed --
-      width+right:0 already match the lane's own horizontal footprint */
+    left: 50%;
+    width: 1.25rem; /* wider than .balance-thumb's own 0.8rem,
+      deliberately -- #playhead's own position+z-index (see its CSS)
+      cap the comparison between this and the thumb to just the two of
+      them, and the thumb wins it (z-index:21 vs this one's 3, below),
+      so this has to stick out on either side of the thumb's own circle
+      to still read as a mark at all when the two coincide (balance
+      resting at 50, playhead crossing dead center) -- a same-width tick
+      would vanish completely behind it instead. */
+    transform: translate(-50%, -50%); /* centers on both axes over
+      #playhead's own line -- top:50% alone (no --balance-t in it,
+      unlike .balance-thumb's own) is what keeps this from moving
+      vertically as the thumb does. */
     border-top: 1px solid var(--wave-frame-color); /* same look as
       .wave-frame-corner/.wave-frame-tee (inherited from .tracks) --
       a short horizontal tick instead of a dot, same color/thickness
       as the bracket frame elsewhere in here. */
-    z-index: 3; /* .balance-thumb now sits above this (z-index:21, see
-      its own CSS) rather than the other way around, so this tick is
-      covered by the thumb itself at dead center (value 50) instead of
-      staying visible through it -- an accepted trade-off against
-      keeping the thumb reliably on top everywhere else along its
-      travel. Still above everything else in this lane regardless. */
+    z-index: 3; /* below .balance-thumb (21, see its own comment) --
+      this is the one that gets covered when the two coincide, not the
+      other way around. */
     pointer-events: none;
   }
 
@@ -950,6 +958,11 @@
   }
 
   .playhead {
+    position: relative; /* anchors .balance-thumb/.balance-center-dot
+      (see their own CSS/markup) -- both position:absolute against THIS
+      box now, riding along with it as --pct below moves it across the
+      waveform, rather than sitting still in the balance lane they used
+      to live in. */
     z-index: 20;
     grid-column: 3; /* the waveform column's own real box -- margin-left
       below is a percentage of exactly that, no --wave-start-style
@@ -972,7 +985,10 @@
        .tracks' own full height did. --pct is JS-set, see
        updatePlayhead() -- just currentTime/duration, nothing here
        reads layout geometry at all, so there's no render-timing race
-       to land on a wrong position before correcting itself. */
+       to land on a wrong position before correcting itself. Also what
+       .balance-thumb's own top:calc(...) now measures against, same
+       full height .balance-slider-wrap's own matching grid-row used to
+       give it. */
   }
 
   .playhead {

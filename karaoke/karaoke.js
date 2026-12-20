@@ -989,7 +989,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // present at once. value: 0 (bottom) = all vocal, 100 (top) = all
   // instrumental, 50 = equal power either side.
   const balanceSlider = document.getElementById('balanceSlider');
-  const balanceSliderWrap = balanceSlider.closest('.balance-slider-wrap'); // .balance-thumb's own --balance-t lives here, see applyBalance() below
+  const balanceSliderWrap = balanceSlider.closest('.balance-slider-wrap');
   const balanceGaugeEl = balanceSliderWrap.querySelector('.balance-gauge'); // .gauge-music-muted/.gauge-voice-muted
     // live here -- see applyInstrumentalMuteState()/setVocalsMasterMuted()
   const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
@@ -997,9 +997,15 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
     const t = value / 100;
-    balanceSliderWrap.style.setProperty('--balance-t', t); // .balance-thumb's
-      // own position (see its CSS) -- same t driving the gains below,
-      // not a separate readout of the slider's own value
+    // On :root, not .balance-slider-wrap: .balance-thumb now lives on
+    // #playhead instead (see its own CSS/markup), a sibling of
+    // .balance-slider-wrap rather than a descendant of it, so it needs
+    // a common ancestor to inherit this from -- :root is simplest,
+    // matching --play-y/--footer-height/--stage-offset's own home
+    // (see updatePlayY()) rather than introducing a different pattern
+    // just for this one. Same t also drives the gains below, not a
+    // separate readout of the slider's own value.
+    document.documentElement.style.setProperty('--balance-t', t);
     // Equal-power again (angle = eased*pi/2; sin/cos) -- sin(angle)^2 +
     // cos(angle)^2 = 1 always, for ANY angle, so remapping *which*
     // angle a given slider position produces can't reintroduce the

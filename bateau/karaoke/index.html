@@ -285,11 +285,18 @@
         <path class="balance-tri--music" d="M0,0 L1,0 L0.9103,0.0096 L0.8341,0.0381 L0.7673,0.0843 L0.7071,0.1464 L0.6517,0.2222 L0.5995,0.3087 L0.5492,0.4025 L0.5000,0.5000 L0.4508,0.5975 L0.4005,0.6913 L0.3483,0.7778 L0.2929,0.8536 L0.2327,0.9157 L0.1659,0.9619 L0.0897,0.9904 L0.0000,1.0000 Z"></path>
         <path class="balance-tri--voice" d="M1,0 L1,1 L0,1 L0.0897,0.9904 L0.1659,0.9619 L0.2327,0.9157 L0.2929,0.8536 L0.3483,0.7778 L0.4005,0.6913 L0.4508,0.5975 L0.5000,0.5000 L0.5492,0.4025 L0.5995,0.3087 L0.6517,0.2222 L0.7071,0.1464 L0.7673,0.0843 L0.8341,0.0381 L0.9103,0.0096 Z"></path>
       </svg>
-      <svg class="balance-thumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-balance-mark"></use></svg>
-      <div class="balance-center-dot" aria-hidden="true"></div>
       <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
     </div>
-    <div class="playhead" id="playhead"></div>
+    <!-- .balance-thumb/.balance-center-dot moved here from
+         #balanceSliderWrap above (see its own CSS and karaoke.js's own
+         applyBalance()): riding along #playhead's own horizontal
+         position now, not sitting still in the balance lane, while
+         keeping their original vertical behavior (thumb tracks
+         --balance-t, dot stays fixed at the vertical center). -->
+    <div class="playhead" id="playhead">
+      <svg class="balance-thumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-balance-mark"></use></svg>
+      <div class="balance-center-dot" aria-hidden="true"></div>
+    </div>
     <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
     <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>
     <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
