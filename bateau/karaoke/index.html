@@ -149,12 +149,27 @@
      whichever ground is closest (darker in dark mode, lighter in
      light mode), not just "less saturated" in place. */
   :root {
-    --intro: #faf7f0;
-    --outro: #d8cfb4;
-    --vamp: #e8def0;
-    --sequence: #dcefe9;
-    --climax: #f3ddce;
-    --tint-opacity: 0.55;
+    --intro: transparent; /* #ffffff; #faf7f0; */
+    --outro: transparent; /* #d8cfb4; */
+    /*--vamp: #e8def080;
+    --sequence: #dcefe980;
+    --climax: #f3ddce80;
+    --vamp: #140f1e;
+    --sequence: #0a1b1c;
+    --climax: #1c0d0c;*/
+    /* Same hue as the pastel trio above, same HSL lightness (58%) as
+       SUG-563.webp's own average pixel value (#949494, measured
+       directly off the file) instead of either of those two's own
+       lightness (~90% for the pastels, ~8% for the near-black
+       experiment) -- saturation alone pushed up from there (sat 40%,
+       toned down from an earlier, more vivid 65% that read as too
+       strong once mix-blend-mode:color was actually carrying the
+       lightness/hue split, see .bg-tint's own CSS), enough to read as
+       a real color next to the photo without overpowering it. */
+    --vamp: #9969bf;
+    --sequence: #69bfa4;
+    --climax: #bf8c69;
+    /* --tint-opacity: 0.55; */
 
     --music-wave: #444;
     --music-wave-dim: #999;
@@ -163,11 +178,20 @@
   }
 
   [data-bs-theme="dark"] {
-    --intro: #070707;
-    --outro: #2d2d2d;
-    --vamp: #140f1e;
-    --sequence: #0a1b1c;
-    --climax: #1c0d0c;
+    --intro: transparent; /* #070707; */
+    --outro: transparent; /* #2d2d2d; */
+    /* Same three values as :root's own (see its own comment) -- not a
+       separate, darker trio the way the former near-black/alpha'd
+       values (#140f1e80 etc.) were: those were sized for the OLD
+       flat-alpha-wash technique, where a dark SOURCE color was what
+       made the result read as "dark mode" at all. mix-blend-mode:color
+       (see .bg-tint's own CSS) takes its own LIGHTNESS from the photo
+       instead, not from this value, so there's nothing dark-mode-
+       specific left for this color to express -- --tint-opacity below
+       is the one dial that's still actually theme-specific. */
+    --vamp: #9969bf;
+    --sequence: #69bfa4;
+    --climax: #bf8c69;
     --tint-opacity: 0.666;
 
     --voice-wave: #fff;
@@ -177,7 +201,7 @@
   }
 </style>
 
-<img class="bg-image" src="SUG-563-middle-third.webp" alt="">
+<img class="bg-image" src="SUG-563.webp" alt="">
 <div class="bg-tint" id="bgTint"></div>
 <!-- Punches a #timelineMap-shaped hole in .bg-tint (see its clip-path
      and updateBgTintClip()) so that strip isn't darkened by two stacked

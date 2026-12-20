@@ -74,18 +74,42 @@
 
   .bg-image {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
+    width: 100%;
     height: 100%;
-    width: auto; /* intrinsic ratio preserved -- the scaled image is
-      wider than the viewport, so it overflows left/right instead of
-      being cropped top/bottom the way object-fit:cover would. */
+    object-fit: cover; /* this song's own photo (SUG-563.webp, the full
+      frame, not a pre-cropped wide strip -- see its own <img> in
+      index.html) is nearly square (2820x2197) next to most viewports'
+      own wider aspect ratio, so filling the screen by WIDTH (what cover
+      does on a typical wide screen, width being the tighter dimension
+      there) crops some of its own top/bottom rather than ever leaving
+      a gap on the sides -- the former height:100%/width:auto (no
+      cover, deliberately overflowing instead of cropping) needed a much
+      taller SOURCE image to fill a wide screen that way without
+      upscaling it well past its own native resolution, which is what a
+      previous, pre-cropped version of this photo (that trick needs an
+      image wider than tall to have any overflow at all) actually did --
+      at the cost of only ever showing a thin horizontal strip of it, at
+      roughly 3x the magnification this one needs now. On a narrow/tall
+      viewport, though, cover instead fills by HEIGHT, which leaves
+      genuine left/right overflow of its own (the image is wider than
+      the viewport there) -- object-position below is what still pans
+      across THAT, when it exists. */
+    object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see
+      updatePlayhead() -- same progress fraction that already moves
+      .playhead itself, re-expressed as the 0%..100% object-position
+      scale instead of a measured pixel transform (the old --bg-pan/
+      translateX, since removed): 0% shows this axis' own left edge,
+      100% its right edge, with everything between interpolated, and
+      -- unlike a transform -- genuinely a no-op on whichever axis
+      object-fit:cover didn't need to overflow (there's nothing there
+      TO pan across, so shifting "which part shows" has nothing to
+      act on), not something that has to be measured and conditionally
+      skipped by hand. Direction matches the old effect's own: progress
+      0 shows this axis' right edge, progress 1 its left -- see
+      updatePlayhead's own comment for why it's inverted like that. */
     z-index: -2;
     pointer-events: none;
-    transform: translateX(var(--bg-pan, 0px)); /* JS-set, see
-      updateBgPan() -- pans across that overflow as the playhead moves,
-      right edge flush with the viewport at progress 0, left edge flush
-      at progress 1. */
   }
 
   .bg-tint {
@@ -97,9 +121,25 @@
       current phase's own color (--intro/--vamp/--sequence/--climax/
       --outro, see :root and phaseToVar()); this value only shows
       before the first render() call ever runs. */
+    mix-blend-mode: color; /* takes this layer's own hue+saturation but
+      -- unlike a plain alpha wash -- the BACKDROP's (.bg-image, z-index
+      -2, directly behind this in the same stacking context) own
+      luminosity, pixel for pixel: sky stays light, sea stays darker,
+      under whichever phase color is active, rather than one flat
+      tint sitting on top of the photo at reduced strength. This is
+      what actually makes --vamp/--sequence/--climax's own job simple --
+      any vivid, saturated color works, with no need to hand-pick a
+      lightness that happens to match the photo's own (see their own
+      comment in index.html) -- the blend does that automatically,
+      continuously, everywhere the flat approximation only managed
+      on average. */
     opacity: var(--tint-opacity); /* over .bg-image, kept in sync with
       it (see render()) instead of body's own background-color, which
-      still sits further back as a fallback. */
+      still sits further back as a fallback. Still useful alongside
+      mix-blend-mode above -- this is the ONE remaining dial for HOW
+      MUCH of that hue shift shows through versus the plain photo
+      underneath, now that the blend itself (not this alpha) is what
+      keeps it photo-like regardless of the value chosen here. */
     transition: background-color 0.7s ease;
     clip-path: url(#bgTintClip); /* excludes #timelineMap's own rect --
       see updateBgTintClip() -- so that strip gets exactly one
@@ -341,11 +381,21 @@
      column's real, laid-out box, not something computed from a
      hardcoded 7rem assumed never to be exceeded. */
   .tracks {
-    position: relative;
-    z-index: 0; /* an explicit value (even 0), not auto, is what makes
-      this establish its OWN stacking context, keeping ordering among
-      its children contained here instead of comparing directly
-      against the page's root stacking order. */
+    position: relative; /* anchors its own position:absolute children
+      (.timeline-map, .playhead, the frame marks, ...) -- no z-index
+      alongside it anymore (used to be explicit 0, isolating this
+      element's own stacking context from the page's root one): that
+      isolation also blocked #timelineMap's own mix-blend-mode (see its
+      CSS) from ever reaching .bg-image, which lives outside .tracks
+      entirely (a sibling of <main>/<footer>, not a descendant) -- a
+      blend only ever mixes with whatever's in the SAME stacking
+      context, and an isolated one has nothing relevant in it to blend
+      with. Removing it still leaves every child here with its own
+      explicit z-index (.timeline-map:0, .wave-frame-*:13, .playhead:20,
+      ...), so their ordering AMONG THEMSELVES is unaffected -- only
+      whether that group also compares against z-indexed elements
+      outside .tracks changes, which matters here specifically because
+      we WANT that now. */
     display: grid;
     grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap |
       waveform | NO gap | .readout's own column (its default home now
@@ -596,6 +646,9 @@
     /* border-radius: 2px; */
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
+    mix-blend-mode: color; /* same technique as .bg-tint's own (see its
+      CSS) -- this section map's own colors take the photo's own
+      luminosity instead of sitting on top of it as a flat wash. */
     opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-image */
     /* background (only) set from JS: one horizontal section map
        (intro/vamp/sequence/climax/outro, each its own page bg color)

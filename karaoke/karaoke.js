@@ -1139,28 +1139,24 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   audio.addEventListener('loadedmetadata', updateBarRange);
 
   const tracksEl = document.querySelector('.tracks');
-  const bgImageEl = document.querySelector('.bg-image');
-
-  // Pans .bg-image across its own left/right overflow (see its CSS --
-  // height:100%/width:auto keeps it wider than the viewport) in lockstep
-  // with the same progress fraction as the playhead: right edge flush at
-  // progress 0, left edge flush at progress 1.
-  function updateBgPan(progress) {
-    if (!bgImageEl.naturalWidth) return; // not decoded/laid out yet -- 'load' below retries
-    const overflow = window.innerWidth - bgImageEl.offsetWidth; // <= 0
-    bgImageEl.style.setProperty('--bg-pan', `${overflow * (1 - progress)}px`);
-  }
-  bgImageEl.addEventListener('load', () => updateBgPan(audio.duration ? audio.currentTime / audio.duration : 0));
 
   // Just the number .playhead's CSS (--pct, see its own margin-left)
-  // turns into a position -- no geometry read here at all.
-  // Also drives .bg-image's pan (updateBgPan() above) off the same
-  // progress fraction, so any way the playhead can move -- scrubbing,
-  // stepping, resize, playback itself -- moves the background too.
+  // and .bg-image's own object-position (--bg-pan-x, see its CSS) turn
+  // into a position -- no geometry read here at all, unlike the former
+  // pixel-measured --bg-pan/translateX this replaced: object-position
+  // is already relative to whatever overflow object-fit:cover produces
+  // (none, on a wide viewport; real left/right overflow, on a narrow
+  // one), so this only ever has to say WHERE along that (0%..100%),
+  // never how much of it there actually is. On :root, not .tracks (a
+  // plain query away from .bg-image, a sibling of it, not an ancestor
+  // -- custom properties only inherit down the tree they're set in).
+  // 100% - progress, not progress directly, to keep the same right-
+  // to-left sense the old pixel version had: progress 0 (song start)
+  // shows this axis' own right edge, progress 1 (song end) its left.
   function updatePlayhead() {
     const progress = audio.duration ? audio.currentTime / audio.duration : 0;
     tracksEl.style.setProperty('--pct', progress);
-    updateBgPan(progress);
+    document.documentElement.style.setProperty('--bg-pan-x', `${(1 - progress) * 100}%`);
   }
 
   // ---- timeline map: a static, horizontal section map (one color per
