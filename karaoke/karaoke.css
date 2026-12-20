@@ -672,18 +672,20 @@
 
   .btn {
     --bs-btn-color: var(--parchment);
+    /*
     --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
+    --bs-btn-active-bg: var(--bs-btn-bg);
     --bs-btn-border-color: color-mix(in srgb, var(--parchment) 35%, transparent);
     --bs-btn-hover-color: var(--bs-btn-color);
     --bs-btn-hover-bg: var(--bs-btn-bg);
     --bs-btn-hover-border-color: var(--bs-btn-border-color);
     --bs-btn-active-color: var(--bs-btn-color);
-    --bs-btn-active-bg: var(--bs-btn-bg);
     --bs-btn-active-border-color: var(--bs-btn-border-color);
     --bs-btn-disabled-color: var(--parchment-dim);
     --bs-btn-disabled-bg: var(--bs-btn-bg);
     --bs-btn-disabled-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-opacity: 1; /* dim color is this page's only "off"
+    --bs-btn-disabled-opacity: 1; */
+    /* dim color is this page's only "off"
       signal (.mute-btn/.nav-btn's own convention) -- Bootstrap's own
       0.65 default would ALSO fade whatever's behind a translucent
       button, on top of that. */
