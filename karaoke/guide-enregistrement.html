@@ -86,6 +86,14 @@
     white-space: nowrap;
   }
 
+  /* A multi-word key label (e.g. "Page ↓") otherwise wraps mid-label
+     at its own internal space, same risk span.quote guards against
+     above -- a key name is one unit, never meant to break across two
+     lines. */
+  main kbd {
+    white-space: nowrap;
+  }
+
   main span.quote:before {
     content: "« "
   }

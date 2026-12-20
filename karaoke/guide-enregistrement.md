@@ -32,7 +32,7 @@ Tout ce qui précède marche aussi au clavier, depuis n'importe où sur la page 
 |---|---|
 | <kbd>Espace</kbd> | Lecture / Pause — déclenche aussi l'enregistrement si le micro est armé |
 | <kbd>←</kbd> / <kbd>→</kbd> | Mesure précédente / suivante |
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Équilibre vers la musique / vers la voix |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Mix musique / voix |
 | <kbd>Page ↑</kbd> / <kbd>Page ↓</kbd> | Quatrain précédent / suivant |
 | <kbd>⌘</kbd>+<kbd>←</kbd> / <kbd>⌘</kbd>+<kbd>→</kbd> | Section précédente / suivante |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Retour au tout début / Aller à la toute fin |
