@@ -1662,6 +1662,35 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     // actually is (footer's own height is content-driven, not a fixed
     // rem sum, so this has to be measured rather than assumed there).
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
+
+    // #iconRail's own band (see its CSS): sized to exactly match
+    // .play-row's, so #themeToggleBtn/.rec-manage-btn center as a pair
+    // over the same vertical span the left column's rec-arm-btn/
+    // play-overlay/rec-share-btn stack already occupies, rather than
+    // the rail spanning (and its children hugging the bottom of) the
+    // full viewport height.
+    const playRowRect = document.querySelector('.play-row').getBoundingClientRect();
+    document.documentElement.style.setProperty('--rail-top', `${playRowRect.top}px`);
+    document.documentElement.style.setProperty('--rail-height', `${playRowRect.height}px`);
+  }
+
+  // .balance-slider-wrap (<footer>'s .tracks grid, far column) has no
+  // layout ancestor in common with #themeToggleBtn's (the fixed
+  // #iconRail) -- unlike that rail's own members, which already share a
+  // center "for free" via a common flex parent's align-items:center,
+  // this one can only be lined up by measuring the gap and correcting
+  // for it, not by CSS alone. --balance-align-dx is reset to 0 before
+  // measuring (not left at its last reflow's value), since both sides
+  // can move independently of each other on resize.
+  function alignRailColumns() {
+    document.documentElement.style.setProperty('--balance-align-dx', '0px');
+
+    if (themeToggleBtn && balanceSliderWrap) {
+      const target = themeToggleBtn.getBoundingClientRect();
+      const current = balanceSliderWrap.getBoundingClientRect();
+      const dx = (target.left + target.width / 2) - (current.left + current.width / 2);
+      document.documentElement.style.setProperty('--balance-align-dx', `${dx}px`);
+    }
   }
 
   function handleResize() {
@@ -1673,6 +1702,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     updatePlayhead();
     updateBgTintClip();
     updatePlayY();
+    alignRailColumns();
   }
   window.addEventListener('resize', handleResize);
   // Some mobile browsers (notably iOS Safari on rotation, or when the
@@ -1695,6 +1725,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   updatePlayhead();
   updateBgTintClip();
   updatePlayY();
+  alignRailColumns();
 
   // ---- global keyboard shortcuts: one document-level listener for
   // all of them, not scattered one-off handlers -- a single place that
@@ -1771,6 +1802,16 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   window.Karaoke = Object.freeze({
     play, pause,
     togglePlay() { playing ? pause() : play(); },
+    // record.js inserts .rec-arm-btn/.rec-share-btn into .play-container
+    // (and .rec-manage-btn into #iconRail) after this script's own
+    // initial layout pass already ran -- changing .play-row's own
+    // height/position (see updatePlayY's own --rail-top/--rail-height),
+    // which nothing here re-measures on its own since no resize
+    // actually happened. record.js calls this right after each of its
+    // own insertions so the measurement reflects the DOM as it
+    // actually ends up, not as it was before record.js (an optional,
+    // droppable file -- see its own top comment) ran at all.
+    refreshLayout: updatePlayY,
     seekTo(seconds) {
       audio.currentTime = Math.max(0, Math.min(audio.duration || seconds, seconds));
       render(barAtTime(audio.currentTime));

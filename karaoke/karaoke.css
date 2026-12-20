@@ -403,6 +403,12 @@
     border-radius: .5rem; */
     overflow: hidden;
     opacity: .5;
+    /* Same cross-section alignment as .mute-icon above, mirrored on the
+       other edge: lines this control's own center up with #themeToggleBtn/
+       .rec-manage-btn's shared vertical line on #iconRail, which this
+       grid column has no ancestor in common with. --balance-align-dx is
+       measured in JS, see alignRailColumns() in karaoke.js. */
+    transform: translateX(var(--balance-align-dx, 0px));
   }
 
   /* The two regions together ARE the rectangle -- a shared boundary
@@ -1239,32 +1245,38 @@
       e.g. "block" to restore it, no markup/JS changes needed. */
   }
 
-  /* A plain edge tab, full viewport height but transparent and
-     pointer-events:none, same reasoning as record.css's own (now
-     former) .rec-manage-handle: claims no real screen space of its own,
-     rather than reserving a visible rail. flex-direction:column +
-     justify-content:flex-end stacks its children from the BOTTOM up in
-     DOM order -- #themeToggleBtn (markup above) first, so it's the one
-     further from flex-end, i.e. ABOVE whatever record.js appends after
-     it (.rec-manage-btn, see its own JS) -- no pixel math between the
-     two needed, just DOM order and this gap. z-index/footer-height
-     logic identical to .rec-manage-handle's own former reasoning:
-     above Bootstrap's offcanvas/backdrop (1045/1040) so it stays
-     reachable even while that's open, bottom-anchored to clear
-     <footer> via the same live --footer-height index.html's own
-     updatePlayY() already maintains. */
+  /* A plain edge tab, transparent and pointer-events:none, same
+     reasoning as record.css's own (now former) .rec-manage-handle:
+     claims no real screen space of its own, rather than reserving a
+     visible rail. flex-direction:column + justify-content:center
+     stacks its children from the middle out in DOM order --
+     #themeToggleBtn (markup above) first, so it's the one above
+     whatever record.js appends after it (.rec-manage-btn, see its own
+     JS) -- no pixel math between the two needed, just DOM order and
+     this gap.
+
+     top/height, not the full viewport (old top:0/bottom:0), so the
+     pair centers on .play-row's own band instead of hugging the
+     bottom of the screen -- --rail-top/--rail-height are JS-measured
+     off .play-row's own getBoundingClientRect() (see updatePlayY() in
+     karaoke.js), the same band the left column's rec-arm-btn/
+     play-overlay/rec-share-btn stack already occupies, so both
+     columns read as filling the same row rather than one hugging the
+     bottom and the other floating independently. z-index logic
+     identical to .rec-manage-handle's own former reasoning: above
+     Bootstrap's offcanvas/backdrop (1045/1040) so it stays reachable
+     even while that's open. */
   .icon-rail {
     position: fixed;
-    top: 0;
+    top: var(--rail-top, 0);
+    height: var(--rail-height, 100%);
     right: 0;
-    bottom: 0;
     width: 2rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 0.5rem;
-    padding-bottom: calc(var(--footer-height, 0px));
     pointer-events: none;
     z-index: 1050;
   }

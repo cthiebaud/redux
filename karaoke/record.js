@@ -65,6 +65,7 @@
   if (!playContainer || !playBtnEl) return;
 
   const armBtn = document.createElement('button');
+  armBtn.id = 'recArmBtn';
   armBtn.className = 'rec-arm-btn';
   armBtn.type = 'button';
   armBtn.setAttribute('aria-pressed', 'false');
@@ -81,11 +82,18 @@
   // enabled state set by refreshShareButtonState() further down, once
   // KaraokeDB is known rather than guessed at creation time.
   const shareBtn = document.createElement('button');
+  shareBtn.id = 'recShareBtn';
   shareBtn.type = 'button';
   shareBtn.className = 'rec-share-btn';
   shareBtn.disabled = true;
   shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-share"></use></svg>`;
   playContainer.appendChild(shareBtn);
+
+  // .play-row just grew (armBtn/shareBtn above) -- its own --rail-top/
+  // --rail-height (see #iconRail's own CSS) were measured before this
+  // ran, so they're stale until recomputed against the DOM as it
+  // actually ends up.
+  window.Karaoke.refreshLayout();
 
   // Chrome-tab juggling (named windows, window.open reuse, window.name
   // surviving navigation...) turned out to be more trouble than it's
@@ -171,6 +179,7 @@
   const iconRail = document.getElementById('iconRail');
 
   const manageBtn = document.createElement('button');
+  manageBtn.id = 'recManageBtn';
   manageBtn.type = 'button';
   manageBtn.className = 'rec-manage-btn';
   manageBtn.title = 'Gérer mes enregistrements';
