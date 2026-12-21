@@ -27,15 +27,14 @@
      value is tuned for a photo background and went invisible here). */
   :root {
     --parchment: #efe8d6;
-    --ink: #221a0f;
+    --ink: #29251F;
     --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
-    --wave-color: #000;
+    --wave-color: var(--ink);
   }
 
   [data-bs-theme="dark"] {
-    --parchment: #0a0e16;
-    --ink: #e8dfc8;
-    --wave-color: #fff;
+    --parchment: #30291F;
+    --ink: #E9DFC7;
   }
 
   html, body {

@@ -4,7 +4,7 @@
    colors, mask-image paths). */
 :root {
   --parchment: #efe8d6;
-  --ink: #221a0f;
+  --ink: #29251F;
   /* Ink that's bled toward the page's own color, not toward neutral gray --
      fits both themes' hand-picked values far better (~60/40 ink/parchment
      in each, verified against the hex this replaced) than any plain gray-mix
@@ -22,8 +22,8 @@
 }
 
 [data-bs-theme="dark"] {
-  --parchment: #0a0e16;
-  --ink: #e8dfc8;
+  --parchment: #30291F;
+  --ink: #E9DFC7;
 }
 
 /* While a background photo is shown (see #bgImageToggleBtn), #bgShade sits
