@@ -4,6 +4,23 @@
 const KARAOKE_CONFIG = window.KARAOKE_CONFIG || {};
 const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song page's
 
+// Single switch point for the whole icon set (e.g. 'icons-alt.svg') --
+// every <use> this script itself builds reads this instead of a literal
+// filename; the retargetIconSprite() call below rewrites any href already
+// baked into index.html's own static markup to match. Exposed on window so
+// record.js (and manage.html, via window.parent) build the same href
+// without each hardcoding their own copy of the name.
+const ICON_SPRITE = 'icons.svg';
+window.KARAOKE_ICON_SPRITE = ICON_SPRITE;
+
+function retargetIconSprite(root = document) {
+  if (ICON_SPRITE === 'icons.svg') return; // nothing to rewrite, default already matches
+  root.querySelectorAll('use[href*="icons.svg#"]').forEach(useEl => {
+    useEl.setAttribute('href', useEl.getAttribute('href').replace('icons.svg', ICON_SPRITE));
+  });
+}
+retargetIconSprite();
+
   // Preload the cylinder's font before bar 9 needs its first real glyph.
   document.fonts.load("500 48px 'Bodoni Moda'");
 
@@ -14,7 +31,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
   function updateThemeToggleIcon() {
     const dark = window.KaraokeTheme.current() === 'dark';
     const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
-    themeToggleBtn.querySelector('use').setAttribute('href', `${ENGINE_BASE}svg/icons.svg#icon-${dark ? 'sun' : 'moon'}`);
+    themeToggleBtn.querySelector('use').setAttribute('href', `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-${dark ? 'sun' : 'moon'}`);
     themeToggleBtn.title = label;
     themeToggleBtn.setAttribute('aria-label', label);
   }
@@ -666,7 +683,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
     audio.muted = instrumentalMuted;
     audio.volume = instrumentalBalanceGain;
     muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
-    muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? `${ENGINE_BASE}svg/icons.svg#icon-muted` : `${ENGINE_BASE}svg/icons.svg#icon-audible`);
+    muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-muted` : `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-audible`);
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
     instrumentalWaveformMaskEl.classList.toggle('muted', instrumentalMuted);
   }
@@ -720,7 +737,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
   function setVocalsMasterMuted(muted) {
     vocalsMasterMuted = muted;
     muteVocalBtn.setAttribute('aria-pressed', String(muted));
-    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? `${ENGINE_BASE}svg/icons.svg#icon-muted` : `${ENGINE_BASE}svg/icons.svg#icon-audible`);
+    muteVocalBtn.querySelector('.mute-icon use').setAttribute('href', muted ? `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-muted` : `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-audible`);
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     vocalWaveformMaskEl.classList.toggle('muted', muted);
     syncVocalTracks(false);
@@ -827,7 +844,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
 
   function play() {
     playing = true;
-    playBtnUse.setAttribute('href', `${ENGINE_BASE}svg/icons.svg#icon-pause`);
+    playBtnUse.setAttribute('href', `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-pause`);
     playBtn.setAttribute('aria-label', 'Pause');
     audio.play();
     // Not forceSeek -- a paused <audio>'s currentTime doesn't drift, and a
@@ -840,7 +857,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
 
   function pause() {
     playing = false;
-    playBtnUse.setAttribute('href', `${ENGINE_BASE}svg/icons.svg#icon-play`);
+    playBtnUse.setAttribute('href', `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-play`);
     playBtn.setAttribute('aria-label', 'Lecture');
     audio.pause();
     syncVocalTracks(false);

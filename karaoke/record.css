@@ -13,8 +13,8 @@
 }
 
 .rec-arm-square {
-  width: clamp(0.95rem, 3.4vmin, 1.55rem);
-  height: clamp(0.95rem, 3.4vmin, 1.55rem);
+  width: var(--play-row-icon-size);
+  height: var(--play-row-icon-size);
   display: block;
   fill: currentColor; /* icon-record carries no fill of its own */
   color: #7a2e29; /* dimmed/not-armed red, not a color-mix with --ink (read wrong in both themes) */
@@ -49,8 +49,8 @@
 }
 
 .rec-share-btn svg {
-  width: clamp(0.95rem, 3.4vmin, 1.55rem);
-  height: clamp(0.95rem, 3.4vmin, 1.55rem);
+  width: var(--play-row-icon-size);
+  height: var(--play-row-icon-size);
   fill: currentColor; /* icon-share carries no fill of its own */
 }
 
@@ -64,7 +64,7 @@
 }
 
 .rec-manage-btn {
-  --rec-manage-glyph: clamp(0.95rem, 3.4vmin, 1.55rem); /* same clamp as .rec-arm-square/.rec-share-btn svg */
+  --rec-manage-glyph: var(--play-row-icon-size);
   position: relative; /* anchors the :focus-visible overlay below */
   appearance: none;
   border: none;

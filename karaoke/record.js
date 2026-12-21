@@ -23,6 +23,7 @@
 
   const SONG = window.KARAOKE_CONFIG || {};
   const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song page's
+  const ICON_SPRITE = window.KARAOKE_ICON_SPRITE || 'icons.svg'; // single switch point lives in karaoke.js
 
   const playContainer = document.getElementById('playContainer');
   const playBtnEl = document.getElementById('playBtn');
@@ -35,7 +36,7 @@
   armBtn.setAttribute('aria-pressed', 'false');
   armBtn.setAttribute('aria-label', 'Activer l’enregistrement pour la prochaine lecture');
   armBtn.title = 'Enregistrer ma voix à la prochaine lecture';
-  armBtn.innerHTML = `<svg class="rec-arm-square" aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-record"></use></svg>`;
+  armBtn.innerHTML = `<svg class="rec-arm-square" aria-hidden="true"><use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-record"></use></svg>`;
   playContainer.insertBefore(armBtn, playBtnEl);
 
   const shareBtn = document.createElement('button');
@@ -43,7 +44,7 @@
   shareBtn.type = 'button';
   shareBtn.className = 'btn rec-share-btn';
   shareBtn.disabled = true;
-  shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-share"></use></svg>`;
+  shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-share"></use></svg>`;
   playContainer.appendChild(shareBtn);
 
   // Bootstrap offcanvas + iframe, not window.open/named tabs: no tab
@@ -92,13 +93,13 @@
   manageBtn.innerHTML = `
     <span class="rec-manage-icon-wrap">
       <svg class="rec-manage-chevron rec-manage-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
-        <use href="${ENGINE_BASE}svg/icons.svg#chevron-left"></use>
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
       </svg>
       <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 16 16">
-        <use href="${ENGINE_BASE}svg/icons.svg#icon-gear"></use>
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-gear"></use>
       </svg>
       <svg class="rec-manage-chevron rec-manage-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
-        <use href="${ENGINE_BASE}svg/icons.svg#chevron-right"></use>
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
       </svg>
     </span>
   `;

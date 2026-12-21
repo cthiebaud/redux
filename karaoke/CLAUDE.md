@@ -37,7 +37,7 @@ Global `keydown` handler lives in `karaoke.js`; record-feature-only shortcuts (`
 
 ## SVG icon sprite (`svg/icons.svg`)
 
-Shared `<symbol>`/`<use>` sprite; `<use href="svg/icons.svg#id">` resolves cross-document only when served over http(s) (not `file://`). Most icons rely on the consumer setting `fill`/`stroke: currentColor`; `icon-tint` and `icon-periscope` deliberately keep their own literal colors since the color IS the icon's content. XML comments in this file can never contain a literal `--` (not even for referencing a CSS custom property name) — minidom/strict parsers reject it; write "the wave-frame-color custom property" instead of `--wave-frame-color` inside `<!-- -->`.
+Shared `<symbol>`/`<use>` sprite; `<use href="svg/icons.svg#id">` resolves cross-document only when served over http(s) (not `file://`). Most icons rely on the consumer setting `fill`/`stroke: currentColor`; `icon-rainbow` and `icon-periscope` deliberately keep their own literal colors since the color IS the icon's content. XML comments in this file can never contain a literal `--` (not even for referencing a CSS custom property name) — minidom/strict parsers reject it; write "the wave-frame-color custom property" instead of `--wave-frame-color` inside `<!-- -->`.
 
 ## Verifying a comment-only edit
 

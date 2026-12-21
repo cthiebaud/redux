@@ -244,12 +244,23 @@
   // This page never has its own KARAOKE_CONFIG, only ever the embedding song's.
   const songConfig = (window.KARAOKE_CONFIG ? window : window.parent).KARAOKE_CONFIG || {};
 
+  // Single switch point lives in karaoke.js (window.KARAOKE_ICON_SPRITE) --
+  // this page reads it the same way it reads songConfig above. Rewrites
+  // this page's own static <use> (the Réverbérations credit line, in the
+  // markup above) the same way karaoke.js retargets index.html's.
+  const ICON_SPRITE = (window.KARAOKE_ICON_SPRITE ? window : window.parent).KARAOKE_ICON_SPRITE || 'icons.svg';
+  if (ICON_SPRITE !== 'icons.svg') {
+    document.querySelectorAll('use[href*="icons.svg#"]').forEach(useEl => {
+      useEl.setAttribute('href', useEl.getAttribute('href').replace('icons.svg', ICON_SPRITE));
+    });
+  }
+
   // credit.label is raw HTML (may contain <i>/<b>), same trust level as
   // the rest of this page's markup -- authored by the song's own index.html, not user input.
   (songConfig.credits || []).forEach(credit => {
     const line = document.createElement('div');
     line.className = 'manage-footer-line d-flex align-items-center justify-content-end text-nowrap';
-    line.innerHTML = `${credit.label}<a class="credit-link d-inline-flex" href="${credit.url}" target="_blank" rel="noopener" title="${credit.linkTitle}" aria-label="${credit.linkTitle}"><svg><use href="svg/icons.svg#icon-link"></use></svg></a>`;
+    line.innerHTML = `${credit.label}<a class="credit-link d-inline-flex" href="${credit.url}" target="_blank" rel="noopener" title="${credit.linkTitle}" aria-label="${credit.linkTitle}"><svg><use href="svg/${ICON_SPRITE}#icon-link"></use></svg></a>`;
     document.getElementById('songCredits').appendChild(line);
   });
 
@@ -369,7 +380,7 @@
         row.muted = muted;
         muteBtn.setAttribute('aria-pressed', String(muted));
         muteBtn.setAttribute('aria-label', muted ? 'Rendre audible' : 'Couper le son');
-        muteBtn.querySelector('use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
+        muteBtn.querySelector('use').setAttribute('href', muted ? `svg/${ICON_SPRITE}#icon-muted` : `svg/${ICON_SPRITE}#icon-audible`);
         rowEl.classList.toggle('is-muted', muted);
         // Same-origin iframe -- direct call, not postMessage. Updates
         // index.html's waveform immediately instead of waiting for
@@ -399,7 +410,7 @@
         del.className = 'btn btn-outline-secondary btn-sm icon-btn';
         del.setAttribute('aria-label', 'Supprimer cet enregistrement');
         del.title = 'Supprimer';
-        del.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
+        del.innerHTML = `<svg aria-hidden="true"><use href="svg/${ICON_SPRITE}#icon-trash"></use></svg>`;
         del.addEventListener('click', async () => {
           if (!confirm('Supprimer cet enregistrement ?')) return;
           await KaraokeDB.remove(row.id);
@@ -513,7 +524,7 @@
       bulkDeleteBtn.className = 'btn btn-outline-secondary btn-sm icon-btn';
       bulkDeleteBtn.setAttribute('aria-label', 'Supprimer la sélection');
       bulkDeleteBtn.title = 'Supprimer la sélection';
-      bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
+      bulkDeleteBtn.innerHTML = `<svg aria-hidden="true"><use href="svg/${ICON_SPRITE}#icon-trash"></use></svg>`;
 
       bulkRow.appendChild(selectAllLabel);
       bulkRow.appendChild(bulkMuteBtn);
@@ -545,7 +556,7 @@
         const willMute = !refs.length || refs.some(r => !r.row.muted);
         bulkMuteBtn.setAttribute('aria-label', willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection');
         bulkMuteBtn.title = willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection';
-        bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
+        bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? `svg/${ICON_SPRITE}#icon-muted` : `svg/${ICON_SPRITE}#icon-audible`);
       }
       onTakeChange = refreshBulkControls;
 

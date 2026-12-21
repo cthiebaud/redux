@@ -7,6 +7,10 @@
   --parchment: #221a0f;
   --parchment-dim: #7a6f58;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
+  /* Every icon inside .play-row (both #playContainer and #iconRail) reads
+     this one token -- play/pause, record.js's arm/share/manage glyphs,
+     and the theme/bg-image/bg-tint toggles all end up the same size. */
+  --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
   --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
@@ -579,8 +583,8 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .play-overlay svg {
-    width: clamp(0.95rem, 3.4vmin, 1.55rem);
-    height: clamp(0.95rem, 3.4vmin, 1.55rem);
+    width: var(--play-row-icon-size);
+    height: var(--play-row-icon-size);
   }
 
   .play-overlay:active { transform: scale(0.94); }
@@ -668,8 +672,8 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .theme-toggle-btn svg {
-    width: 20px;
-    height: 20px;
+    width: var(--play-row-icon-size);
+    height: var(--play-row-icon-size);
   }
 
   /* #bgImageToggleBtn/#bgTintToggleBtn only -- #themeToggleBtn never sets
