@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Alternative skin for icons.svg, built from icons2.svg's pasted Lucide
-     exports — same symbol ids, so swapping every page's sprite reference
-     from icons.svg to icons-alt.svg is a drop-in change, no markup/JS
-     edits needed elsewhere.
+<!-- Alternative skin for icons.svg, using lucide.dev icons — same symbol
+     ids, so swapping every page's sprite reference from icons.svg to
+     icons-alt.svg is a drop-in change, no markup/JS edits needed elsewhere.
 
      icon-play/icon-pause/icon-gear/icon-share/icon-trash/icon-muted/
-     icon-audible/icon-sun/icon-moon/icon-link/icon-image: Lucide icons,
-     copied straight from icons2.svg's own play/pause/gear/share/trash/
-     mute/audible/sun/moon/external-link entries (just the inner paths,
-     viewBox and presentation attributes — width/height/class stripped,
-     same as every other symbol here); icon-image is Lucide's "wallpaper"
-     icon, not from icons2.svg (added later, same treatment).
+     icon-audible/icon-sun/icon-moon/icon-link/icon-image: lucide.dev's
+     own play/pause/settings/share-2/trash/volume-x/volume-2/sun/moon/
+     external-link/wallpaper icons (just the inner paths, viewBox and
+     presentation attributes — width/height/class stripped, same as
+     every other symbol here).
 
      chevron-left/chevron-right/icon-reverb/icon-rainbow/icon-record/
      icon-periscope: no Lucide equivalent supplied, so these are carried
