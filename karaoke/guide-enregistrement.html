@@ -1,17 +1,15 @@
 <meta charset="utf-8">
-<!-- Same forcedTheme localStorage mechanism as index.html/manage.html,
-     but Bootstrap's own plain light/dark theme -- not their ink/parchment
-     look. Set before Bootstrap's stylesheet loads, for first paint. -->
+<!-- Same forcedTheme localStorage mechanism as index.html/manage.html
+     (defaults to dark too), but Bootstrap's own plain light/dark theme --
+     not their ink/parchment look. Set before Bootstrap's stylesheet
+     loads, for first paint. -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
     function apply() {
-      var forced = localStorage.getItem(KEY);
-      document.documentElement.setAttribute('data-bs-theme', forced || (mq.matches ? 'dark' : 'light'));
+      document.documentElement.setAttribute('data-bs-theme', localStorage.getItem(KEY) || 'dark');
     }
     apply();
-    mq.addEventListener('change', apply);
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">

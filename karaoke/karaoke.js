@@ -24,9 +24,9 @@ retargetIconSprite();
   // Preload the cylinder's font before bar 9 needs its first real glyph.
   document.fonts.load("500 48px 'Bodoni Moda'");
 
-  // #themeToggleBtn -- window.KaraokeTheme (current/system/toggle) is
-  // defined in <head>, before this button exists. Icon shown is always the
-  // TARGET of a click (sun while dark, moon while light).
+  // #themeToggleBtn -- window.KaraokeTheme (current/toggle) is defined in
+  // <head>, before this button exists. Icon shown is always the TARGET of
+  // a click (sun while dark, moon while light).
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   function updateThemeToggleIcon() {
     const dark = window.KaraokeTheme.current() === 'dark';
@@ -40,7 +40,6 @@ retargetIconSprite();
     window.KaraokeTheme.toggle();
     updateThemeToggleIcon();
   });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeToggleIcon);
 
   const LINES = KARAOKE_CONFIG.lines || [];
 

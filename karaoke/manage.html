@@ -2,17 +2,15 @@
 <meta charset="utf-8">
 <!-- data-bs-theme, live -- reads the same 'forcedTheme' localStorage key
      as index.html's own window.KaraokeTheme (shared, same-origin), since
-     this is a separate document even while embedded as an iframe. -->
+     this is a separate document even while embedded as an iframe. Defaults
+     to dark, same as index.html's own default. -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
     function apply() {
-      var forced = localStorage.getItem(KEY);
-      document.documentElement.setAttribute('data-bs-theme', forced || (mq.matches ? 'dark' : 'light'));
+      document.documentElement.setAttribute('data-bs-theme', localStorage.getItem(KEY) || 'dark');
     }
     apply();
-    mq.addEventListener('change', apply);
   })();
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">

@@ -1,27 +1,25 @@
 <html lang="en">
 
 <meta charset="utf-8">
-<!-- data-bs-theme, live: tracks OS/browser light-dark preference. Set here,
-     before any stylesheet loads. Duplicated verbatim in manage.html/
-     guide-enregistrement.html -- must run before first paint, which an
-     externally-loaded script can't guarantee. #themeToggleBtn (karaoke.js)
-     can override via localStorage; window.KaraokeTheme exposes
-     current()/system()/toggle(). -->
+<!-- data-bs-theme, live: defaults to dark regardless of OS/browser
+     preference -- the first-visit default is a deliberate choice, not a
+     system readout. Set here, before any stylesheet loads. Duplicated
+     verbatim in manage.html/guide-enregistrement.html -- must run before
+     first paint, which an externally-loaded script can't guarantee.
+     #themeToggleBtn (karaoke.js) can override via localStorage;
+     window.KaraokeTheme exposes current()/toggle(). -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    function system() { return mq.matches ? 'dark' : 'light'; }
-    function current() { return localStorage.getItem(KEY) || system(); }
+    var DEFAULT_THEME = 'dark';
+    function current() { return localStorage.getItem(KEY) || DEFAULT_THEME; }
     function apply() { document.documentElement.setAttribute('data-bs-theme', current()); }
     apply();
-    mq.addEventListener('change', apply);
     window.KaraokeTheme = {
       current: current,
-      system: system,
       toggle: function () {
         var next = current() === 'dark' ? 'light' : 'dark';
-        if (next === system()) localStorage.removeItem(KEY);
+        if (next === DEFAULT_THEME) localStorage.removeItem(KEY);
         else localStorage.setItem(KEY, next);
         apply();
         return next;
