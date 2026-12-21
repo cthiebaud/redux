@@ -571,17 +571,9 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .play-overlay {
-    /* Not faded toward transparent -- mixed with --ink's own
-       channel-by-channel inversion (CSS relative color syntax) instead, so
-       it's calculated from the theme's own colors rather than a fixed
-       value. This doesn't strictly guarantee landing lighter than
-       --parchment in light mode / darker in dark mode (by luminance it's
-       actually a hair darker than plain --parchment in both themes here)
-       -- a real guarantee would need extrapolating past --parchment away
-       from --ink, which color-mix() can't do (out-of-range percentages
-       are invalid). Checked visually instead: the button still reads as a
-       clearly distinct, legible circle in both themes. */
-    --bs-btn-bg: color-mix(in srgb, var(--parchment) 5%, rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b)));
+    /* --ink's own channel-by-channel inversion (CSS relative color syntax)
+       -- calculated from the theme's own color, not a fixed value. */
+    --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
     --bs-btn-hover-bg: var(--ink-faded);
     width: var(--play-size);
     height: var(--play-size);
