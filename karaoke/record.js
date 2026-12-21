@@ -71,7 +71,7 @@
   armBtn.setAttribute('aria-pressed', 'false');
   armBtn.setAttribute('aria-label', 'Activer l’enregistrement pour la prochaine lecture');
   armBtn.title = 'Enregistrer ma voix à la prochaine lecture';
-  armBtn.innerHTML = '<span class="rec-arm-square" aria-hidden="true"></span>';
+  armBtn.innerHTML = `<svg class="rec-arm-square" aria-hidden="true"><use href="${ENGINE_BASE}svg/icons.svg#icon-record"></use></svg>`;
   playContainer.insertBefore(armBtn, playBtnEl);
 
   // Same column as armBtn above (both centered by .play-container's

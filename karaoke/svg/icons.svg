@@ -32,6 +32,13 @@
      reflect: #balanceSlider is a native <input type=range>, not an
      SVG, so this is a plain drawn approximation of it for the guide
      only.
+     icon-record is a plain hand-drawn rounded square: record.css's
+     own .rec-arm-square, an SVG consumer here now like every other
+     icon button instead of a plain <span> sized/background-colored
+     directly on its own; carries no fill of its own, same convention
+     as icon-gear/icon-share above (its own consumer sets fill:
+     currentColor, tracking color; rest/armed/recording are all color
+     changes there now, not background ones).
      icon-periscope is svgrepo.com's own periscope icon
      (periscope-svgrepo-com-edited.svg, this same folder), trimmed down
      from the original (periscope-svgrepo-com.svg, also here): the
@@ -94,6 +101,7 @@
     <path d="M4.5 4.5l.5 8.3a1 1 0 0 0 1 .9h4a1 1 0 0 0 1-.9l.5-8.3"/>
     <path d="M6.5 7v4M9.5 7v4"/>
   </symbol>
+  <symbol id="icon-record" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2"/></symbol>
   <symbol id="icon-share" viewBox="0 0 16 16"><path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/></symbol>
   <symbol id="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>

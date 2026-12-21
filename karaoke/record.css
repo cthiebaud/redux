@@ -21,7 +21,6 @@
     index.html's own .theme-toggle-btn comment for why the three
     variables below (not just this literal background/border) are what
     that actually takes once this carries the shared .btn class too. */
-  --bs-btn-hover-bg: transparent;
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
   padding: 0;
@@ -32,19 +31,26 @@
 .rec-arm-square {
   width: clamp(0.95rem, 3.4vmin, 1.55rem);
   height: clamp(0.95rem, 3.4vmin, 1.55rem);
-  border-radius: 2px;
-  background: #7a2e29; /* dimmed, not armed -- a duller, darker red
-    than #e0453a's own armed value below, not a mix with --ink: that
-    mix read as too dark in dark mode's own near-black --ink and too
-    light in light mode's own near-white one, since the mixed-in
-    color -- not the red itself -- was doing most of the work. A
-    plain color stays the same dull red in both themes, same as
-    #e0453a's own armed value already does. */
-  transition: background-color 0.15s ease;
+  display: block;
+  /* icon-record (svg/icons.svg) carries no fill of its own, same
+     convention as icon-share/icon-gear (see record.css's own
+     .rec-share-btn svg comment, and the sprite's own top comment) --
+     currentColor here is what then tracks the color below, resting or
+     armed, via a plain SVG fill instead of a background-color/
+     border-radius square the way the old plain <span> drew it. */
+  fill: currentColor;
+  color: #7a2e29; /* dimmed, not armed -- a duller, darker red than
+    #e0453a's own armed value below, not a mix with --ink: that mix
+    read as too dark in dark mode's own near-black --ink and too light
+    in light mode's own near-white one, since the mixed-in color -- not
+    the red itself -- was doing most of the work. A plain color stays
+    the same dull red in both themes, same as #e0453a's own armed
+    value already does. */
+  transition: color 0.15s ease;
 }
 
 .rec-arm-btn[aria-pressed="true"] .rec-arm-square {
-  background: #e0453a;
+  color: #e0453a;
 }
 
 /* Once playback actually starts capturing (not just armed and
@@ -75,7 +81,6 @@
   appearance: none;
   background: none;
   border: none; /* see .rec-arm-btn's own comment -- same reasoning */
-  --bs-btn-hover-bg: transparent;
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
   padding: 0;
@@ -125,9 +130,7 @@
    #iconRail > button rule) -- this is just the button itself. */
 .rec-manage-btn {
   appearance: none;
-  background: none;
   border: none; /* see .rec-arm-btn's own comment -- same reasoning */
-  --bs-btn-hover-bg: transparent;
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
   display: flex;
