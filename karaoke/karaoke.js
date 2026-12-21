@@ -10,7 +10,7 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
 // baked into index.html's own static markup to match. Exposed on window so
 // record.js (and manage.html, via window.parent) build the same href
 // without each hardcoding their own copy of the name.
-const ICON_SPRITE = 'icons.svg';
+const ICON_SPRITE = 'icons-alt.svg';
 window.KARAOKE_ICON_SPRITE = ICON_SPRITE;
 
 function retargetIconSprite(root = document) {
