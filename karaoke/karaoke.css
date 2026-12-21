@@ -5,7 +5,12 @@
 :root {
   --parchment: #efe8d6;
   --ink: #221a0f;
-  --ink-faded: #7a6f58;
+  /* Ink that's bled toward the page's own color, not toward neutral gray --
+     fits both themes' hand-picked values far better (~60/40 ink/parchment
+     in each, verified against the hex this replaced) than any plain gray-mix
+     ratio did. No separate dark-mode override needed: var(--ink)/
+     var(--parchment) already resolve per-theme on their own. */
+  --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* Every icon inside .play-row (both #playContainer and #iconRail) reads
      this one token -- play/pause, record.js's arm/share/manage glyphs,
@@ -19,7 +24,6 @@
 [data-bs-theme="dark"] {
   --parchment: #0a0e16;
   --ink: #e8dfc8;
-  --ink-faded: #8c836a;
 }
 
 /* While a background photo is shown (see #bgImageToggleBtn), #bgShade sits

@@ -28,14 +28,13 @@
   :root {
     --parchment: #efe8d6;
     --ink: #221a0f;
-    --ink-faded: #7a6f58;
+    --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
     --wave-color: #000;
   }
 
   [data-bs-theme="dark"] {
     --parchment: #0a0e16;
     --ink: #e8dfc8;
-    --ink-faded: #8c836a;
     --wave-color: #fff;
   }
 
