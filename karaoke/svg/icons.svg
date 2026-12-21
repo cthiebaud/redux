@@ -44,10 +44,6 @@
      gradient ids are prefixed tint- (paint0_linear etc. in the
      original file) so they can't collide with some future import's
      own identically-named defs, sharing this same sprite document.
-     guide-balance is the one icon with no real UI counterpart to
-     reflect: #balanceSlider is a native <input type=range>, not an
-     SVG, so this is a plain drawn approximation of it for the guide
-     only.
      icon-record is a plain hand-drawn rounded square: record.css's
      own .rec-arm-square, an SVG consumer here now like every other
      icon button instead of a plain <span> sized/background-colored
@@ -257,10 +253,6 @@
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
     <polyline points="15 3 21 3 21 9"/>
     <line x1="10" y1="14" x2="21" y2="3"/>
-  </symbol>
-  <symbol id="guide-balance" viewBox="0 0 16 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-    <line x1="8" y1="1" x2="8" y2="30"/>
-    <circle cx="8" cy="16" r="3" fill="currentColor" stroke="none"/>
   </symbol>
   <!-- #themeToggleBtn's own two states (index.html) — shown is always
        the TARGET of a click, not the current theme: this one (the sun)

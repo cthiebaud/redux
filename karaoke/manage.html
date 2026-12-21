@@ -247,7 +247,7 @@
   /* The "Original" row's own waveform -- see renderRow()'s own isVocals
      branch -- waveform_vocal.png's own shape painted in --wave-color,
      not whatever color its own pixels already were (same fix as
-     index.html's own #instrumentalWaveformImg, same reasoning: a static
+     index.html's own #instrumentalWaveformMask, same reasoning: a static
      file's baked-in color can't track this page's live theme the way
      an actual CSS color can, so this reads only its alpha channel). */
   .wave-fill {
@@ -595,7 +595,7 @@
         // A colored silhouette (.wave-fill, see its own CSS), not a
         // directly-displayed <img> -- waveform_vocal.png is a real file
         // with its own baked-in color, same fix as index.html's own
-        // #instrumentalWaveformImg: mask-image paints --voice-wave
+        // #instrumentalWaveformMask: mask-image paints --voice-wave
         // through the PNG's own alpha channel instead. mask-image
         // itself (not in the stylesheet, see .wave-fill's own CSS) is
         // set here, against KaraokeDB.SONG_BASE -- the fixed filename

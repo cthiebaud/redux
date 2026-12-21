@@ -140,7 +140,7 @@
      of this comment described a real pair sampled from .bg-image's own
      sky/sea colors -- that choice isn't gone, just not re-made yet;
      swap these four back to an intentional pair once the grayscale
-     check is done, the same way #instrumentalWaveformImg/
+     check is done, the same way #instrumentalWaveformMask/
      #vocalWaveformMask already expect to read whatever these actually
      resolve to -- nothing downstream needs to change when that
      happens.) The -dim pair is what each
@@ -170,11 +170,14 @@
     --sequence: #69bfa4;
     --climax: #bf8c69;
     /* --tint-opacity: 0.55; */
-
     --music-wave: #444;
     --music-wave-dim: #999;
+    /*
     --voice-wave: #fff;
     --voice-wave-dim: #ccc;
+    */
+    --voice-wave: #444;
+    --voice-wave-dim: #999;
   }
 
   [data-bs-theme="dark"] {
@@ -193,11 +196,12 @@
     --sequence: #69bfa4;
     --climax: #bf8c69;
     --tint-opacity: 0.666;
-
+    /*
     --voice-wave: #fff;
     --voice-wave-dim: #aaa;
     --music-wave: #000;
     --music-wave-dim: #333;
+    */
   }
 </style>
 
@@ -294,7 +298,7 @@
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span><u>M</u>usique</span></button>
-    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformImg" aria-hidden="true"></div></div>
+    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" aria-hidden="true"></div></div>
     <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
       <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span><u>T</u>exte</span></button>
       <div class="btn-group dropup" role="group">

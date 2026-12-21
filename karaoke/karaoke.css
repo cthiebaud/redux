@@ -896,8 +896,8 @@
       layout where flex:1 1 auto had to be stopped short by hand. */
     position: relative;
     height: 32px; /* fixed -- never driven by the balance slider, only
-      the waveform CONTENT inside is (see #instrumentalWaveformImg/
-      #vocalWaveformMask below); the row/container's own layout height
+      the waveform CONTENT inside is (see .waveform > div below); the
+      row/container's own layout height
       must stay put regardless,
       or #balanceSlider, .timeline-map and .playhead (all sized against
       .tracks' total height) would shift every time the slider moves. */
@@ -911,6 +911,35 @@
     /* no background of its own -- transparent, so .timeline-map (behind
        it, z-index 0) shows through wherever the waveform image itself
        is transparent. */
+  }
+
+  /* Properties genuinely shared by both waveform masks
+     (#instrumentalWaveformMask/#vocalWaveformMask below): position/
+     size/mask mechanics, and the --wave-height/transition both read
+     the exact same way. The background-color FORMULA stays out of
+     here deliberately even though both sides share its shape
+     (color-mix between a track's own full/dim color pair, weighted by
+     that track's own live gain) -- each side reads a DIFFERENT pair of
+     custom properties for it (--music-wave/--instrumental-gain vs
+     --voice-wave/--vocal-gain, see applyBalance()), so the formula
+     itself still needs each one's own rule, just below. */
+  .waveform > div {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: var(--wave-height, 100%); /* set per-row from applyBalance()
+      -- inherited from .waveform, which is where the JS actually sets
+      it; 100% is only a fallback for if that's ever missing. Centered
+      vertically (not top:0) so it grows/shrinks from the middle rather
+      than just losing its bottom edge. */
+    transform: translateY(-50%);
+    display: block;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transition: background-color 0.2s ease;
   }
 
   /* Which ROW each .waveform lands in -- same reasoning as
@@ -932,7 +961,7 @@
      alpha channel -- same visible shape, now driven by the same token
      every other instrumental-colored thing on this page uses, instead
      of being the one waveform with no real color of its own. */
-  #instrumentalWaveformImg {
+  #instrumentalWaveformMask {
     background-color: color-mix(in srgb, var(--music-wave) calc(var(--instrumental-gain, 1) * 100%), var(--music-wave-dim)); /*
       --instrumental-gain: 0 (silent, fully --music-wave-dim) .. 1 (this
       side alone, full --music-wave) -- set alongside --wave-height in
@@ -940,25 +969,9 @@
       dim right along with the height as the balance slider moves away
       from this track, not just at the fixed two mute/unmute states
       below. */
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    position: absolute;
-    top: 50%;
-    height: var(--wave-height, 100%); /* set per-row from applyBalance()
-      -- inherited from .waveform, which is where the JS actually sets
-      it; 100% is only a fallback for if that's ever missing. Centered
-      vertically (not top:0) so it grows/shrinks from the middle rather
-      than just losing its bottom edge. */
-    transform: translateY(-50%);
-    transition: opacity 0.2s ease, background-color 0.2s ease;
-    /* left/width set from JS: each track's real duration/offset as a
-       percentage of the instrumental's total duration, so the two
-       waveforms line up with their actual musical alignment. */
   }
 
-  #instrumentalWaveformImg.muted {
+  #instrumentalWaveformMask.muted {
     background-color: var(--music-wave-dim); /* same "which color counts
       as muted" convention as .mute-btn.muted's own var(--parchment-dim)
       -- the ONLY signal now, not paired with an opacity drop anymore
@@ -977,7 +990,7 @@
      of vocal tracks at their own offsets (see renderVocalWaveforms()),
      so its own mask-image is a PNG generated on the fly (that function's
      own canvas.toDataURL(), at the end), not a static file -- same
-     mask-image + background-color split as #instrumentalWaveformImg
+     mask-image + background-color split as #instrumentalWaveformMask
      otherwise, same reasoning: the drawing code only ever has to care
      about the SHAPE (which tracks, at which offsets), never the color,
      which is live CSS from here down regardless of theme/mute state.
@@ -985,23 +998,16 @@
      mask at all -- but #muteVocal's master mute is a separate matter
      (see setVocalsMasterMuted()): it doesn't change the shape, just
      swaps this whole thing to --voice-wave-dim, the same convention
-     #instrumentalWaveformImg.muted uses for the instrumental's own. */
+     #instrumentalWaveformMask.muted uses for the instrumental's own.
+     background-color itself was missing here until this consolidation:
+     with no rule of its own for it, this element's REST-state color
+     used to fall through to .waveform > div's own former
+     background-color (the instrumental's own formula,
+     --music-wave/--instrumental-gain) -- not --voice-wave/--vocal-gain
+     as applyBalance()'s own comment already assumed this read. Fixed
+     here, not just relocated. */
   #vocalWaveformMask {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: var(--wave-height, 100%); /* see #instrumentalWaveformImg's own comment -- same mechanism, same reasoning */
-    transform: translateY(-50%);
-    display: block;
-    background-color: color-mix(in srgb, var(--voice-wave) calc(var(--vocal-gain, 1) * 100%), var(--voice-wave-dim)); /*
-      see #instrumentalWaveformImg's own comment -- same mechanism,
-      same reasoning, --vocal-gain instead of --instrumental-gain */
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    transition: background-color 0.2s ease;
+    background-color: color-mix(in srgb, var(--voice-wave) calc(var(--vocal-gain, 1) * 100%), var(--voice-wave-dim));
   }
 
   #vocalWaveformMask.muted {

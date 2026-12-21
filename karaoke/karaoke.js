@@ -459,7 +459,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // Detached -- never appended anywhere, drawn into purely to build
   // #vocalWaveformMask's own mask-image (see renderVocalWaveforms()),
   // the same role waveform_vocal.png's own static file plays for
-  // #instrumentalWaveformImg, just generated on the fly instead of
+  // #instrumentalWaveformMask, just generated on the fly instead of
   // being a file on disk (an arbitrary number of tracks at arbitrary
   // offsets isn't something one static asset could represent). Drawing
   // code only ever paints alpha/coverage into this -- never a color --
@@ -482,7 +482,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   };
   vocalWaveformImage.src = 'waveform_vocal.png';
 
-  // #instrumentalWaveformImg's own mask-image -- a fixed-convention
+  // #instrumentalWaveformMask's own mask-image -- a fixed-convention
   // per-song filename, same role waveform_vocal.png's own src (just
   // above) plays for the vocal row -- set here, not in karaoke.css:
   // an external stylesheet's own url() resolves against ITS location
@@ -492,9 +492,9 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // place that can use a bare relative filename and have it actually
   // reach each song's own copy of the file.
   const instrumentalMaskUrl = 'url(waveform_instrumental.png)';
-  const instrumentalWaveformImgEl = document.getElementById('instrumentalWaveformImg');
-  instrumentalWaveformImgEl.style.maskImage = instrumentalMaskUrl;
-  instrumentalWaveformImgEl.style.webkitMaskImage = instrumentalMaskUrl;
+  const instrumentalWaveformMaskEl = document.getElementById('instrumentalWaveformMask');
+  instrumentalWaveformMaskEl.style.maskImage = instrumentalMaskUrl;
+  instrumentalWaveformMaskEl.style.webkitMaskImage = instrumentalMaskUrl;
 
   // Several of this page's own on-screen preferences -- the committed
   // reverb preset and #muteVocal, among others below -- persist across
@@ -973,7 +973,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // current theme are its problem, not this function's. One real
   // consequence: waveform_vocal.png (the original's own image) has its
   // own baked-in color, same as waveform_instrumental.png (see
-  // #instrumentalWaveformImg's own CSS) -- past versions of this
+  // #instrumentalWaveformMask's own CSS) -- past versions of this
   // function had to actively discard it (a source-in composite step);
   // this one doesn't, since only that file's own alpha channel ever
   // reaches the mask, its RGB is simply never looked at.
@@ -1039,7 +1039,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     muteInstrumentalBtn.setAttribute('aria-pressed', String(instrumentalMuted));
     muteInstrumentalBtn.querySelector('.mute-icon use').setAttribute('href', instrumentalMuted ? `${ENGINE_BASE}svg/icons.svg#icon-muted` : `${ENGINE_BASE}svg/icons.svg#icon-audible`);
     muteInstrumentalBtn.classList.toggle('muted', instrumentalMuted);
-    document.getElementById('instrumentalWaveformImg').classList.toggle('muted', instrumentalMuted);
+    instrumentalWaveformMaskEl.classList.toggle('muted', instrumentalMuted);
   }
 
   // #balanceSlider's own handler -- the one function that sets both
@@ -1050,7 +1050,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // present at once. value: 0 (bottom) = all vocal, 100 (top) = all
   // instrumental, 50 = equal power either side.
   const balanceSlider = document.getElementById('balanceSlider');
-  const instrumentalWaveformEl = document.getElementById('instrumentalWaveformImg').closest('.waveform');
+  const instrumentalWaveformEl = instrumentalWaveformMaskEl.closest('.waveform');
   const vocalWaveformEl = vocalWaveformMaskEl.closest('.waveform');
   const BASE_WAVE_HEIGHT = 32; // px -- .waveform's own former fixed height
   function applyBalance(value) {
@@ -1087,13 +1087,13 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     // separate curve or arbitrary "swollen" ratio needed.
     instrumentalWaveformEl.style.setProperty('--wave-height', `${instrumentalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
     vocalWaveformEl.style.setProperty('--wave-height', `${vocalBalanceGain * BASE_WAVE_HEIGHT * Math.SQRT2}px`);
-    // Same two gains, read by #instrumentalWaveformImg/#vocalWaveformMask's
+    // Same two gains, read by #instrumentalWaveformMask/#vocalWaveformMask's
     // own background-color (see either one's CSS) -- plain 0..1, not
     // the *Math.SQRT2 height already is, since color-mix()'s own
     // percentage argument is exactly the fraction of --music-wave/
     // --voice-wave wanted, no further scaling. Set on the SAME .waveform
     // container --wave-height already is (custom properties inherit),
-    // not on #instrumentalWaveformImg/#vocalWaveformMask directly --
+    // not on #instrumentalWaveformMask/#vocalWaveformMask directly --
     // one setProperty each, like --wave-height's own.
     instrumentalWaveformEl.style.setProperty('--instrumental-gain', instrumentalBalanceGain);
     vocalWaveformEl.style.setProperty('--vocal-gain', vocalBalanceGain);
@@ -1149,7 +1149,7 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     document.getElementById('vocalHeaderCell').classList.toggle('muted', muted);
     vocalWaveformMaskEl.classList.toggle('muted', muted); // swaps
       // --voice-wave for --voice-wave-dim (see its own CSS) -- live CSS
-      // now, same as #instrumentalWaveformImg.muted, not something that
+      // now, same as #instrumentalWaveformMask.muted, not something that
       // needs the SHAPE (renderVocalWaveforms()) redrawn to take effect:
       // muting never changes which tracks are in the mask, just the
       // color painted through it, which --wave-height (the balance
@@ -1165,22 +1165,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   balanceSlider.value = readStoredNumber('balance', 50); // 50 matches the markup's own default value="50"
   applyBalance(Number(balanceSlider.value));
 
-  // ---- waveform layout: position the instrumental's waveform image
-  // (always the one track, no multi-layer concept here) across the
-  // full row; the vocal row's own waveform is renderVocalWaveforms()
-  // above, covering every track at once. ----
-  function layoutWaveforms() {
-    const total = audio.duration;
-    if (!total) return;
-    // Individual properties, not .cssText -- that replaces the whole
-    // inline style attribute, which would silently wipe out anything
-    // else set on this same element (e.g. a display:none from an
-    // outside script) the next time loadedmetadata fires.
-    const instrumentalImg = document.getElementById('instrumentalWaveformImg').style;
-    instrumentalImg.left = '0%';
-    instrumentalImg.width = '100%';
-  }
-  audio.addEventListener('loadedmetadata', layoutWaveforms);
   audio.addEventListener('loadedmetadata', renderVocalWaveforms);
   vocalAudio.addEventListener('loadedmetadata', renderVocalWaveforms);
   audio.addEventListener('loadedmetadata', layoutTimelineMap);
@@ -1726,7 +1710,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     updateCylinderGeometry();
     render(currentBar);
     updateReadoutPlacement();
-    layoutWaveforms();
     layoutTimelineMap();
     updatePlayhead();
     updateBgTintClip();
@@ -1746,7 +1729,6 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
   // followAudio, exactly when playback reaches that timestamp.
   render(0);
   updateReadoutPlacement();
-  layoutWaveforms(); // in case loadedmetadata already fired before these listeners attached
   renderVocalWaveforms();
   layoutTimelineMap();
   updateBarRange();
@@ -1804,16 +1786,25 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     if (e.code === 'KeyC') { themeToggleBtn.click(); return; }
     if (e.code === 'KeyM') { muteInstrumentalBtn.click(); return; }
     if (e.code === 'KeyT') { muteVocalBtn.click(); return; }
+    if (e.code === 'KeyB') { document.getElementById('bgImageToggleBtn').click(); return; }
+    if (e.code === 'KeyI') { document.getElementById('bgTintToggleBtn').click(); return; }
     if (reverbPickerActive()) return;
+    if (e.shiftKey) return; // every shortcut below is directional
+      // (arrow-based, Home/End) -- Shift held suppresses all of them,
+      // same as a plain Shift+Arrow/Home/End already does natively in
+      // a text field (extend a selection, not just move the caret) --
+      // the character shortcuts above (Space/C/M/T) aren't directional
+      // and already returned by this point either way, so Shift never
+      // touches those.
     if (e.metaKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }
     if (e.metaKey && e.code === 'ArrowLeft') { e.preventDefault(); navTo('section', -1); return; }
+    if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('quatrain', 1); return; }
+    if (e.altKey && e.code === 'ArrowLeft') { e.preventDefault(); navTo('quatrain', -1); return; }
     switch (e.code) {
       case 'ArrowRight': e.preventDefault(); navTo('bar', 1); break;
       case 'ArrowLeft': e.preventDefault(); navTo('bar', -1); break;
       case 'ArrowUp': e.preventDefault(); nudgeBalance(BALANCE_KEY_STEP); break;
       case 'ArrowDown': e.preventDefault(); nudgeBalance(-BALANCE_KEY_STEP); break;
-      case 'PageDown': e.preventDefault(); navTo('quatrain', 1); break;
-      case 'PageUp': e.preventDefault(); navTo('quatrain', -1); break;
       case 'Home': e.preventDefault(); jumpTo(NAV_MIN); break;
       case 'End': e.preventDefault(); jumpTo(NAV_MAX); break;
     }
