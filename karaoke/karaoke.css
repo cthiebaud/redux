@@ -222,7 +222,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     display: grid;
     grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
-    row-gap: 0.4rem;
+    row-gap: 0.5rem;
     --wave-frame-color: color-mix(in srgb, var(--parchment) 30%, transparent);
   }
 
@@ -652,6 +652,13 @@ html.bg-image-visible[data-bs-theme="light"] {
     flex-direction: column;
     gap: 1rem;
     padding: 1rem;
+  }
+
+  /* More room below .balance-thumb/#balanceSlider on a phone in portrait --
+     otherwise a thumb dragged near the bottom of its travel sits right at
+     the screen edge, hard to grab without the browser's own UI stealing the touch. */
+  @media (aspect-ratio <= 1) and (max-width: 480px) {
+    footer { padding-bottom: 1.5rem; }
   }
 
   input[type="range"] {
