@@ -1,12 +1,11 @@
 /* Shared engine stylesheet -- every song links this, no song content here.
-   --ink/--parchment/--parchment-dim/--phosphor are this engine's own fixed
-   identity; a song's own index.html supplies everything else (phase tints,
-   track colors, mask-image paths). */
+   --ink/--parchment/--parchment-dim are this engine's own fixed identity;
+   a song's own index.html supplies everything else (phase tints, track
+   colors, mask-image paths). */
 :root {
   --ink: #efe8d6;
   --parchment: #221a0f;
   --parchment-dim: #7a6f58;
-  --phosphor: #1f8a73;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent);
 }
@@ -15,7 +14,6 @@
   --ink: #0a0e16;
   --parchment: #e8dfc8;
   --parchment-dim: #8c836a;
-  --phosphor: #8fe3cf;
 }
 
   html, body {
@@ -24,7 +22,6 @@
     margin: 0;
     overflow: hidden;
     font-family: var(--bs-body-font-family);
-    line-height: normal; /* undo Bootstrap reboot's 1.5 */
   }
 
   body {
@@ -105,7 +102,7 @@
   }
 
   #author {
-    font-size: 1rem;
+    font-size: 1.2rem;
     white-space: nowrap;
   }
 
@@ -180,11 +177,6 @@
 
   @media (hover: none) {
     .nav-btn { display: none; } /* no hover to reveal them with on touch */
-
-    .phase-table { width: 12rem; }
-    .phase-table col.col-quatrain { width: 6rem; }
-    .phase-table col.col-verse { width: 4rem; }
-    .phase-table col.col-bar { width: 5.3rem; }
   }
 
   .tracks {
@@ -236,6 +228,7 @@
     pointer-events: auto;
     z-index: 2;
     -webkit-appearance: slider-vertical;
+    appearance: slider-vertical;
     opacity: 0;
     cursor: pointer;
   }
@@ -561,7 +554,7 @@
 
   /* Shared keyboard-focus ring everywhere (outline, not border-bottom, so it
      never shifts layout). .dropdown-item excluded: it has its own
-     border-bottom/--phosphor hover-focus mechanism. */
+     border-bottom hover-focus mechanism. */
   :is(button, a, input, select, textarea, [tabindex]):not(.dropdown-item):focus-visible {
     outline: 1px dotted var(--focus-color);
     outline-offset: 2px;
