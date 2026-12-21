@@ -252,26 +252,37 @@
     <div class="cylinder" id="cylinder"></div>
   </div>
   <div class="play-row">
-    <div class="play-container">
+    <div class="play-container" id="playContainer">
       <button class="play-overlay btn" id="playBtn" aria-label="Lecture"><svg><use href="/karaoke/svg/icons.svg#icon-play"></use></svg></button>
     </div>
     <!-- The page's own right-edge icon column -- a second instance of
          .play-container's own plain centered-stack pattern (see its own
-         CSS), not a dedicated class of its own: sibling of the real
-         .play-container inside .play-row, positioned by that row's own
-         flex (flush right where .play-container sits flush left), same
-         as everything else in this row. Not something record.js
-         supplies: that file is fully optional/droppable (see its own
-         top comment), so #themeToggleBtn -- a core feature, nothing to
-         do with recording -- can't live inside anything it creates.
-         record.js, when it DOES load, appends its own .rec-manage-btn
-         into this SAME column (see its own JS) rather than building one
-         of its own, so the two buttons stack via plain flex order/gap --
-         #themeToggleBtn first in markup is what puts it above
-         .rec-manage-btn once that one's appended after it. -->
+         CSS), not a dedicated class of its own: sibling of #playContainer
+         inside .play-row, positioned by that row's own flex (flush right
+         where #playContainer sits flush left), same as everything else
+         in this row. Not something record.js supplies: that file is
+         fully optional/droppable (see its own top comment), so
+         #themeToggleBtn -- a core feature, nothing to do with recording
+         -- can't live inside anything it creates. record.js's own
+         .rec-manage-btn/.rec-arm-btn/.rec-share-btn all append into
+         #playContainer instead, not here (see record.js's own
+         comments) -- this column stays this page's own, nothing
+         record.js adds to. -->
     <div class="play-container" id="iconRail">
       <button type="button" class="theme-toggle-btn btn" id="themeToggleBtn">
         <svg aria-hidden="true"><use></use></svg>
+      </button>
+      <!-- Light mode only for now -- show/hide .bg-image (the photo)
+           and the tint system over it (#bgTint AND #timelineMap, see
+           karaoke.js's own comment), wired there. Each icon is fixed,
+           not swapped on click like #themeToggleBtn's own sun/moon --
+           aria-pressed (set in karaoke.js) is the only on/off signal,
+           see these two buttons' own CSS. -->
+      <button type="button" class="theme-toggle-btn btn" id="bgImageToggleBtn">
+        <svg aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-image"></use></svg>
+      </button>
+      <button type="button" class="theme-toggle-btn btn" id="bgTintToggleBtn">
+        <svg aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-tint"></use></svg>
       </button>
     </div>
   </div>

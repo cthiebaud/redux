@@ -28,6 +28,22 @@
      style of their own — not Bootstrap Icons (which draws solid
      fills, no strokes), so swapping them in would be a visible style
      change, not just a quieter source, and is left alone on purpose.
+     icon-image is svgrepo.com's own "wide image" icon
+     (image-wide-svgrepo-com.svg, this same folder), fill/sizing
+     dropped same as every other import, own viewBox (0 0 24): used by
+     index.html's own #bgImageToggleBtn (karaoke.js), toggling
+     .bg-image.
+     icon-tint is svgrepo.com's own "rainbow" icon
+     (rainbow-svgrepo-com.svg, this same folder), used by index.html's
+     own #bgTintToggleBtn (karaoke.js), toggling #bgTint (and
+     #timelineMap, part of the same tint system, see karaoke.js's own
+     comment). The one departure from every other import here: its own
+     literal gradient colors are kept, not dropped for currentColor, a
+     monochrome outline would lose the one visual trait ("tint" means
+     color) this icon was picked for in the first place. Its own 18
+     gradient ids are prefixed tint- (paint0_linear etc. in the
+     original file) so they can't collide with some future import's
+     own identically-named defs, sharing this same sprite document.
      guide-balance is the one icon with no real UI counterpart to
      reflect: #balanceSlider is a native <input type=range>, not an
      SVG, so this is a plain drawn approximation of it for the guide
@@ -88,6 +104,140 @@
   <symbol id="icon-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M1 6v4h3l4 3V3L4 6H1z" fill="currentColor" stroke="none"/>
     <path d="M10.5 5.5l4 4M14.5 5.5l-4 4"/>
+  </symbol>
+  <symbol id="icon-image" viewBox="0 0 24 24" fill="currentColor"><path d="M2,6.5 C2,5.11928813 3.11928813,4 4.5,4 L19.5,4 C20.8807119,4 22,5.11928813 22,6.5 L22,17.5 C22,18.8807119 20.8807119,20 19.5,20 L4.5,20 C3.11928813,20 2,18.8807119 2,17.5 L2,6.5 Z M3,6.5 L3,17.5 C3,18.3284271 3.67157288,19 4.5,19 L19.5,19 C20.3284271,19 21,18.3284271 21,17.5 L21,6.5 C21,5.67157288 20.3284271,5 19.5,5 L4.5,5 C3.67157288,5 3,5.67157288 3,6.5 Z M16,7 L18,7 C18.5522847,7 19,7.44771525 19,8 L19,10 C19,10.5522847 18.5522847,11 18,11 L16,11 C15.4477153,11 15,10.5522847 15,10 L15,8 C15,7.44771525 15.4477153,7 16,7 Z M16,8 L16,10 L18,10 L18,8 L16,8 Z M2.85355339,15.8535534 C2.65829124,16.0488155 2.34170876,16.0488155 2.14644661,15.8535534 C1.95118446,15.6582912 1.95118446,15.3417088 2.14644661,15.1464466 L7.14644661,10.1464466 C7.34170876,9.95118446 7.65829124,9.95118446 7.85355339,10.1464466 L13.5,15.7928932 L16.1464466,13.1464466 C16.3417088,12.9511845 16.6582912,12.9511845 16.8535534,13.1464466 L21.3535534,17.6464466 C21.5488155,17.8417088 21.5488155,18.1582912 21.3535534,18.3535534 C21.1582912,18.5488155 20.8417088,18.5488155 20.6464466,18.3535534 L16.5,14.2071068 L13.8535534,16.8535534 C13.6582912,17.0488155 13.3417088,17.0488155 13.1464466,16.8535534 L7.5,11.2071068 L2.85355339,15.8535534 Z"/></symbol>
+  <symbol id="icon-tint" viewBox="0 0 24 24">
+    <path d="M21.7142 21.7142H13.2456C13.2456 15.9371 8.06279 10.7542 2.28564 10.7542V2.28564C13.0171 2.28564 21.7142 10.9828 21.7142 21.7142Z" fill="url(#tint-paint0-linear)"/>
+    <path opacity="0.5" d="M21.7142 21.7142H13.2456C13.2456 15.9371 8.06279 10.7542 2.28564 10.7542V2.28564C13.0171 2.28564 21.7142 10.9828 21.7142 21.7142Z" fill="url(#tint-paint1-radial)"/>
+    <path d="M21.7142 21.7142H13.2456C13.2456 15.9371 8.06279 10.7542 2.28564 10.7542V2.28564C13.0171 2.28564 21.7142 10.9828 21.7142 21.7142Z" fill="url(#tint-paint2-linear)"/>
+    <path d="M2.28564 10.7541V3.78271C12.1885 3.78271 20.2171 11.8113 20.2171 21.7141H13.2456C13.2456 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint3-linear)"/>
+    <path opacity="0.5" d="M2.28564 10.7541V3.78271C12.1885 3.78271 20.2171 11.8113 20.2171 21.7141H13.2456C13.2456 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint4-radial)"/>
+    <path d="M2.28564 10.7541V3.78271C12.1885 3.78271 20.2171 11.8113 20.2171 21.7141H13.2456C13.2456 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint5-linear)"/>
+    <path d="M2.28564 10.7544V5.27441C11.3656 5.27441 18.7256 12.6344 18.7256 21.7144H13.2456C13.2456 15.9373 8.06279 10.7544 2.28564 10.7544Z" fill="url(#tint-paint6-linear)"/>
+    <path opacity="0.5" d="M2.28564 10.7544V5.27441C11.3656 5.27441 18.7256 12.6344 18.7256 21.7144H13.2456C13.2456 15.9373 8.06279 10.7544 2.28564 10.7544Z" fill="url(#tint-paint7-radial)"/>
+    <path d="M2.28564 10.7544V5.27441C11.3656 5.27441 18.7256 12.6344 18.7256 21.7144H13.2456C13.2456 15.9373 8.06279 10.7544 2.28564 10.7544Z" fill="url(#tint-paint8-linear)"/>
+    <path d="M2.28564 10.7543V6.77148C10.5371 6.77148 17.2285 13.4629 17.2285 21.7143H13.2456C13.2456 15.9372 8.06279 10.7543 2.28564 10.7543Z" fill="url(#tint-paint9-linear)"/>
+    <path opacity="0.5" d="M2.28564 10.7543V6.77148C10.5371 6.77148 17.2285 13.4629 17.2285 21.7143H13.2456C13.2456 15.9372 8.06279 10.7543 2.28564 10.7543Z" fill="url(#tint-paint10-radial)"/>
+    <path d="M2.28564 10.7543V6.77148C10.5371 6.77148 17.2285 13.4629 17.2285 21.7143H13.2456C13.2456 15.9372 8.06279 10.7543 2.28564 10.7543Z" fill="url(#tint-paint11-linear)"/>
+    <path d="M2.28564 10.7541V8.2627C9.71422 8.2627 15.7371 14.2856 15.7371 21.7141H13.2456C13.2456 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint12-linear)"/>
+    <path opacity="0.5" d="M2.28564 10.7541V8.2627C9.71422 8.2627 15.7371 14.2856 15.7371 21.7141H13.2456C13.2456 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint13-radial)"/>
+    <path d="M2.28564 10.7541V8.2627C9.71422 8.2627 15.7371 14.2856 15.7371 21.7141H12.7999C12.7942 15.937 8.06279 10.7541 2.28564 10.7541Z" fill="url(#tint-paint14-linear)"/>
+    <path d="M2.28564 11.2515V9.75439C8.89136 9.75439 14.2399 15.1087 14.2399 21.7087H12.7428C12.7485 15.9373 8.06279 11.2515 2.28564 11.2515Z" fill="url(#tint-paint15-linear)"/>
+    <path opacity="0.5" d="M2.28564 11.206V9.76025C8.89136 9.76025 14.2399 15.1145 14.2399 21.7145H12.7428C12.7485 15.9374 8.06279 11.206 2.28564 11.206Z" fill="url(#tint-paint16-radial)"/>
+    <path d="M2.28564 11.2056V9.75984C8.87422 9.73698 14.2171 15.0798 14.2399 21.7141H12.7428C12.7485 15.937 8.06279 11.2056 2.28564 11.2056Z" fill="url(#tint-paint17-linear)"/>
+    <defs>
+    <linearGradient id="tint-paint0-linear" x1="14.4713" y1="25.771" x2="11.283" y2="12.0216" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#C20000"/>
+    <stop offset="0.076599" stop-color="#C80400"/>
+    <stop offset="0.6838" stop-color="#F02300"/>
+    <stop offset="0.9987" stop-color="#FF2F00"/>
+    </linearGradient>
+    <radialGradient id="tint-paint1-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.31506 21.657) rotate(180) scale(19.4019)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint2-linear" x1="21.9135" y1="23.3629" x2="1.98679" y2="1.47668" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#C20000"/>
+    <stop offset="0.0284242" stop-color="#C50200" stop-opacity="0.8463"/>
+    <stop offset="0.185" stop-color="#CF0A00" stop-opacity="0"/>
+    <stop offset="0.3922" stop-color="#DD1500" stop-opacity="0"/>
+    <stop offset="0.8181" stop-color="#F72900" stop-opacity="0"/>
+    <stop offset="0.9609" stop-color="#FC2D00" stop-opacity="0.7909"/>
+    <stop offset="0.9987" stop-color="#FF2F00"/>
+    </linearGradient>
+    <linearGradient id="tint-paint3-linear" x1="14.806" y1="28.5157" x2="9.67482" y2="9.0871" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#F05C00"/>
+    <stop offset="0.5926" stop-color="#FA7A00"/>
+    <stop offset="0.9987" stop-color="#FF8900"/>
+    </linearGradient>
+    <radialGradient id="tint-paint4-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.32336 21.6819) rotate(180) scale(17.9352)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint5-linear" x1="20.1404" y1="21.5581" x2="2.37235" y2="3.55759" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#F05C00"/>
+    <stop offset="0.0249671" stop-color="#F15E00" stop-opacity="0.8543"/>
+    <stop offset="0.1714" stop-color="#F46900" stop-opacity="0"/>
+    <stop offset="0.188" stop-color="#F46A00" stop-opacity="0"/>
+    <stop offset="0.8679" stop-color="#FD8300" stop-opacity="0"/>
+    <stop offset="0.9874" stop-color="#FF8800" stop-opacity="0.9139"/>
+    <stop offset="0.9987" stop-color="#FF8900"/>
+    </linearGradient>
+    <linearGradient id="tint-paint6-linear" x1="13.3874" y1="26.001" x2="9.80064" y2="12.5006" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFBF00"/>
+    <stop offset="0.1864" stop-color="#FFBE10"/>
+    <stop offset="0.7204" stop-color="#FFBD38"/>
+    <stop offset="0.9973" stop-color="#FFBC47"/>
+    </linearGradient>
+    <radialGradient id="tint-paint7-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.33997 21.6323) rotate(180) scale(16.34)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint8-linear" x1="14.0999" y1="22.5812" x2="4.61025" y2="1.2108" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFBF00"/>
+    <stop offset="0.2503" stop-color="#FFBE15" stop-opacity="0"/>
+    <stop offset="0.3858" stop-color="#FFBD20" stop-opacity="0"/>
+    <stop offset="0.7818" stop-color="#FFBC3C" stop-opacity="0"/>
+    <stop offset="0.9973" stop-color="#FFBC47"/>
+    </linearGradient>
+    <linearGradient id="tint-paint9-linear" x1="18.8497" y1="26.9305" x2="8.53811" y2="12.1357" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00132565" stop-color="#4B8C1C"/>
+    <stop offset="0.2325" stop-color="#5EA12C"/>
+    <stop offset="0.7361" stop-color="#82C94A"/>
+    <stop offset="0.9973" stop-color="#90D856"/>
+    </linearGradient>
+    <radialGradient id="tint-paint10-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.33592 21.6391) rotate(180) scale(14.8703)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint11-linear" x1="17.387" y1="21.3751" x2="4.06926" y2="7.22712" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00132565" stop-color="#4B8C1C"/>
+    <stop offset="0.2281" stop-color="#61A42E" stop-opacity="0"/>
+    <stop offset="0.377" stop-color="#6BAE36" stop-opacity="0"/>
+    <stop offset="0.8356" stop-color="#85CB4C" stop-opacity="0"/>
+    <stop offset="0.9973" stop-color="#90D856"/>
+    </linearGradient>
+    <linearGradient id="tint-paint12-linear" x1="12.2734" y1="24.1367" x2="6.99277" y2="9.44071" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00662825" stop-color="#3640FF"/>
+    <stop offset="0.1428" stop-color="#2657F8"/>
+    <stop offset="0.4841" stop-color="#008EE6"/>
+    <stop offset="0.7886" stop-color="#0FACF6"/>
+    <stop offset="0.9973" stop-color="#17BBFE"/>
+    </linearGradient>
+    <radialGradient id="tint-paint13-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.33996 21.632) rotate(180) scale(13.4008)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint14-linear" x1="17.5239" y1="22.6079" x2="2.27992" y2="6.41748" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00662825" stop-color="#3640FF"/>
+    <stop offset="0.2031" stop-color="#1B67F2" stop-opacity="0"/>
+    <stop offset="0.4841" stop-color="#008EE6" stop-opacity="0"/>
+    <stop offset="0.5854" stop-color="#0598EB" stop-opacity="0"/>
+    <stop offset="0.8707" stop-color="#12B0F8" stop-opacity="0"/>
+    <stop offset="0.9973" stop-color="#17BBFE"/>
+    </linearGradient>
+    <linearGradient id="tint-paint15-linear" x1="14.3325" y1="25.2072" x2="7.23398" y2="13.1023" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00268665" stop-color="#7000A3"/>
+    <stop offset="0.7988" stop-color="#9500DA"/>
+    <stop offset="0.9934" stop-color="#9F00E8"/>
+    </linearGradient>
+    <radialGradient id="tint-paint16-radial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.33996 21.6324) rotate(180) scale(11.94)">
+    <stop offset="0.9066" stop-color="white" stop-opacity="0"/>
+    <stop offset="0.9551" stop-color="white" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tint-paint17-linear" x1="15.1755" y1="20.5482" x2="1.69174" y2="8.45934" gradientUnits="userSpaceOnUse">
+    <stop offset="0.00268665" stop-color="#7000A3"/>
+    <stop offset="0.2117" stop-color="#7B00B3" stop-opacity="0"/>
+    <stop offset="0.8349" stop-color="#9400D8" stop-opacity="0"/>
+    <stop offset="0.9934" stop-color="#9F00E8"/>
+    </linearGradient>
+    </defs>
   </symbol>
   <symbol id="icon-reverb" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2">
     <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>

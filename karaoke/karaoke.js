@@ -556,6 +556,68 @@ const ENGINE_BASE = '/karaoke/'; // absolute, not relative -- this
     }
   }
 
+  // #bgImageToggleBtn/#bgTintToggleBtn (index.html's own markup, right
+  // after #themeToggleBtn in #iconRail) -- show/hide .bg-image (the
+  // photo) and the tint system over it independently. Light mode only
+  // for now: dark mode's own look isn't part of this pass. One shared
+  // helper, not two near-duplicate wirings -- hide/show are plain
+  // callbacks, not a single element + display toggle, since the two
+  // buttons don't suppress their own target(s) the same way (see
+  // bgTintToggleBtn's own call below). Same aria-pressed convention as
+  // #muteVocal/#muteInstrumental (true means the suppressing action is
+  // engaged, i.e. hidden here, muted there), and the same "label/icon
+  // is always the TARGET of a click" convention #themeToggleBtn's own
+  // comment explains -- unlike that button's own sun/moon pair, these
+  // two don't swap icons on click (icon-image/icon-tint stay put;
+  // aria-pressed is the only state signal, see these buttons' own CSS)
+  // since there's no sensible "image, but hidden" or "rainbow, but
+  // hidden" drawing to swap to. visible defaults to true (shown) -- the
+  // behavior before either toggle existed, so a first visit with
+  // nothing stored yet changes nothing.
+  function wireVisibilityToggle(btnId, prefKey, hide, show, labelToHide, labelToShow) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    function apply(visible) {
+      (visible ? show : hide)();
+      btn.setAttribute('aria-pressed', String(!visible));
+      const label = visible ? labelToHide : labelToShow;
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+    let visible = readStoredBool(prefKey, true);
+    apply(visible);
+    btn.addEventListener('click', () => {
+      visible = !visible;
+      writeStoredBool(prefKey, visible);
+      apply(visible);
+    });
+  }
+  const bgImageEl = document.querySelector('.bg-image');
+  wireVisibilityToggle('bgImageToggleBtn', 'bgImageVisible',
+    () => { bgImageEl.style.display = 'none'; },
+    () => { bgImageEl.style.display = ''; },
+    'Masquer l’image de fond', 'Afficher l’image de fond');
+
+  // #timelineMap is part of the same tint system as #bgTint (same
+  // mix-blend-mode:color + --tint-opacity technique, see its own CSS
+  // comment) -- toggling "the tint" off has to suppress both, not just
+  // #bgTint, or the section-color map would keep showing a tint this
+  // button claims to have turned off. opacity:0, not display:none, on
+  // #timelineMap specifically: unlike #bgTint (purely decorative,
+  // pointer-events:none already), #timelineMap is still the
+  // click/drag-to-seek control (cursor:pointer, touch-action:none, see
+  // its own CSS) -- display:none would take that interaction away too,
+  // which hiding its own tint was never meant to do.
+  const bgTintEl = document.getElementById('bgTint');
+  // Not a shared const: #timelineMap already has its own module-level
+  // timelineMapEl further down (its click/drag-to-seek wiring) -- a
+  // plain lookup inside each callback here instead of a second
+  // same-named binding, which const wouldn't allow redeclaring anyway.
+  wireVisibilityToggle('bgTintToggleBtn', 'bgTintVisible',
+    () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
+    () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
+    'Masquer la teinte', 'Afficher la teinte');
+
   // ---- reverb bus, shared by every sung track including the original
   // -- the original vocal stem's own reverb used to be baked into the
   // source recording itself, on at least one song this engine first

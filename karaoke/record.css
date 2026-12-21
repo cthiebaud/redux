@@ -23,7 +23,6 @@
     that actually takes once this carries the shared .btn class too. */
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
-  padding: 0;
   display: inline-flex;
   cursor: pointer;
 }
@@ -83,7 +82,6 @@
   border: none; /* see .rec-arm-btn's own comment -- same reasoning */
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
-  padding: 0;
   display: inline-flex;
   cursor: pointer;
 }
@@ -122,60 +120,130 @@
   pointer-events: none;
 }
 
-/* #iconRail (index.html's own markup, a second .play-container
-   instance -- see its own CSS, and record.js's own top comment on why
-   this button appends into THAT rather than building its own column
-   the way a former .rec-manage-handle here once did) already handles
-   the reveal-tab/pointer-events/z-index/padding mechanics (its own
-   #iconRail > button rule) -- this is just the button itself. */
+/* #playContainer (index.html's own id -- see its own CSS, and
+   record.js's own top comment on why this button appends into THAT
+   rather than building its own column) already handles the reveal-tab/
+   pointer-events/z-index mechanics -- this is just the button itself.
+   padding:0, same as .rec-arm-btn/.rec-share-btn right above it in that
+   same column (not Bootstrap's own .btn default, 0.375rem/0.75rem),
+   for the same reason: a fixed-size icon control next to two others
+   that are also zero-padded reads as one consistent column, not one
+   control visibly wider than its neighbors. */
 .rec-manage-btn {
+  --rec-manage-glyph: clamp(0.95rem, 3.4vmin, 1.55rem); /* same clamp
+    .rec-arm-square/.rec-share-btn svg use directly -- named here, not
+    copy-pasted again, since .rec-manage-icon-wrap/.rec-manage-icon
+    below both have to match it exactly for the gear to land on the
+    same size/centerline as those two. */
+  position: relative; /* anchors the :focus-visible overlay below */
   appearance: none;
   border: none; /* see .rec-arm-btn's own comment -- same reasoning */
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
+  padding-left: 0;
+  padding-right: 0;
   display: flex;
   align-items: center;
   cursor: pointer;
 }
 
-/* A fixed window exactly two glyphs wide (the svg itself is three --
-   see the markup), clipping it down to "‹⚙" at rest. */
-.rec-manage-icon-viewport {
-  display: block;
-  width: 32px;
-  height: 16px;
-  overflow: hidden;
+/* Excluded from karaoke.css's own shared :focus-visible rule (see its
+   own comment) -- that rule's outline wraps the FOCUSED element's own
+   box, which here is the full 3-glyph .rec-manage-icon-wrap (see its
+   own comment), reserved-but-invisible chevron slot included. This
+   button's own box-shadow still needs the same suppression that rule
+   would otherwise have provided (Bootstrap's own default focus ring),
+   just repeated here directly since the exclusion skips that too. The
+   actual outline is a ::after overlay instead, sized to exactly the 2
+   glyphs actually visible (gear + whichever chevron that currently is)
+   rather than this button's own full width -- anchored to the right
+   edge at rest (gear + the right-hand chevron showing there, see
+   .rec-manage-chevron--right's own CSS) and the left edge once open
+   (gear + the left-hand one), same side the visible chevron is on
+   either way. */
+.rec-manage-btn:focus-visible {
+  box-shadow: none !important;
 }
 
-/* The three-glyph strip itself, 1 viewBox unit == 1px here (viewBox
-   "0 0 48 16" over a 48x16 svg) specifically so the translateX below
-   is in plain, unambiguous CSS pixels -- not the SVG's own user-space
-   units, which a transform on an SVG element would otherwise resolve
-   against. */
-.rec-manage-icon {
+.rec-manage-btn:focus-visible::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--rec-manage-glyph) * 2);
+  height: 100%;
+  outline: 1px dotted var(--focus-color); /* same mark karaoke.css's
+    own shared rule puts on every other control */
+  outline-offset: 2px;
+  pointer-events: none;
+}
+
+.rec-manage-btn--open:focus-visible::after {
+  right: auto;
+  left: 0;
+}
+
+/* Three equal flex slots -- chevron-left/gear/chevron-right, all three
+   --rec-manage-glyph square (see .rec-manage-icon/.rec-manage-chevron
+   below), all three always reserving their own space regardless of
+   which chevron is actually visible right now (see record.js's own
+   comment on why). The gear's own fixed middle slot is this wrap's own
+   dead center too, so .play-container's own align-items:center lines
+   THAT up with .rec-arm-square/#recShareBtn's own svg above it, on the
+   exact same centerline, in every state -- and because this whole
+   3-slot width is real, in-flow layout (not a 1-glyph box with the
+   visible chevron rendered outside it via position:absolute, an
+   earlier version of this), #recManageBtn's own box actually spans
+   whichever chevron is currently showing too, reaching both its own
+   :focus-visible outline (karaoke.css) and its own hit-testing. */
+.rec-manage-icon-wrap {
+  display: flex;
+  align-items: center;
+  width: calc(var(--rec-manage-glyph) * 3);
+  height: var(--rec-manage-glyph);
+}
+
+.rec-manage-icon,
+.rec-manage-chevron {
   display: block;
-  width: 48px;
-  height: 16px;
-  transition: transform 0.2s ease;
-  transform: translateX(0);
+  flex: 0 0 var(--rec-manage-glyph);
+  width: var(--rec-manage-glyph);
+  height: var(--rec-manage-glyph);
   fill: currentColor; /* see .rec-share-btn svg's own comment -- same
     reasoning, same sprite convention */
 }
 
-/* Slides the strip left by exactly one glyph-width, swapping which
-   adjacent pair the viewport's own clip reveals: "⚙›" once open,
-   in place of "‹⚙" at rest -- a real transition between the two,
-   not an instant swap of which two glyphs exist. */
-.rec-manage-btn--open .rec-manage-icon {
-  transform: translateX(-16px);
+/* Fading in place, not sliding into it: opacity only, since each
+   chevron already sits exactly where it'll ever need to be (its own
+   fixed flex slot), nothing to move into position. */
+.rec-manage-chevron {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.rec-manage-chevron--right {
+  opacity: 1; /* shown at rest: clicking opens, sliding the offcanvas
+    in from the left, i.e. rightward -- see record.js's own comment */
+}
+
+/* Swaps which one of the two is actually visible -- open means
+   clicking now CLOSES it instead, sliding back out leftward, hence the
+   left-pointing chevron taking over from the right-pointing one shown
+   at rest above. */
+.rec-manage-btn--open .rec-manage-chevron--right {
+  opacity: 0;
+}
+.rec-manage-btn--open .rec-manage-chevron--left {
+  opacity: 1;
 }
 
 /* The "manage" button opens manage.html inside a Bootstrap offcanvas
    (Bootstrap itself is loaded by index.html, not referenced here),
-   sliding in from the right -- full viewport height by default
-   (offcanvas-end's own behavior, untouched), just widened well past
-   Bootstrap's own default (--bs-offcanvas-width: 400px), which is too
-   narrow for a track list with waveforms in it. */
+   sliding in from the left -- same edge #recManageBtn itself now lives
+   on (#playContainer, see record.js), not the right -- full viewport
+   height by default (offcanvas-start's own behavior, untouched), just
+   widened well past Bootstrap's own default (--bs-offcanvas-width:
+   400px), which is too narrow for a track list with waveforms in it. */
 .rec-manage-offcanvas {
   --bs-offcanvas-width: min(100vw, 480px);
 }

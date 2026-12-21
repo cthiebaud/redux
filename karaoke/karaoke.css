@@ -1193,31 +1193,23 @@
     padding: 0 1rem;
     display: flex;
     align-items: center;
-    justify-content: space-between; /* .play-container flush left,
+    justify-content: space-between; /* #playContainer flush left,
       #iconRail flush right -- a second .play-container instance now
       (see index.html's own markup), not an independently fixed-position
       column -- the same align-items:center above that already centers
-      .play-container's own stack vertically centers #iconRail's pair
-      the same way, for free. */
+      #playContainer's own stack vertically centers #iconRail's own
+      button the same way, for free. */
     gap: 1rem;
     background: transparent;
     pointer-events: none;
   }
 
-  /* A plain vertical stack -- shared by the play/record-arm/share
-     column AND #iconRail (index.html's own theme/record-manage pair,
-     see its own markup): both are just "a few differently-sized
-     controls, stacked," with nothing else distinguishing them, so one
-     class serves both rather than a near-duplicate dedicated
-     .icon-rail. align-items:center keeps the play/record-arm/share
-     stack's children horizontally centered on each other regardless of
-     width (record.js's rec-arm-square vs #playBtn's own larger circle);
-     #iconRail overrides this to flex-end below, flush with its own
-     right edge instead, since #themeToggleBtn/.rec-manage-btn's own
-     icons sit at the END of each button's content box, not centered in
-     it -- flex-end on the box is what lines THOSE up with each other,
-     where centering the boxes themselves would not. A no-op with a
-     single child alone (nothing for gap to apply to). */
+  /* A plain vertical stack -- shared by #playContainer (armBtn/
+     manageBtn/shareBtn, all record.js's own, below #playBtn) and
+     #iconRail (just #themeToggleBtn): both are just "a few
+     differently-sized controls, stacked," with nothing else
+     distinguishing them, so one class serves both rather than a
+     near-duplicate dedicated .icon-rail. */
   .play-container {
     display: flex;
     flex-direction: column;
@@ -1225,28 +1217,25 @@
     gap: 1rem;
     background: transparent;
     pointer-events: auto; /* opts back in -- see .play-row's own comment */
-    z-index: 1050; /* only matters for #iconRail's own instance of this
-      class -- keeps #themeToggleBtn/.rec-manage-btn reachable above
-      Bootstrap's offcanvas/backdrop (1045/1040) while that's open.
-      z-index applies to a flex item the same as a positioned element,
-      no position of its own needed for it to take effect; harmless on
-      the play/record-arm/share stack, which never overlaps anything
-      that would care. */
+    z-index: 1050; /* keeps whichever of this class's own buttons opens
+      record.js's own manage offcanvas (#recManageBtn, in #playContainer
+      -- see its own CSS/JS) reachable above Bootstrap's offcanvas/
+      backdrop (1045/1040) while that's open. z-index applies to a flex
+      item the same as a positioned element, no position of its own
+      needed for it to take effect; harmless on #iconRail, which never
+      overlaps anything that would care. */
   }
 
-  #iconRail {
-    align-items: flex-end;
-  }
-
-  /* 0 left/right instead of .theme-toggle-btn/.rec-manage-btn's own
-     former 0.33rem each-side padding: with align-items:flex-end above,
-     horizontal padding on either button would just push ITS icon left
-     of the other's by that same amount, undoing the flush-right
-     alignment the override is for. Vertical padding (click-target
-     height) is unaffected, kept as it was. */
-  #iconRail > button {
-    padding: 0.33rem 0;
-  }
+  /* #iconRail overrode align-items to flex-end here, and zeroed its
+     own buttons' left/right padding, back when #themeToggleBtn and
+     .rec-manage-btn both lived in this same column and needed their
+     icons flush at a shared right edge -- #recManageBtn moved to
+     #playContainer since (see record.js), leaving #themeToggleBtn
+     alone here, so that pairing-specific alignment has nothing left to
+     align against: .play-container's own plain align-items:center
+     above now centers this one button exactly the same as
+     flex-end would, with only one child and no sibling to line up
+     against. */
 
   .play-overlay {
     --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
@@ -1434,8 +1423,18 @@
   }
 
   .theme-toggle-btn svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
+  }
+
+  /* #bgImageToggleBtn/#bgTintToggleBtn only (see karaoke.js's own
+     comment on wireVisibilityToggle) -- #themeToggleBtn never sets
+     aria-pressed, so this never matches it. Dimmed, not swapped for a
+     different drawing, while its own layer is hidden: unlike
+     #themeToggleBtn's sun/moon, there's no sensible "image, but
+     hidden"/"rainbow, but hidden" icon to switch to instead. */
+  .theme-toggle-btn[aria-pressed="true"] svg {
+    opacity: 0.4;
   }
 
   @media (prefers-reduced-motion: reduce) {

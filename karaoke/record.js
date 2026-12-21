@@ -2,13 +2,11 @@
 // kept out of the main inline <script> in index.html. It talks to the
 // page only through window.Karaoke (play/pause/on/addVocalTrack/...)
 // and window.KaraokeDB (db.js) -- never by id into index.html's own
-// elements or closures, except to find .play-container (to drop its
-// own arm toggle into, stacked right above #playBtn -- same
+// elements or closures, except to find #playContainer (index.html's
+// own id -- not a handle of this file's own) and drop its own
+// arm/manage/share trio into it, stacked below #playBtn -- same
 // horizontal center, same size as the play/pause glyph itself, see
-// .rec-arm-square's own CSS) and #iconRail (index.html's own second
-// .play-container instance, to append the manage button into -- see
-// its own comment further down for why that's not a handle of this
-// file's own anymore). That's what makes this droppable at zero cost: delete this
+// .rec-arm-square's own CSS. That's what makes this droppable at zero cost: delete this
 // file, db.js, record.css, manage.html and the handful of tags that
 // reference them -- nothing else needs to change.
 //
@@ -60,7 +58,7 @@
     // can read window.parent.location/.KARAOKE_CONFIG directly, which
     // is exactly what its own script does instead.
 
-  const playContainer = document.querySelector('.play-container');
+  const playContainer = document.getElementById('playContainer');
   const playBtnEl = document.getElementById('playBtn');
   if (!playContainer || !playBtnEl) return;
 
@@ -105,7 +103,7 @@
   // just redundant bytes).
 
   const manageOffcanvasEl = document.createElement('div');
-  manageOffcanvasEl.className = 'offcanvas offcanvas-end rec-manage-offcanvas';
+  manageOffcanvasEl.className = 'offcanvas offcanvas-start rec-manage-offcanvas';
   manageOffcanvasEl.id = 'recManageOffcanvas';
   manageOffcanvasEl.tabIndex = -1;
   manageOffcanvasEl.setAttribute('aria-hidden', 'true');
@@ -148,31 +146,37 @@
     manageNeedsReload = false;
   });
 
-  // #iconRail -- index.html's own markup, a second .play-container
-  // instance (see its own CSS) sitting alongside the real one inside
-  // .play-row, not a handle of this file's own: that used to be
-  // .rec-manage-handle, built and owned entirely here, but
-  // #themeToggleBtn (a core feature, nothing to do with recording) now
-  // lives in that same column, and it can't depend on this fully
-  // optional file (see this file's own top comment) ever having run.
-  // Appending into it instead of building a second, independent column
-  // is also what stacks the two buttons correctly: .play-container's
-  // own flex-direction:column puts children in plain DOM order top to
-  // bottom, so #manageBtn, appended after #themeToggleBtn's own markup,
-  // lands below it with no pixel math between the two needed on either
-  // side.
+  // #playContainer -- same column as armBtn/shareBtn above (not
+  // #iconRail, index.html's own OTHER .play-container instance, where
+  // this used to live): the offcanvas now opens from the left
+  // (offcanvas-start above, was offcanvas-end), matching the fact that
+  // what opens it lives on the page's own left edge now too, not its
+  // right -- #playContainer, appended last, stacks below shareBtn the
+  // same way armBtn/shareBtn already stack below #playBtn (plain DOM
+  // order inside its own flex-direction:column).
   //
-  // One svg, "‹⚙›" end to end -- not two separate ones reordered.
-  // .rec-manage-icon-viewport (see its own CSS) is a fixed-width
-  // window exactly two glyphs wide, clipping the three-glyph strip
-  // down to whichever adjacent pair reflects which way the offcanvas
-  // would move if clicked right now: "‹⚙" at rest (reveal), "⚙›" once
-  // open (hide). .rec-manage-btn--open slides the strip by exactly
-  // one glyph-width to swap which pair shows, with a real CSS
-  // transition doing the sliding -- not a swap of which two glyphs
-  // exist, the way reordering two separate elements would be.
-  const iconRail = document.getElementById('iconRail');
-
+  // The gear itself never moves -- three equal flex slots in
+  // .rec-manage-icon-wrap (chevron-left/gear/chevron-right, all three
+  // --rec-manage-glyph-sized, see its own CSS), always all three
+  // reserving their own space whether or not a given chevron is
+  // actually visible right now, with the gear in the fixed MIDDLE slot
+  // -- which is also the wrap's own dead center, so it sits on the
+  // exact same shared vertical centerline as .rec-arm-square/
+  // #recShareBtn's own svg above it, in every state. A former version
+  // instead slid a 3-glyph "‹⚙›" strip through a 2-glyph clipping
+  // window to reveal whichever adjacent pair matched the open/closed
+  // state -- which necessarily moved the GEAR too (left half of the
+  // window at rest, right half once open), off that shared centerline
+  // in one direction or the other depending on state. Reserving both
+  // chevron slots at all times, even the hidden one, rather than
+  // collapsing the wrap down to the gear alone, is also what gives
+  // #recManageBtn's own box (and so its own :focus-visible outline,
+  // see karaoke.css) a real, in-flow width spanning whichever chevron
+  // is currently showing -- an earlier position:absolute version had
+  // the same visible chevron, but outside the button's own actual box,
+  // so neither its outline nor its own hit-testing ever reached it.
+  // Only opacity (not layout) toggles which chevron actually shows --
+  // see .rec-manage-btn--open's own CSS.
   const manageBtn = document.createElement('button');
   manageBtn.id = 'recManageBtn';
   manageBtn.type = 'button';
@@ -182,16 +186,20 @@
   manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
   manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
   manageBtn.innerHTML = `
-    <span class="rec-manage-icon-viewport">
-      <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 48 16">
-        <use href="${ENGINE_BASE}svg/icons.svg#chevron-left" x="0" width="16" height="16"></use>
-        <use href="${ENGINE_BASE}svg/icons.svg#icon-gear" x="16" width="16" height="16"></use>
-        <use href="${ENGINE_BASE}svg/icons.svg#chevron-right" x="32" width="16" height="16"></use>
+    <span class="rec-manage-icon-wrap">
+      <svg class="rec-manage-chevron rec-manage-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/icons.svg#chevron-left"></use>
+      </svg>
+      <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/icons.svg#icon-gear"></use>
+      </svg>
+      <svg class="rec-manage-chevron rec-manage-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/icons.svg#chevron-right"></use>
       </svg>
     </span>
   `;
 
-  iconRail.appendChild(manageBtn);
+  playContainer.appendChild(manageBtn);
   manageOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
     manageBtn.classList.add('rec-manage-btn--open');
   });
