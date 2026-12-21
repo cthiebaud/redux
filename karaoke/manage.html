@@ -153,50 +153,20 @@
     /* color: var(--parchment-dim); */
   }
 
-  /* One shared visual language for the page's icon-only buttons
-     (delete/bulk-mute/bulk-delete/mute-toggle) -- same technique as
-     karaoke.css's own .btn rule (see its comment there): overriding
-     Bootstrap's --bs-btn-* custom properties, not the properties
-     themselves, keeps Bootstrap's own :hover/:disabled/:focus-visible
-     selectors (already written against these variables) working
-     unmodified instead of fighting them with a second, competing set
-     of literal overrides. --bs-btn-color is deliberately left unset
-     (falls back to the inherited body/theme text color, same as
-     before this consolidation), only the hover/active color is
-     pinned to --parchment, matching each button's own former :hover
-     rule. */
-  .icon-btn {
-    /*
-    --bs-btn-bg: transparent;
-    --bs-btn-border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
-    --bs-btn-hover-color: var(--parchment);
-    --bs-btn-hover-bg: var(--ink);
-    --bs-btn-hover-border-color: var(--bs-btn-border-color);
-    --bs-btn-active-color: var(--bs-btn-hover-color);
-    --bs-btn-active-bg: transparent;
-    --bs-btn-active-border-color: var(--bs-btn-border-color);
-    --bs-btn-active-shadow: none;
-    --bs-btn-focus-box-shadow: none;
-    --bs-btn-disabled-bg: transparent;
-    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-opacity: 0.4;
-    --bs-btn-border-radius: 2px;
-    --bs-btn-padding-y: 0.25rem;
-    --bs-btn-padding-x: 0.25rem;
-    */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
+  /* The page's icon-only buttons (delete/bulk-mute/bulk-delete/
+     mute-toggle) draw their whole look from Bootstrap's own
+     .btn-outline-secondary/.btn-sm classes (see the markup/JS) -- no
+     color/border/padding scheme of this page's own layered on top,
+     unlike karaoke.css's own buttons: that page has its own "ink and
+     parchment" look to match: this one doesn't, it's a plain
+     management console. The one thing Bootstrap has no built-in
+     convention for is an icon's own size inside a button meant for
+     text -- unconstrained, each svg/icons.svg symbol renders at its
+     own native (much larger) size. */
   .icon-btn svg {
     width: 14px;
     height: 14px;
-    display: block;
-  }
-
-  .bulk-btn {
-    --bs-btn-padding-y: 0.3rem;
-    --bs-btn-padding-x: 0.3rem;
+    vertical-align: middle;
   }
 
   /* Same two-state icon toggle as index.html's own #muteVocal/
@@ -545,7 +515,7 @@
 
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
-      muteBtn.className = 'btn icon-btn mute-toggle-btn';
+      muteBtn.className = 'btn btn-outline-secondary btn-sm icon-btn mute-toggle-btn';
       muteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
       function applyMuted(muted) {
         row.muted = muted;
@@ -591,7 +561,7 @@
       if (!isVocals) {
         const del = document.createElement('button');
         del.type = 'button';
-        del.className = 'btn icon-btn delete-btn';
+        del.className = 'btn btn-outline-secondary btn-sm icon-btn';
         del.setAttribute('aria-label', 'Supprimer cet enregistrement');
         del.title = 'Supprimer';
         del.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
@@ -734,11 +704,11 @@
 
       const bulkMuteBtn = document.createElement('button');
       bulkMuteBtn.type = 'button';
-      bulkMuteBtn.className = 'btn icon-btn bulk-btn';
+      bulkMuteBtn.className = 'btn btn-outline-secondary btn-sm icon-btn';
       bulkMuteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
       const bulkDeleteBtn = document.createElement('button');
       bulkDeleteBtn.type = 'button';
-      bulkDeleteBtn.className = 'btn icon-btn bulk-btn';
+      bulkDeleteBtn.className = 'btn btn-outline-secondary btn-sm icon-btn';
       bulkDeleteBtn.setAttribute('aria-label', 'Supprimer la sélection');
       bulkDeleteBtn.title = 'Supprimer la sélection';
       bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
