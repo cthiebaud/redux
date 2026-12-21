@@ -490,23 +490,26 @@
       });
     }
 
-    async function renderRow(row, totalDuration, onSelectChange) {
+    async function renderRow(row, totalDuration, onSelectChange, canBulkSelect) {
       const isVocals = row.id === KaraokeDB.VOCALS_ID;
 
       const rowEl = document.createElement('div');
       rowEl.className = 'track-row d-flex align-items-stretch' + (row.muted ? ' is-muted' : '');
 
       // Column 1 -- see .track-select's own CSS. Always rendered, even
-      // for the "Original" row (isVocals, no checkbox of its own), so
-      // every row's column 2 (title, below) starts at the same x.
+      // when empty, so every row's column 2 (title, below) starts at
+      // the same x regardless.
       const selectCol = document.createElement('div');
       selectCol.className = 'track-select';
 
       // Selection for the bulk actions above the list -- the original
       // has no row there and no selection checkbox here, same as it
-      // has no delete button below.
+      // has no delete button below. Nor does a take row get one when
+      // it's the ONLY personal take (canBulkSelect false, see the call
+      // site): there's nothing to bulk-select against, same reasoning
+      // as .bulk-row itself staying hidden in that case.
       let selectInput = null;
-      if (!isVocals) {
+      if (!isVocals && canBulkSelect) {
         selectInput = document.createElement('input');
         selectInput.type = 'checkbox';
         selectInput.className = 'select-checkbox form-check-input';
@@ -595,6 +598,11 @@
           await KaraokeDB.remove(row.id);
           window.parent.Karaoke?.removeVocalTrack?.(row.id); // same reasoning as applyMuted's own call -- see there
           rowEl.remove();
+          onSelectChange && onSelectChange(); // same callback the
+            // checkbox's own 'change' uses -- refreshBulkControls, on
+            // the bulk-row side, needs to know about this deletion too
+            // (not just a selection change), since it's what hides
+            // .bulk-row once only one personal take is left to act on.
         });
         controls.appendChild(del);
       }
@@ -653,17 +661,62 @@
       .filter(r => r.id !== KaraokeDB.VOCALS_ID)
       .sort((a, b) => a.createdAt - b.createdAt);
 
+    await renderRow(vocalsRow, totalDuration);
+
     if (!takeRows.length) {
+      // After the Original row, not before it -- tracksEl.after(), not
+      // insertBefore(tracksEl): a sibling of #tracks placed before it
+      // would land above Original too, not just above the (absent)
+      // personal takes this message is actually about.
       const empty = document.createElement('p');
       empty.className = 'empty p-4';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
-      tracksEl.parentElement.insertBefore(empty, tracksEl);
+      tracksEl.after(empty);
     }
 
-    await renderRow(vocalsRow, totalDuration);
+    const takeRefs = [];
+    // Only ever acts on refs still actually in the list -- a take
+    // deleted individually since page load is skipped rather than
+    // (via its own still-referenced row object) written back to
+    // storage and resurrected.
+    const live = () => takeRefs.filter(r => r.rowEl.isConnected);
 
-    if (takeRows.length) {
+    // Set below, only when bulk controls actually exist (more than
+    // one take) -- renderRow's own per-row delete/select callbacks
+    // call this indirection rather than a bulk-controls function
+    // directly, so take rows still render fine (just this stays
+    // undefined) when there's exactly one, with no .bulk-row built at
+    // all (see the gate just below).
+    let onTakeChange;
+    // Likewise only set once .bulk-row actually exists -- checkEmpty()
+    // below (called after EVERY delete, individual or bulk, regardless
+    // of whether .bulk-row was ever built) needs to know whether
+    // there's one to replace once the last personal take is gone.
+    let bulkRowEl = null;
+
+    // Shared by every way a take can be deleted (this row's own button,
+    // see renderRow, and the bulk-delete button below) -- neither used
+    // to check this on its own, so deleting the very last personal take
+    // left no message at all unless it happened to go through the bulk
+    // button specifically (the only path that used to check for it).
+    function checkEmpty() {
+      if (live().length) return;
+      const empty = document.createElement('p');
+      empty.className = 'empty p-4';
+      empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
+      if (bulkRowEl) {
+        bulkRowEl.replaceWith(empty); // in place of .bulk-row itself --
+          // it has no further purpose once every personal take is gone
+        bulkRowEl = null;
+      } else {
+        tracksEl.after(empty); // same placement as the no-takes-at-all
+          // case above: after the Original row, not before #tracks
+      }
+    }
+
+    if (takeRows.length > 1) {
       const bulkRow = document.createElement('div');
+      bulkRowEl = bulkRow;
       bulkRow.className = 'bulk-row d-flex align-items-center';
 
       const selectAllLabel = document.createElement('label');
@@ -693,14 +746,41 @@
       bulkRow.appendChild(bulkDeleteBtn);
       tracksEl.appendChild(bulkRow);
 
-      // Only ever acts on refs still actually in the list -- a take
-      // deleted individually since page load is skipped rather than
-      // (via its own still-referenced row object) written back to
-      // storage and resurrected.
-      const live = () => takeRefs.filter(r => r.rowEl.isConnected);
-      const selected = () => live().filter(r => r.selectInput.checked);
+      const selected = () => live().filter(r => r.selectInput && r.selectInput.checked);
 
       function refreshBulkControls() {
+        // Bulk actions only make sense with more than one personal
+        // take to act on at once -- a single individual delete (see
+        // its own callback above) or a bulk delete (below) can bring
+        // the count down to exactly that, at which point this row
+        // hides itself rather than linger as a "bulk" control over a
+        // list of one.
+        const remaining = live();
+        const shouldHide = remaining.length <= 1;
+        bulkRow.hidden = shouldHide; // semantics/AT, same as always --
+          // but bulkRow's own d-flex utility class (display:flex
+          // !important) outranks the [hidden] attribute's plain,
+          // non-important display:none from the UA stylesheet (the
+          // same fight the <header>-hiding script above this one had
+          // to win with setProperty(...,'important')), so the
+          // attribute alone wouldn't actually hide it -- this inline
+          // override, removed again once shouldHide is false so
+          // d-flex can resume showing it, is what actually does.
+        if (shouldHide) {
+          bulkRow.style.setProperty('display', 'none', 'important');
+        } else {
+          bulkRow.style.removeProperty('display'); // lets d-flex resume
+        }
+        // Same rule applied to the last take itself: with nothing left
+        // to bulk-select against, its own checkbox goes too (see
+        // renderRow's own canBulkSelect, which only ever kept it off
+        // in the first place for a row that started out as the only
+        // one -- this is that same removal, just reached by deletion
+        // instead).
+        if (remaining.length === 1 && remaining[0].selectInput) {
+          remaining[0].selectInput.closest('.track-select').replaceChildren();
+          remaining[0].selectInput = null;
+        }
         const refs = selected();
         bulkMuteBtn.disabled = refs.length === 0;
         bulkDeleteBtn.disabled = refs.length === 0;
@@ -709,15 +789,10 @@
         bulkMuteBtn.title = willMute ? 'Rendre muette la sélection' : 'Rendre audible la sélection';
         bulkMuteBtn.querySelector('use').setAttribute('href', willMute ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
       }
-
-      const takeRefs = [];
-      for (const row of takeRows) {
-        takeRefs.push(await renderRow(row, totalDuration, refreshBulkControls));
-      }
-      refreshBulkControls();
+      onTakeChange = refreshBulkControls;
 
       selectAllInput.addEventListener('change', () => {
-        live().forEach(r => { r.selectInput.checked = selectAllInput.checked; });
+        live().forEach(r => { if (r.selectInput) r.selectInput.checked = selectAllInput.checked; });
         refreshBulkControls();
       });
 
@@ -740,17 +815,19 @@
           window.parent.Karaoke?.removeVocalTrack?.(r.row.id);
           r.rowEl.remove();
         }
-        if (!live().length) {
-          bulkRow.remove();
-          const empty = document.createElement('p');
-          empty.className = 'empty p-4';
-          empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le carré rouge, sur la page du karaoké, permet d’en ajouter.';
-          tracksEl.parentElement.insertBefore(empty, tracksEl);
-        } else {
-          selectAllInput.checked = false;
-          refreshBulkControls();
-        }
+        checkEmpty();
+        if (!bulkRowEl) return; // checkEmpty just replaced it -- nothing left to refresh
+        selectAllInput.checked = false;
+        refreshBulkControls(); // hides .bulk-row itself once live().length <= 1
       });
     }
+
+    for (const row of takeRows) {
+      takeRefs.push(await renderRow(row, totalDuration, () => {
+        checkEmpty();
+        onTakeChange && onTakeChange();
+      }, takeRows.length > 1));
+    }
+    if (onTakeChange) onTakeChange();
   })();
 </script>
