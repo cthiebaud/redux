@@ -860,7 +860,7 @@
   .reverb-dropdown-menu .dropdown-item:hover,
   .reverb-dropdown-menu .dropdown-item:focus {
     background-color: transparent;
-    border-bottom-color: var(--phosphor);
+    border-bottom-color: darkgray;
   }
 
   /* Hover affordance -- see the shared rule below -- is the same, muted
@@ -1405,7 +1405,6 @@
 
   input[type="range"] {
     width: 100%;
-    accent-color: var(--phosphor);
     display: none; /* hidden, not removed -- it's still the only
       keyboard/screen-reader-accessible way to scrub (the waveform
       click-drag and cylinder swipe are pointer/touch-only), an

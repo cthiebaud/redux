@@ -26,12 +26,12 @@
 <title>Gérer les enregistrements</title>
 
 <style>
-  /* --ink/--parchment/--parchment-dim/--phosphor are this ENGINE's own
-     identity (the "ink and parchment" look, see karaoke.css's own
-     :root for the same four) -- not content, the same for every song,
-     so hardcoded here exactly like there, no per-song config needed.
-     --wave-color (this page's own waveform fill) deliberately isn't
-     named --voice-wave, even though it plays the same visual role as
+  /* --ink/--parchment/--parchment-dim are this ENGINE's own identity
+     (the "ink and parchment" look, see karaoke.css's own :root for the
+     same three) -- not content, the same for every song, so hardcoded
+     here exactly like there, no per-song config needed. --wave-color
+     (this page's own waveform fill) deliberately isn't named
+     --voice-wave, even though it plays the same visual role as
      index.html's own token of that name -- the two are unrelated
      values now (this one used to be copied live from the embedding
      song's own --voice-wave instead, which looked fine over THAT
@@ -43,7 +43,6 @@
     --ink: #efe8d6;
     --parchment: #221a0f;
     --parchment-dim: #7a6f58;
-    --phosphor: #1f8a73;
     --wave-color: #000;
   }
 
@@ -51,11 +50,8 @@
     --ink: #0a0e16;
     --parchment: #e8dfc8;
     --parchment-dim: #8c836a;
-    --phosphor: #8fe3cf;
     --wave-color: #fff;
   }
-
-  * { box-sizing: border-box; }
 
   html, body {
     margin: 0;
@@ -66,7 +62,13 @@
 
   body {
     padding-bottom: 4.5rem; /* leaves room for .manage-footer, fixed
-      below, so it never covers the last track row */
+      below, so it never covers the last track row -- just a fallback
+      for however briefly this takes to apply, sized for the common
+      case (no song credits, or one, beyond the always-present
+      Réverbérations line); the script below replaces it with this
+      song's own actual footer height, whatever its own credit count
+      turns out to be, once every credit line it'll ever have is in
+      the DOM. */
   }
 
   /* A management console, not the karaoke page itself -- no attempt
@@ -77,30 +79,13 @@
      window width -- only the raster detail inside each canvas is
      still sized in actual pixels, decoupled from layout. */
 
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 1.5rem;
-    padding: 1rem 1.5rem;
-    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent); */
-  }
-
   header h1 {
     font-size: 1.1rem;
-    font-weight: 600;
-    margin: 0;
   }
 
   header a {
     /* color: var(--parchment-dim); */
     font-size: 0.85rem;
-  }
-  header a:hover { /*color: var(--parchment);*/ }
-
-  #hint {
-    padding: 0.6rem 1.5rem;
-    font-size: 0.8rem;
-    /* color: var(--parchment-dim); */
   }
 
   /* Independent of <header> (hidden when embedded -- see the script
@@ -115,34 +100,35 @@
     z-index: 5;
     width: 1.5rem;
     height: 1.5rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    border-radius: 50%;
     /* color: var(--parchment-dim); */
     font-size: 0.8rem;
-    font-weight: 600;
-    text-decoration: none;
     cursor: pointer;
   }
   .help-link:hover { /*color: var(--parchment);*/ border-color: var(--parchment); }
 
-  .timeline-scroll {
-    overflow: hidden; /* belt-and-braces -- percentages below should
-      never add up to more than 100%, but this guarantees no scrollbar
-      ever appears even if rounding came out a hair over. */
-  }
-
-  .track-row {
+  /* Column 1 of the 3-column row grid (.track-select/.track-label/
+     .track-lane, see renderRow()) -- just the selection checkbox, or
+     nothing for the "Original" row (it has none, see isVocals below),
+     but the column's own width is reserved regardless, so every row's
+     column 2 (title text) starts at the same x. Sticky at this grid's
+     own left edge now instead of .track-label (below), since this is
+     the new leftmost column -- .track-label's own sticky is offset by
+     this column's width so the two still tile correctly together. */
+  .track-select {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
     display: flex;
-    align-items: stretch;
-    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent); */
+    align-items: center;
+    justify-content: center;
   }
 
   .track-label {
     position: sticky;
-    left: 0;
+    left: 1.5rem;
     z-index: 2;
     /* background: var(--ink); */
     flex: 0 0 120px;
@@ -162,41 +148,60 @@
   }
 
   .track-controls {
-    display: flex;
-    align-items: center;
     gap: 0.75rem;
     font-size: 0.75rem;
     /* color: var(--parchment-dim); */
   }
 
-  .track-controls label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    cursor: pointer;
-  }
-
-  .track-controls input[type="checkbox"] {
-    accent-color: var(--phosphor);
-  }
-
-  .delete-btn {
-    appearance: none;
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    /* color: var(--parchment-dim); */
-    border-radius: 2px;
-    padding: 0.25rem;
+  /* One shared visual language for the page's icon-only buttons
+     (delete/bulk-mute/bulk-delete/mute-toggle) -- same technique as
+     karaoke.css's own .btn rule (see its comment there): overriding
+     Bootstrap's --bs-btn-* custom properties, not the properties
+     themselves, keeps Bootstrap's own :hover/:disabled/:focus-visible
+     selectors (already written against these variables) working
+     unmodified instead of fighting them with a second, competing set
+     of literal overrides. --bs-btn-color is deliberately left unset
+     (falls back to the inherited body/theme text color, same as
+     before this consolidation), only the hover/active color is
+     pinned to --parchment, matching each button's own former :hover
+     rule. */
+  .icon-btn {
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
+    --bs-btn-hover-color: var(--parchment);
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: var(--bs-btn-border-color);
+    --bs-btn-active-color: var(--bs-btn-hover-color);
+    --bs-btn-active-bg: transparent;
+    --bs-btn-active-border-color: var(--bs-btn-border-color);
+    --bs-btn-active-shadow: none;
+    --bs-btn-focus-box-shadow: none;
+    --bs-btn-disabled-bg: transparent;
+    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
+    --bs-btn-disabled-opacity: 0.4;
+    --bs-btn-border-radius: 2px;
+    --bs-btn-padding-y: 0.25rem;
+    --bs-btn-padding-x: 0.25rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
   }
-  .delete-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
-  .delete-btn svg {
+  .icon-btn svg {
     width: 13px;
     height: 13px;
     display: block;
+  }
+
+  .bulk-btn {
+    --bs-btn-padding-y: 0.3rem;
+    --bs-btn-padding-x: 0.3rem;
+  }
+
+  /* Same two-state icon toggle as index.html's own #muteVocal/
+     #muteInstrumental (aria-pressed swapping #icon-audible/#icon-muted)
+     -- the same two symbols, from the shared svg/icons.svg sprite. */
+  .mute-toggle-btn {
+    flex: 0 0 auto;
   }
 
   /* Acts on whichever *takes* are selected -- never the original,
@@ -205,45 +210,17 @@
      exists at all when that list isn't empty (nothing to act on
      otherwise). */
   .bulk-row {
-    display: flex;
-    align-items: center;
     gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.75rem 0.5rem 0; /* no left padding, unlike the
+      other three sides -- this row's first child is the "select all"
+      checkbox (.track-select, same fixed-width column as every track
+      row's own checkbox below it); any left padding here would push
+      just this one checkbox out of alignment with the column it
+      otherwise lines up with exactly. */
     /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent); */
   }
 
-  .bulk-btn {
-    appearance: none;
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    /* color: var(--parchment-dim); */
-    border-radius: 2px;
-    padding: 0.3rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .bulk-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
-
-  .bulk-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .bulk-btn:disabled:hover {
-    /* color: var(--parchment-dim); */
-    border-color: color-mix(in srgb, var(--parchment) 30%, transparent);
-  }
-
-  .bulk-btn svg {
-    width: 13px;
-    height: 13px;
-    display: block;
-  }
-
   .bulk-select-all {
-    display: inline-flex;
-    align-items: center;
     gap: 0.3rem;
     font-size: 0.75rem;
     /* color: var(--parchment-dim); */
@@ -252,18 +229,25 @@
 
   .bulk-select-all input[type="checkbox"],
   .select-checkbox {
-    accent-color: var(--phosphor);
+    font-size: 1rem; /* .form-check-input sizes itself as 1em square --
+      without resetting it here, .bulk-select-all's own smaller
+      font-size (for its label text) would shrink this checkbox along
+      with it, while .select-checkbox (inside .track-select, no
+      font-size of its own) stays at the page's default 1rem, making
+      the two checkboxes visibly different sizes. */
+    margin-left: 0; /* .form-check-input's own float:left/margin-left:
+      -1.5em assumes a sibling label *text* node it should sit flush
+      before, inside a .form-check wrapper supplying a matching
+      padding-left -- neither checkbox here has that (each lives alone
+      in its own fixed-width, centered .track-select/.bulk-select-all
+      column, no adjacent text to make room for), so that whole recipe
+      is just reset to plain centered flow instead: 0 margin, and
+      float is already inert on a flex item (both columns are flex
+      containers) regardless of this reset. */
     cursor: pointer;
   }
 
-  .track-title-row {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
   .track-lane {
-    position: relative;
     height: 56px;
     flex: 1 1 auto;
     min-width: 0; /* otherwise a flex item won't shrink past its
@@ -273,11 +257,9 @@
   }
 
   .track-clip {
-    position: absolute;
     top: 4px;
     bottom: 4px;
     border-radius: 2px;
-    overflow: hidden;
     /* background: color-mix(in srgb, var(--wave-color) 8%, transparent); */
     border: 1px solid color-mix(in srgb, var(--wave-color) 30%, transparent);
   }
@@ -290,12 +272,6 @@
       included, not a different track color of its own */
   }
 
-  .track-clip canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
   /* The "Original" row's own waveform -- see renderRow()'s own isVocals
      branch -- waveform_vocal.png's own shape painted in --wave-color,
      not whatever color its own pixels already were (same fix as
@@ -303,9 +279,6 @@
      file's baked-in color can't track this page's live theme the way
      an actual CSS color can, so this reads only its alpha channel). */
   .wave-fill {
-    width: 100%;
-    height: 100%;
-    display: block;
     background-color: var(--wave-color);
     /* mask-image itself (both prefixes) set per-element in JS, not
        here -- waveform_vocal.png is a per-song asset, and this
@@ -322,37 +295,7 @@
   }
 
   .empty {
-    padding: 1.5rem;
-    /* color: var(--parchment-dim); */
     font-size: 0.85rem;
-  }
-
-  /* Same two-state icon toggle as index.html's own #muteVocal/
-     #muteInstrumental (aria-pressed swapping #icon-audible/#icon-muted)
-     -- the same two symbols, from the shared svg/icons.svg sprite. */
-  .mute-toggle-btn {
-    appearance: none;
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    border-radius: 2px;
-    padding: 0.25rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    /*color: var(--parchment);*/
-    cursor: pointer;
-  }
-  .mute-toggle-btn:hover { /*color: var(--parchment);*/ color: var(--parchment); }
-
-  .mute-toggle-btn[aria-pressed="true"] {
-    /* color: var(--parchment-dim); */
-  }
-
-  .mute-toggle-btn svg {
-    width: 13px;
-    height: 13px;
-    display: block;
   }
 
   /* The 2 credit lines that used to live behind an [i] trigger's
@@ -365,33 +308,19 @@
      the way index.html's own <footer> does -- padding matches that
      one's (1rem), so the two land at roughly the same height. */
   .manage-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 1rem 1.5rem;
-    /* background: color-mix(in srgb, var(--ink) 92%, transparent); */
     border-top: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
     font-size: 0.8rem;
-    /* color: var(--parchment-dim); */
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
   }
 
   .manage-footer-line {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end; /* right-justified */
-    gap: 0.4rem;
-    white-space: nowrap; /* simple text, never wrapped -- inherited by
-      the <i>/<b>/plain text inside, so a line too long for a narrow
-      viewport overflows past its own left edge instead of wrapping
-      or shrinking; nothing here clips that, deliberately. */
+    gap: 0.4rem; /* right-justified, nowrap -- see utility classes on
+      the elements themselves; the text inside (<i>/<b>/plain) inherits
+      that nowrap, so a line too long for a narrow viewport overflows
+      past its own left edge instead of wrapping or shrinking;
+      nothing here clips that, deliberately. */
   }
 
   .manage-footer-line .credit-link {
-    display: inline-flex;
     flex: 0 0 auto;
     width: 13px;
     height: 13px;
@@ -402,25 +331,32 @@
 
 
 <body>
-
-  <header>
-    <h1>Gérer mes enregistrements
+  <!--
+  -->
+  <header class="d-flex align-items-baseline gap-4 py-3 px-4">
+    <h1 class="m-0 fw-semibold">Gérer mes enregistrements
     </h1>
-    <a class="help-link" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+    <a class="help-link d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none fw-semibold" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
   </header>
   <!-- p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p -->
-  <div class="timeline-scroll">
-    <div id="tracks"></div>
+  <!-- overflow-x-hidden is belt-and-braces -- percentages below should
+       never add up to more than 100%, but this guarantees no
+       horizontal scrollbar ever appears even if rounding came out a
+       hair over. Only the x-axis: vertical scrolling is the page's
+       own (see body's own padding-bottom, reserving room for
+       .manage-footer), not this element's. -->
+  <div class="timeline-scroll overflow-x-hidden">
+    <div id="tracks" style="margin-left: .5rem;"></div>
   </div>
-  
-  <div class="manage-footer">
+
+  <footer class="manage-footer fixed-bottom d-flex flex-column py-3 px-4">
     <!-- Song-specific credits (Wikipedia, background photo, ...) --
          filled in from the embedding song's own KARAOKE_CONFIG.credits,
          see the script below. Empty here since this file is shared by
          every song, not just this one. -->
     <div id="songCredits"></div>
-    <div class="manage-footer-line"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
-  </div>
+    <div class="manage-footer-line d-flex align-items-center justify-content-end text-nowrap"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link d-inline-flex" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
+  </footer>
 </body>
   
   <script src="db.js"></script>
@@ -432,7 +368,14 @@
   // index.html, nesting the whole site inside itself) redundant, so
   // the whole <header> goes rather than just the link.
   if (window.self !== window.top) {
-    document.querySelector('header').style.display = 'none';
+    const headerEl = document.querySelector('header');
+    // 'important' here isn't optional -- <header> carries Bootstrap's
+    // own d-flex utility class (display:flex !important), which a
+    // plain inline style.display can never win against, !important or
+    // not; only an inline declaration that's ALSO !important outranks
+    // it (same origin+importance tier as d-flex's own rule, but an
+    // inline declaration always wins any specificity tie within it).
+    if (headerEl) headerEl.style.setProperty('display', 'none', 'important');
   }
 
   // Same owner-resolution db.js's own KARAOKE_OWNER uses (duplicated,
@@ -450,10 +393,25 @@
   // never end-user input.
   (songConfig.credits || []).forEach(credit => {
     const line = document.createElement('div');
-    line.className = 'manage-footer-line';
-    line.innerHTML = `${credit.label}<a class="credit-link" href="${credit.url}" target="_blank" rel="noopener" title="${credit.linkTitle}" aria-label="${credit.linkTitle}"><svg><use href="svg/icons.svg#icon-link"></use></svg></a>`;
+    line.className = 'manage-footer-line d-flex align-items-center justify-content-end text-nowrap';
+    line.innerHTML = `${credit.label}<a class="credit-link d-inline-flex" href="${credit.url}" target="_blank" rel="noopener" title="${credit.linkTitle}" aria-label="${credit.linkTitle}"><svg><use href="svg/icons.svg#icon-link"></use></svg></a>`;
     document.getElementById('songCredits').appendChild(line);
   });
+
+  // body's own padding-bottom (see its CSS) is a fallback sized for
+  // the common case (just the Réverbérations line, or one song credit
+  // plus it) -- a song with more credits than that (the forEach just
+  // above) makes .manage-footer taller than that guess, and being
+  // position:fixed, it would then overlap the last track row instead
+  // of leaving room for it. Measuring the footer's own rendered height
+  // here, now that every credit line it'll ever have is already in the
+  // DOM, replaces the guess with the actual number for THIS song,
+  // whatever its own credit count turns out to be. No ResizeObserver
+  // needed to keep watching it afterward: every line is text-nowrap
+  // (see its own CSS), so nothing here ever reflows to a different
+  // height once laid out, including on a later window resize.
+  const footerEl = document.querySelector('.manage-footer');
+  if (footerEl) document.body.style.paddingBottom = `${footerEl.offsetHeight}px`;
 
   (async () => {
     // Raster budget only -- how many actual pixels of waveform detail
@@ -536,13 +494,13 @@
       const isVocals = row.id === KaraokeDB.VOCALS_ID;
 
       const rowEl = document.createElement('div');
-      rowEl.className = 'track-row' + (row.muted ? ' is-muted' : '');
+      rowEl.className = 'track-row d-flex align-items-stretch' + (row.muted ? ' is-muted' : '');
 
-      const label = document.createElement('div');
-      label.className = 'track-label';
-
-      const titleRow = document.createElement('div');
-      titleRow.className = 'track-title-row';
+      // Column 1 -- see .track-select's own CSS. Always rendered, even
+      // for the "Original" row (isVocals, no checkbox of its own), so
+      // every row's column 2 (title, below) starts at the same x.
+      const selectCol = document.createElement('div');
+      selectCol.className = 'track-select';
 
       // Selection for the bulk actions above the list -- the original
       // has no row there and no selection checkbox here, same as it
@@ -551,20 +509,25 @@
       if (!isVocals) {
         selectInput = document.createElement('input');
         selectInput.type = 'checkbox';
-        selectInput.className = 'select-checkbox';
+        selectInput.className = 'select-checkbox form-check-input';
         selectInput.setAttribute('aria-label', 'Sélectionner cette prise');
         selectInput.addEventListener('change', () => onSelectChange && onSelectChange());
-        titleRow.appendChild(selectInput);
+        selectCol.appendChild(selectInput);
       }
+      rowEl.appendChild(selectCol);
+
+      // Column 2 -- title + mute/delete controls, see .track-label's
+      // own CSS.
+      const label = document.createElement('div');
+      label.className = 'track-label d-flex flex-column';
 
       const title = document.createElement('div');
       title.className = 'track-title';
       title.textContent = isVocals ? 'Original' : `${new Date(row.createdAt).toLocaleString('fr-FR')}`;
-      titleRow.appendChild(title);
-      label.appendChild(titleRow);
+      label.appendChild(title);
 
       const controls = document.createElement('div');
-      controls.className = 'track-controls';
+      controls.className = 'track-controls d-flex align-items-center';
 
       // Assigned once decoded, further down -- isVocals never gets
       // one (it has no blob of its own to decode; index.html already
@@ -577,7 +540,7 @@
 
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
-      muteBtn.className = 'mute-toggle-btn';
+      muteBtn.className = 'btn icon-btn mute-toggle-btn';
       muteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
       function applyMuted(muted) {
         row.muted = muted;
@@ -623,7 +586,7 @@
       if (!isVocals) {
         const del = document.createElement('button');
         del.type = 'button';
-        del.className = 'delete-btn';
+        del.className = 'btn icon-btn delete-btn';
         del.setAttribute('aria-label', 'Supprimer cet enregistrement');
         del.title = 'Supprimer';
         del.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
@@ -640,10 +603,10 @@
       rowEl.appendChild(label);
 
       const lane = document.createElement('div');
-      lane.className = 'track-lane';
+      lane.className = 'track-lane position-relative';
 
       const clip = document.createElement('div');
-      clip.className = 'track-clip' + (isVocals ? ' builtin' : '');
+      clip.className = 'track-clip position-absolute overflow-hidden' + (isVocals ? ' builtin' : '');
 
       if (isVocals) {
         const dur = await loadDuration(KaraokeDB.VOCALS_URL);
@@ -659,7 +622,7 @@
         // every song's own folder is expected to provide, but at a
         // path this (shared) stylesheet has no way to know on its own.
         const fill = document.createElement('div');
-        fill.className = 'wave-fill';
+        fill.className = 'wave-fill w-100 h-100 d-block';
         const waveformUrl = `url(${KaraokeDB.SONG_BASE}waveform_vocal.png)`;
         fill.style.maskImage = waveformUrl;
         fill.style.webkitMaskImage = waveformUrl;
@@ -670,6 +633,7 @@
         clip.style.left = `${(row.offset / totalDuration) * 100}%`;
         clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
         const canvas = document.createElement('canvas');
+        canvas.className = 'w-100 h-100 d-block';
         canvas.width = Math.max(2, Math.round((dur / totalDuration) * NOMINAL_WIDTH));
         canvas.height = 56;
         clip.appendChild(canvas);
@@ -691,7 +655,7 @@
 
     if (!takeRows.length) {
       const empty = document.createElement('p');
-      empty.className = 'empty';
+      empty.className = 'empty p-4';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
       tracksEl.parentElement.insertBefore(empty, tracksEl);
     }
@@ -700,22 +664,26 @@
 
     if (takeRows.length) {
       const bulkRow = document.createElement('div');
-      bulkRow.className = 'bulk-row';
+      bulkRow.className = 'bulk-row d-flex align-items-center';
 
       const selectAllLabel = document.createElement('label');
-      selectAllLabel.className = 'bulk-select-all';
+      // track-select here too -- same fixed-width column as every
+      // row's own checkbox (see .track-select's own CSS), so this
+      // "select all" checkbox lines up with the ones it governs.
+      selectAllLabel.className = 'bulk-select-all track-select d-inline-flex align-items-center';
       const selectAllInput = document.createElement('input');
       selectAllInput.type = 'checkbox';
+      selectAllInput.className = 'form-check-input';
       selectAllLabel.appendChild(selectAllInput);
       // selectAllLabel.appendChild(document.createTextNode('Tout sélectionner'));
 
       const bulkMuteBtn = document.createElement('button');
       bulkMuteBtn.type = 'button';
-      bulkMuteBtn.className = 'bulk-btn';
+      bulkMuteBtn.className = 'btn icon-btn bulk-btn';
       bulkMuteBtn.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
       const bulkDeleteBtn = document.createElement('button');
       bulkDeleteBtn.type = 'button';
-      bulkDeleteBtn.className = 'bulk-btn';
+      bulkDeleteBtn.className = 'btn icon-btn bulk-btn';
       bulkDeleteBtn.setAttribute('aria-label', 'Supprimer la sélection');
       bulkDeleteBtn.title = 'Supprimer la sélection';
       bulkDeleteBtn.innerHTML = '<svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>';
@@ -775,7 +743,7 @@
         if (!live().length) {
           bulkRow.remove();
           const empty = document.createElement('p');
-          empty.className = 'empty';
+          empty.className = 'empty p-4';
           empty.textContent = 'Aucun enregistrement personnel pour l’instant -- le carré rouge, sur la page du karaoké, permet d’en ajouter.';
           tracksEl.parentElement.insertBefore(empty, tracksEl);
         } else {
