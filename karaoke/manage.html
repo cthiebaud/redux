@@ -21,7 +21,7 @@
 <title>Gérer les enregistrements</title>
 
 <style>
-  /* --parchment/--ink/--ink-faded match karaoke.css's own :root.
+  /* --parchment/--parchment-aged/--ink/--ink-faded match karaoke.css's own :root.
      --wave-color is this page's own waveform fill, deliberately NOT tied
      to the embedding song's own --wave-color (used to be, but that
      value is tuned for a photo background and went invisible here). */
@@ -29,11 +29,12 @@
     --parchment: #efe8d6;
     --ink: #29251F;
     --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
+    --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
     --wave-color: var(--ink);
   }
 
   [data-bs-theme="dark"] {
-    --parchment: #30291F;
+    --parchment: #1c1917;
     --ink: #E9DFC7;
   }
 

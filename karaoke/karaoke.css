@@ -1,5 +1,5 @@
 /* Shared engine stylesheet -- every song links this, no song content here.
-   --parchment/--ink/--ink-faded/--parchment-aged are this engine's own
+   --parchment/--parchment-aged/--ink/--ink-faded are this engine's own
    fixed identity; a song's own index.html supplies everything else (phase
    tints, track colors, mask-image paths). */
 :root {
@@ -26,7 +26,7 @@
 }
 
 [data-bs-theme="dark"] {
-  --parchment: #30291F;
+  --parchment: #1c1917;
   --ink: #E9DFC7;
 }
 
@@ -314,16 +314,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
     mix-blend-mode: color; /* same technique as .bg-tint */
     opacity: var(--tint-opacity);
-    /* background (section-color map) set from JS */
   }
 
-  /* Shared look for every Bootstrap .btn -- overrides --bs-btn-* custom
-     properties (not literal background/border), so Bootstrap's own
-     :hover/:disabled/:focus-visible selectors keep working. Loads after
-     bootstrap.min.css, so this wins at equal specificity. Hover darkens
-     toward --parchment-aged, not plain --parchment -- a button already
-     sitting on the page's own parchment background would otherwise show
-     no visible hover change at all. */
   .btn {
     --bs-btn-color: var(--ink);
     --bs-btn-hover-bg: var(--parchment-aged);
@@ -574,7 +566,6 @@ html.bg-image-visible[data-bs-theme="light"] {
     /* --ink's own channel-by-channel inversion (CSS relative color syntax)
        -- calculated from the theme's own color, not a fixed value. */
     --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
-    --bs-btn-hover-bg: var(--ink-faded);
     width: var(--play-size);
     height: var(--play-size);
     border-radius: 50%;
