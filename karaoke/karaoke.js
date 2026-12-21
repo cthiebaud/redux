@@ -361,8 +361,8 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
   }
 
   // #bgImageToggleBtn/#bgTintToggleBtn: show/hide .bg-image and the tint
-  // system independently. Light mode only for now. Icons are fixed (no
-  // swap on click); aria-pressed is the only on/off signal.
+  // system independently. Icons are fixed (no swap on click); aria-pressed
+  // is the only on/off signal.
   function wireVisibilityToggle(btnId, prefKey, hide, show, labelToHide, labelToShow) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
@@ -381,10 +381,20 @@ const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song
       apply(visible);
     });
   }
+  // .bg-shade (karaoke.css) is a flat multiply/screen darken-or-lighten
+  // layer, not a hue wash -- inserted between .bg-image and .bg-tint so
+  // .bg-tint/#timelineMap's own mix-blend-mode:color picks up its shifted
+  // luminosity as their backdrop (mix-blend-mode:color discards its
+  // SOURCE's own luminosity entirely, replacing it with the backdrop's --
+  // shading the source color itself, pre-blend, is a no-op).
   const bgImageEl = document.querySelector('.bg-image');
+  const bgShadeEl = document.createElement('div');
+  bgShadeEl.className = 'bg-shade';
+  bgImageEl.insertAdjacentElement('afterend', bgShadeEl);
+
   wireVisibilityToggle('bgImageToggleBtn', 'bgImageVisible',
-    () => { bgImageEl.style.display = 'none'; },
-    () => { bgImageEl.style.display = ''; },
+    () => { bgImageEl.style.display = 'none'; document.documentElement.classList.remove('bg-image-visible'); },
+    () => { bgImageEl.style.display = ''; document.documentElement.classList.add('bg-image-visible'); },
     'Masquer l’image de fond', 'Afficher l’image de fond');
 
   // #timelineMap shares the same tint system as #bgTint -- opacity:0, not

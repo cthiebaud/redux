@@ -8,12 +8,31 @@
   --parchment-dim: #7a6f58;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent);
+  --tint-shade-color: transparent;
+  --tint-shade-blend: normal;
 }
 
 [data-bs-theme="dark"] {
   --ink: #0a0e16;
   --parchment: #e8dfc8;
   --parchment-dim: #8c836a;
+}
+
+/* While a background photo is shown (see #bgImageToggleBtn), #bgShade sits
+   between .bg-image and .bg-tint: its own independent blend (not
+   mix-blend-mode:color, which replaces source luminosity with the
+   backdrop's and so can't itself look darker/lighter) shifts the photo's
+   luminosity before .bg-tint/#timelineMap's own color-blend picks it up as
+   their backdrop -- which is what actually makes every phase tint read
+   darker in dark mode / lighter in light mode. */
+html.bg-image-visible[data-bs-theme="dark"] {
+  --tint-shade-color: rgba(0, 0, 0, 0.35);
+  --tint-shade-blend: multiply;
+}
+
+html.bg-image-visible[data-bs-theme="light"] {
+  --tint-shade-color: rgba(255, 255, 255, 0.35);
+  --tint-shade-blend: screen;
 }
 
   html, body {
@@ -40,6 +59,20 @@
     object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
     z-index: -2;
     pointer-events: none;
+  }
+
+  /* Sits between .bg-image and .bg-tint in the DOM (see karaoke.js) so it
+     paints in between them despite the tied z-index -- see its own
+     --tint-shade-* comment up in :root. Deliberately unclipped (unlike
+     .bg-tint): #timelineMap's own mix-blend-mode:color should see this
+     too, not just .bg-tint's area. */
+  .bg-shade {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--tint-shade-color);
+    mix-blend-mode: var(--tint-shade-blend);
   }
 
   .bg-tint {
