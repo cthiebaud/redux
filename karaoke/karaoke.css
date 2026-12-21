@@ -1,17 +1,17 @@
 /* Shared engine stylesheet -- every song links this, no song content here.
-   --parchment/--ink/--parchment-dim are this engine's own fixed identity;
+   --parchment/--ink/--ink-faded are this engine's own fixed identity;
    a song's own index.html supplies everything else (phase tints, track
    colors, mask-image paths). */
 :root {
   --parchment: #efe8d6;
   --ink: #221a0f;
-  --parchment-dim: #7a6f58;
+  --ink-faded: #7a6f58;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* Every icon inside .play-row (both #playContainer and #iconRail) reads
      this one token -- play/pause, record.js's arm/share/manage glyphs,
      and the theme/bg-image/bg-tint toggles all end up the same size. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
-  --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent);
+  --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
 }
@@ -19,7 +19,7 @@
 [data-bs-theme="dark"] {
   --parchment: #0a0e16;
   --ink: #e8dfc8;
-  --parchment-dim: #8c836a;
+  --ink-faded: #8c836a;
 }
 
 /* While a background photo is shown (see #bgImageToggleBtn), #bgShade sits
@@ -163,7 +163,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     user-select: none;
   }
 
-  .phase-table th { color: var(--parchment-dim); }
+  .phase-table th { color: var(--ink-faded); }
   .phase-table td { color: var(--ink); }
 
   /* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
@@ -195,7 +195,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--parchment-dim);
+    color: var(--ink-faded);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease, color 0.15s ease;
@@ -210,7 +210,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     pointer-events: auto;
   }
 
-  .nav-btn:disabled { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); cursor: default; }
+  .nav-btn:disabled { color: color-mix(in srgb, var(--ink-faded) 45%, transparent); cursor: default; }
 
   @media (hover: none) {
     .nav-btn { display: none; } /* no hover to reveal them with on touch */
@@ -331,8 +331,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     --bs-btn-active-bg: var(--bs-btn-bg);
     --bs-btn-active-border-color: var(--bs-btn-border-color);
     --bs-btn-disabled-color: var(--parchment);
-    --bs-btn-disabled-bg: var(--parchment-dim);
-    --bs-btn-disabled-border-color: var(--parchment-dim);
+    --bs-btn-disabled-bg: var(--ink-faded);
+    --bs-btn-disabled-border-color: var(--ink-faded);
   }
 
   .mute-btn {
@@ -342,7 +342,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     justify-content: start;
     gap: 0.5rem;
     appearance: none;
-    --bs-btn-color: var(--parchment-dim); /* text color; line-through (see
+    --bs-btn-color: var(--ink-faded); /* text color; line-through (see
       .muted) is the mute signal, not a color change */
   }
 
@@ -359,7 +359,7 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   #vocalHeaderCell.muted .reverb-btn {
-    color: var(--parchment-dim);
+    color: var(--ink-faded);
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
@@ -380,7 +380,7 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .reverb-btn.reverb-off {
-    color: var(--parchment-dim);
+    color: var(--ink-faded);
     border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 

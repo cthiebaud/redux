@@ -1,5 +1,5 @@
 /* "Record yourself" feature -- entirely optional add-on, self-contained
-   (prefixed rec-, reuses --parchment-dim/--ink). Dropping it means
+   (prefixed rec-, reuses --ink-faded/--ink). Dropping it means
    deleting this file plus record.js, db.js, manage.html and their tags. */
 
 .rec-arm-btn {

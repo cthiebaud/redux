@@ -6,7 +6,7 @@ Shared engine (this directory) consumed by per-song pages (e.g. `bateau/karaoke/
 
 - `karaoke.css` / `karaoke.js`: shared, same for every song. Load order matters — `karaoke.css` loads after `bootstrap.min.css` so cascade ties go to this engine.
 - A song's own `index.html` provides `window.KARAOKE_CONFIG` (lyrics, bar timing, phase sections, credits) and per-song CSS custom properties: `--intro`/`--vamp`/`--sequence`/`--climax`/`--outro` (phase tints) and `--wave-color`/`--wave-color-dim` (waveform track color).
-- `--parchment`/`--ink`/`--parchment-dim` are the engine's own identity tokens (the "ink and parchment" look), defined once in `karaoke.css`'s `:root`, not content — every song gets the same values. `manage.html` hardcodes its own identical copies of these three rather than importing them, since it's a separate document.
+- `--parchment`/`--ink`/`--ink-faded` are the engine's own identity tokens (the "ink and parchment" look), defined once in `karaoke.css`'s `:root`, not content — every song gets the same values. `manage.html` hardcodes its own identical copies of these three rather than importing them, since it's a separate document.
 - `manage.html`'s own `--wave-color` is deliberately NOT tied to the embedding song's `--wave-color` — a past version copied it live, which looked right over a song's photo background but went invisible over `manage.html`'s own flat background in light mode. They're unrelated values now, despite the shared name.
 
 ## The "record yourself" feature is optional and self-contained
