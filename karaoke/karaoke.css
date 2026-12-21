@@ -654,10 +654,13 @@ html.bg-image-visible[data-bs-theme="light"] {
     padding: 1rem;
   }
 
-  /* More room below .balance-thumb/#balanceSlider on a phone in portrait --
-     otherwise a thumb dragged near the bottom of its travel sits right at
-     the screen edge, hard to grab without the browser's own UI stealing the touch. */
-  @media (aspect-ratio <= 1) and (max-width: 480px) {
+  /* More room below .balance-thumb/#balanceSlider on a touch device --
+     orientation doesn't matter, portrait or landscape: what does is a
+     system gesture area reserved at the very bottom of the screen, which
+     steals the touch before a thumb dragged near the bottom of its travel
+     can be grabbed. (hover: none), not aspect-ratio/max-width, is the
+     actual discriminator -- same convention as .nav-btn's own touch check above. */
+  @media (hover: none) {
     footer { padding-bottom: 1.5rem; }
   }
 
