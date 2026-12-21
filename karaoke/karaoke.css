@@ -231,11 +231,11 @@ html.bg-image-visible[data-bs-theme="light"] {
   .balance-thumb {
     position: absolute;
     left: 50%;
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.5rem;
+    height: 1.5rem;
     color: var(--parchment); /* icon-periscope's own fill="currentColor" */
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* see applyBalance() */
-    margin: calc(-0.6rem + 0.5px) 0 0 -0.6rem; /* centers without transform
+    margin: calc(-0.75rem + 0.5px) 0 0 -0.75rem; /* centers without transform
       (a transform rounds independently of .balance-center-dot's own line);
       +0.5px compensates .balance-center-dot's own 1px-border zero-height box */
     pointer-events: none; /* #balanceSlider receives the actual drag */
@@ -258,9 +258,9 @@ html.bg-image-visible[data-bs-theme="light"] {
     top: 0;
     bottom: 0;
     left: 50%;
-    width: 1.2rem;
-    margin-left: -0.6rem;
-    clip-path: circle(0.6rem at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
+    width: 1.5rem;
+    margin-left: -0.75rem;
+    clip-path: circle(0.75rem at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
     display: block;
     pointer-events: auto;
     z-index: 2;
@@ -283,9 +283,9 @@ html.bg-image-visible[data-bs-theme="light"] {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 1.5rem; /* wider than .balance-thumb so it still shows when they coincide */
+    width: 1.8rem; /* wider than .balance-thumb so it still shows when they coincide */
     height: 0; /* zero-height + border-top sits exactly on the vertical center */
-    margin-left: -0.75rem;
+    margin-left: -0.9rem;
     border-top: 1px solid var(--wave-frame-color);
     z-index: 3;
     pointer-events: none;
@@ -488,8 +488,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     /* Punches a hole where .balance-thumb sits -- radius uses icon-periscope's
        own aspect ratio (375.46699/512), since the icon is letterboxed in its
        square box, not stretched to fill it. */
-    mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
-    -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
+    mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.75rem * 375.46699 / 512), black calc(0.75rem * 375.46699 / 512));
+    -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.75rem * 375.46699 / 512), black calc(0.75rem * 375.46699 / 512));
   }
 
   /* Decorative bracket frame around both waveform rows. */
