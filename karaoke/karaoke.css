@@ -1,35 +1,14 @@
-/* The shared karaoke engine's own stylesheet -- every song's own
-   index.html links this (see its own <head>) instead of carrying a
-   copy of this CSS itself. Nothing in here is content: no lyrics, no
-   song-specific color, no per-song asset path. A song's own index.html
-   supplies all of that itself, in its own small inline <style>/<script>
-   -- the phase tints (--intro/--vamp/--sequence/--climax/--outro), the
-   track colors (--music-wave/--voice-wave, +their -dim pairs),
-   --tint-opacity, and the two waveform masks' own mask-image (set from
-   JS, in karaoke.js, against each song's own fixed-convention
-   waveform_instrumental.png/waveform_vocal.png -- never here, since an
-   external stylesheet's own url() resolves against ITS location, not
-   whichever song's page loads it).
-
-   --ink/--parchment/--parchment-dim/--phosphor ARE defined here,
-   though, despite reading like the same kind of per-song color: they're
-   this ENGINE's own visual identity (the "ink and parchment" look),
-   deliberately the same for every song rather than something each one
-   picks for itself -- see --play-size, same reasoning, a pure UI
-   constant with nothing content-specific about its value either. */
+/* Shared engine stylesheet -- every song links this, no song content here.
+   --ink/--parchment/--parchment-dim/--phosphor are this engine's own fixed
+   identity; a song's own index.html supplies everything else (phase tints,
+   track colors, mask-image paths). */
 :root {
   --ink: #efe8d6;
   --parchment: #221a0f;
   --parchment-dim: #7a6f58;
   --phosphor: #1f8a73;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
-  --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent); /*
-    this page's one shared keyboard-focus indicator (see the global
-    :focus-visible rule near the end of this file) -- derived from
-    --parchment-dim rather than a literal gray, so it still reads as
-    "this page's own dim tone" rather than an unrelated system color,
-    and keeps tracking light/dark mode the same way --parchment-dim
-    itself does, with no separate override needed here. */
+  --focus-color: color-mix(in srgb, var(--parchment-dim) 60%, transparent);
 }
 
 [data-bs-theme="dark"] {
@@ -40,27 +19,12 @@
 }
 
   html, body {
-    height: 100%; /* fallback for browsers without dvh -- an unsupported
-      value in the next declaration is ignored at parse time, leaving
-      this one in effect, not overridden by a later "auto" or similar. */
-    height: 100dvh; /* tracks the mobile browser's dynamic toolbar (e.g.
-      Chrome's URL bar hiding/showing on scroll) -- plain 100% resolves
-      against the LARGEST the viewport can ever be (toolbar hidden),
-      so getBoundingClientRect() measurements (updatePlayY() etc.) end
-      up assuming more vertical space exists than is actually visible
-      whenever the toolbar is shown, pushing everything measured off of
-      that -- including the play button's --play-y -- too high. */
+    height: 100%; /* dvh fallback for browsers that don't support it */
+    height: 100dvh; /* tracks mobile toolbar show/hide, unlike 100% */
     margin: 0;
     overflow: hidden;
-    /* font-family: 'Spectral', Georgia, serif; */
     font-family: var(--bs-body-font-family);
-    line-height: normal; /* Bootstrap's own reboot (loaded above, see its
-      own <link>) sets body's line-height to 1.5 -- harmless for its own
-      modal and dropdown components, which set their own, but it was
-      the one reboot property this page never had reason to override
-      for itself before, so it was the one that actually leaked through
-      and visibly loosened spacing site-wide. Restored to the browser's
-      own pre-Bootstrap default. */
+    line-height: normal; /* undo Bootstrap reboot's 1.5 */
   }
 
   body {
@@ -75,37 +39,8 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover; /* this song's own photo (SUG-563.webp, the full
-      frame, not a pre-cropped wide strip -- see its own <img> in
-      index.html) is nearly square (2820x2197) next to most viewports'
-      own wider aspect ratio, so filling the screen by WIDTH (what cover
-      does on a typical wide screen, width being the tighter dimension
-      there) crops some of its own top/bottom rather than ever leaving
-      a gap on the sides -- the former height:100%/width:auto (no
-      cover, deliberately overflowing instead of cropping) needed a much
-      taller SOURCE image to fill a wide screen that way without
-      upscaling it well past its own native resolution, which is what a
-      previous, pre-cropped version of this photo (that trick needs an
-      image wider than tall to have any overflow at all) actually did --
-      at the cost of only ever showing a thin horizontal strip of it, at
-      roughly 3x the magnification this one needs now. On a narrow/tall
-      viewport, though, cover instead fills by HEIGHT, which leaves
-      genuine left/right overflow of its own (the image is wider than
-      the viewport there) -- object-position below is what still pans
-      across THAT, when it exists. */
-    object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see
-      updatePlayhead() -- same progress fraction that already moves
-      .playhead itself, re-expressed as the 0%..100% object-position
-      scale instead of a measured pixel transform (the old --bg-pan/
-      translateX, since removed): 0% shows this axis' own left edge,
-      100% its right edge, with everything between interpolated, and
-      -- unlike a transform -- genuinely a no-op on whichever axis
-      object-fit:cover didn't need to overflow (there's nothing there
-      TO pan across, so shifting "which part shows" has nothing to
-      act on), not something that has to be measured and conditionally
-      skipped by hand. Direction matches the old effect's own: progress
-      0 shows this axis' right edge, progress 1 its left -- see
-      updatePlayhead's own comment for why it's inverted like that. */
+    object-fit: cover;
+    object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
     z-index: -2;
     pointer-events: none;
   }
@@ -115,53 +50,21 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: var(--ink); /* JS-set per bar, in render() -- the
-      current phase's own color (--intro/--vamp/--sequence/--climax/
-      --outro, see :root and phaseToVar()); this value only shows
-      before the first render() call ever runs. */
-    mix-blend-mode: color; /* takes this layer's own hue+saturation but
-      -- unlike a plain alpha wash -- the BACKDROP's (.bg-image, z-index
-      -2, directly behind this in the same stacking context) own
-      luminosity, pixel for pixel: sky stays light, sea stays darker,
-      under whichever phase color is active, rather than one flat
-      tint sitting on top of the photo at reduced strength. This is
-      what actually makes --vamp/--sequence/--climax's own job simple --
-      any vivid, saturated color works, with no need to hand-pick a
-      lightness that happens to match the photo's own (see their own
-      comment in index.html) -- the blend does that automatically,
-      continuously, everywhere the flat approximation only managed
-      on average. */
-    opacity: var(--tint-opacity); /* over .bg-image, kept in sync with
-      it (see render()) instead of body's own background-color, which
-      still sits further back as a fallback. Still useful alongside
-      mix-blend-mode above -- this is the ONE remaining dial for HOW
-      MUCH of that hue shift shows through versus the plain photo
-      underneath, now that the blend itself (not this alpha) is what
-      keeps it photo-like regardless of the value chosen here. */
+    background: var(--ink); /* JS-set per bar, see render()/phaseToVar() */
+    mix-blend-mode: color; /* takes .bg-image's own luminosity instead of a flat wash */
+    opacity: var(--tint-opacity);
     transition: background-color 0.7s ease;
-    clip-path: url(#bgTintClip); /* excludes #timelineMap's own rect --
-      see updateBgTintClip() -- so that strip gets exactly one
-      translucent layer (its own), not this one stacked on top of it too. */
+    clip-path: url(#bgTintClip); /* excludes #timelineMap, see updateBgTintClip() */
   }
 
-  /* .title (left) lives here always; .readout (phase-table, right)
-     only joins it on mobile portrait, the one case narrow enough that
-     .tracks can't spare it a column of its own -- see
-     updateReadoutPlacement() and .tracks .readout's own CSS, where it
-     lives the rest of the time instead. flex-wrap is for exactly that
-     one case: narrow-but-tall enough that the two don't fit side by
-     side, dropping .readout to a line of its own rather than
-     overlapping .title -- .readout's own margin-left:auto (see its
-     CSS) keeps it right-aligned whichever line it ends up sharing, or
-     not, with .title. */
+  /* .readout joins .title here only on mobile portrait -- see
+     updateReadoutPlacement() and .tracks .readout's own CSS. */
   header {
     position: fixed;
     top: 1.25rem;
     left: 1rem;
     right: 1rem;
-    z-index: 10; /* always above .tracks (and everything in it), which
-      otherwise ties with this at the same effective stacking level and
-      wins on DOM order (it comes after header in the markup) */
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -170,52 +73,21 @@
   }
 
   @media (aspect-ratio > 1) and (max-height: 480px) {
-    /* Small-screen mobile landscape: the title bar eats a large share of
-       the little vertical space there is, for not much value -- drop
-       it. Unrelated to where .readout lives (see .tracks .readout's
-       own CSS/updateReadoutPlacement()) -- it's never in here to begin
-       with on this orientation, .tracks has plenty of width to spare
-       it a column regardless. aspect-ratio, not the `orientation`
-       media feature, for the same reason as elsewhere (.play-container
-       etc.) -- a perfect square must count as portrait, but
-       `orientation` calls a tie landscape. */
-    header { display: none; }
+    header { display: none; } /* small-screen landscape: no room to spare */
   }
 
-  /* A touch starting anywhere near the top of the screen is a
-     perfectly normal way to pull-to-refresh -- but <main>'s own
-     touch-action:none (see its own CSS, needed so a vertical swipe
-     there scrubs instead of bouncing the page) swallows that for
-     every touch landing on it, which in practice is almost the whole
-     screen below the thin header. A sibling, not a child placed
-     inside <main>: touch-action's effective value for a touch is the
-     INTERSECTION of the hit element's own value and every ancestor's
-     -- a descendant can only restrict further, never loosen what an
-     ancestor already restricted, so exempting this zone from inside
-     main wouldn't work regardless of what its own touch-action said.
-     touch-action is deliberately left at its default (auto) here --
-     that's the whole point, letting the browser's native gesture
-     through instead of overriding it to something specific. */
+  /* touch-action stays default (auto) here so pull-to-refresh still works
+     despite <main>'s own touch-action:none. */
   .swipe-safe-zone {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: 20vh; /* generous -- a real pull-to-refresh rarely starts
-      from the exact top pixel row, so this has to be forgiving, not
-      pixel-exact, to actually catch one */
-    z-index: 9; /* below header (10, see its own CSS), so header's own
-      controls, wherever they overlap this band, still work exactly
-      as before */
+    height: 20vh;
+    z-index: 9;
   }
 
   @media (aspect-ratio > 1) and (max-height: 480px) {
-    /* Same small-screen mobile landscape as header's own query above
-       -- header is hidden and there's barely any vertical room to
-       spare a safe zone either, so our own vertical swipe takes over
-       the whole screen here instead, same trade-off already accepted
-       for the missing header: rotating back to portrait remains an
-       easy way back to the browser's own refresh gesture. */
     .swipe-safe-zone { display: none; }
   }
 
@@ -225,7 +97,7 @@
     letter-spacing: 0.14em;
     color: var(--parchment);
   }
-  
+
   #title {
     font-weight: 600;
     white-space: nowrap;
@@ -239,47 +111,28 @@
 
   .readout {
     background: transparent;
-    margin-left: auto; /* a flex-item property -- only meaningful on
-      mobile portrait, the one case .readout actually lives in
-      <header> (see .tracks .readout's own CSS for its usual, grid-
-      item home instead, where this is simply inert). Pushes it to the
-      right edge of whichever flex line it's on -- the same line as
-      .title, when there's room, or its own wrapped line otherwise
-      (see header's own CSS) -- not just whichever justify-content:
-      space-between would do with two items sharing a line, which
-      stops applying once there's only one. */
+    margin-left: auto;
   }
 
   .phase-table {
     border-collapse: collapse;
     border: none;
-    margin-left: auto; 
+    margin-left: auto;
     table-layout: fixed;
   }
 
   .phase-table th, .phase-table td {
     border: none;
-    padding: 0 0.8rem 0.15em; /* symmetric, left and right -- matches
-      tr.values td below exactly, so headers reserve the same space as
-      the value row's hover-reveal nav buttons and the two rows stay
-      aligned within each fixed-width column, even though headers don't
-      carry any buttons of their own. */
+    padding: 0 0.8rem 0.15em; /* matches tr.values td's own nav-btn gutter */
     font-weight: normal;
     white-space: nowrap;
-    user-select: none; /* a readout, not copyable text -- also avoids
-      accidental text selection when clicking near the nav buttons */
+    user-select: none;
   }
 
-  .phase-table th { color: var(--parchment-dim);
-  }
+  .phase-table th { color: var(--parchment-dim); }
   .phase-table td { color: var(--parchment); }
 
-  /* Quatrain, Verse, Bar: numeric, right-aligned. Fixed widths (not
-     content-based) so the column layout never shifts between bars --
-     just the digits inside it change. Each is 1.3rem wider than its
-     header-row content strictly needs -- that's the room reserved for
-     the value row's hover-reveal nav buttons (see tr.values below),
-     which the header row doesn't carry. */
+  /* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
   .phase-table col.col-quatrain { width: 6rem; }
   .phase-table col.col-verse { width: 3.5rem; }
   .phase-table col.col-bar { width: 5rem; }
@@ -292,13 +145,7 @@
     font-family: 'Courier New', Courier, monospace;
   }
 
-  /* Each value-row cell is "framed" by a pair of hover-reveal buttons
-     that jump to the previous/next element of that column's kind (or to
-     the start/end of the audio, past either edge) -- see navTo() and
-     updateNavButtons(). Hidden until the cell is hovered or one of them
-     is focused, so they don't visually compete with the number/word
-     itself at rest. */
-  .phase-table tr.values td { position: relative; } /* anchors .nav-btn; padding already set above */
+  .phase-table tr.values td { position: relative; } /* anchors .nav-btn */
 
   .nav-btn {
     position: absolute;
@@ -329,201 +176,54 @@
     pointer-events: auto;
   }
 
-  /* Disabled (already at the start/end of the audio): still revealed on
-     hover/focus like any other nav-btn, but dimmed and inert -- no hover
-     affordance at all (see the shared hover rule below), since there's
-     genuinely no action here. */
   .nav-btn:disabled { color: color-mix(in srgb, var(--parchment-dim) 45%, transparent); cursor: default; }
 
-  /* Hover-reveal is the whole mechanism above -- on a touchscreen
-     there's no hover to reveal them with, just an unreliable tap-first
-     quirk some mobile browsers do instead, so they'd sit permanently
-     invisible (or flash on, confusingly, right before the tap they're
-     meant to receive) for no real benefit. (hover: none), not a
-     screen-size guess -- this is about hover capability, same as the
-     actual reason they're pointless here. */
   @media (hover: none) {
-    .nav-btn { display: none; }
+    .nav-btn { display: none; } /* no hover to reveal them with on touch */
 
-    /* Reclaims exactly the 1.3rem/column the comments above set aside
-       for these buttons specifically (not the padding -- that's the
-       ordinary header/value gutter, unrelated to them, and stays). */
     .phase-table { width: 12rem; }
     .phase-table col.col-quatrain { width: 6rem; }
     .phase-table col.col-verse { width: 4rem; }
     .phase-table col.col-bar { width: 5.3rem; }
   }
 
-
-  /* A real CSS Grid, not nested flexboxes + absolutely-positioned
-     overlays measured/calc'd against a guessed constant -- the two
-     columns (header, waveform) are exactly what .mute-btn/.waveform
-     already need per row, and .timeline-map/.playhead/the bracket
-     marks/the balance slider are just OTHER items placed into the
-     same columns, spanning every row (grid-row: 1 / -1) instead of
-     belonging to one. No --wave-start-style constant anywhere: a
-     grid item placed in "the waveform column" IS exactly that
-     column's real, laid-out box, not something computed from a
-     hardcoded 7rem assumed never to be exceeded. */
   .tracks {
-    position: relative; /* anchors its own position:absolute children
-      (.timeline-map, .playhead, the frame marks, ...) -- no z-index
-      alongside it anymore (used to be explicit 0, isolating this
-      element's own stacking context from the page's root one): that
-      isolation also blocked #timelineMap's own mix-blend-mode (see its
-      CSS) from ever reaching .bg-image, which lives outside .tracks
-      entirely (a sibling of <main>/<footer>, not a descendant) -- a
-      blend only ever mixes with whatever's in the SAME stacking
-      context, and an isolated one has nothing relevant in it to blend
-      with. Removing it still leaves every child here with its own
-      explicit z-index (.timeline-map:0, .wave-frame-*:13, .playhead:20,
-      ...), so their ordering AMONG THEMSELVES is unaffected -- only
-      whether that group also compares against z-indexed elements
-      outside .tracks changes, which matters here specifically because
-      we WANT that now. */
+    position: relative; /* anchors .timeline-map/.playhead/frame marks; no z-index
+      of its own -- that would isolate #timelineMap's mix-blend-mode from .bg-image */
     display: grid;
-    grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap |
-      waveform | NO gap | .readout's own column (its default home now
-      -- see updateReadoutPlacement()), the last column now that the
-      former balance-slider lane (.balance-slider-wrap/.balance-gauge,
-      dropped entirely -- every real part of that control lives on
-      #playhead instead now, see its own CSS) is gone */
+    grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
-    row-gap: 0.4rem; /* between the two rows only -- anything spanning
-      grid-row: 1 / -1 (.timeline-map, .playhead, the bracket marks)
-      extends straight through this, same as it did across .track-row's
-      old gap before. */
-    /* no padding of its own -- footer's own padding already insets it,
-       now that .tracks lives there instead of sitting directly under
-       the fixed header (which is what the old top padding, set from JS,
-       used to clear). */
-    --wave-frame-color: color-mix(in srgb, var(--parchment) 30%, transparent); /* shared, inherited
-      look for every decorative mark in here -- the bracket frame
-      (.wave-frame-corner/.wave-frame-tee) and .balance-center-dot alike. */
+    row-gap: 0.4rem;
+    --wave-frame-color: color-mix(in srgb, var(--parchment) 30%, transparent);
   }
 
-  /* The actual thumb -- a small icon (svg/icons.svg#icon-periscope,
-     a periscope lens rather than the former checkerboard mark), living
-     on #playhead (see its own CSS/markup): riding along #playhead's
-     own horizontal position (left:50% centers it on that 4px line)
-     while still tracking the balance value vertically. color sets what
-     the icon's own fill="currentColor" resolves to --
-     needed explicitly (same reasoning as .rec-share-btn svg's own,
-     see icons.svg's top comment): the browser's own default fill
-     (black) would otherwise go unset here, same as every other
-     currentColor icon on this page. */
+  /* The periscope lens on #playhead, riding its horizontal position while
+     tracking balance vertically via --balance-t. */
   .balance-thumb {
     position: absolute;
     left: 50%;
     width: 1.2rem;
     height: 1.2rem;
-    color: var(--parchment);
-    top: calc((1 - var(--balance-t, 0.5)) * 100%); /* --balance-t: 0
-      (bottom, all vocal) .. 1 (top, all instrumental) -- see
-      applyBalance(), which sets this on :root (see its own comment for
-      why). Unclamped, same as .playhead's own margin-left -- a tiny
-      overshoot past 0%/100% is negligible against the icon's own small
-      size, same trade-off already accepted there. */
-    margin: calc(-0.6rem + 0.5px) 0 0 -0.6rem; /* centers the icon on
-      both axes over the computed top/left point -- half of this
-      element's own fixed 1.2rem width/height, not a
-      transform:translate(-50%,-50%) (this used to be exactly that): a
-      transform promotes this to its own GPU-composited layer, which
-      rounds its final screen position independently of (and by a
-      device pixel or two different from) .balance-center-dot's own
-      line, sharing this same #playhead parent but positioned without
-      any transform of its own (see its CSS, fixed the same way for the
-      same reason) -- margin keeps both in the same layout/rounding
-      path instead. The +0.5px on top specifically: .balance-center-dot
-      (and .wave-frame-tee::after, the mark this whole row's own dead
-      center has to line up with) is a zero-height box with a 1px
-      border-top (see either one's own CSS) -- border-box sizing (see
-      the page's own global *{} reset) can't shrink a border thinner
-      than the box's own declared height allows, so the rendered box
-      ends up 1px tall regardless, and ITS OWN center sits half of that
-      (0.5px) below the exact point top:50%/top:calc(...) names, not
-      exactly on it. This element has a real, non-zero height, so it
-      doesn't share that same quirk on its own -- confirmed empirically
-      half a device pixel higher than .balance-center-dot's own line
-      without this nudge, measured via getBoundingClientRect() on both
-      once .balance-center-dot's own transform was removed (see its
-      CSS) and could be compared like-for-like. */
-    pointer-events: none; /* decorative -- #balanceSlider (invisible,
-      z-index:2, see its own CSS) is what actually receives the drag,
-      wherever in the lane it lands */
-    z-index: 21; /* above .balance-center-dot (3, below) -- both are
-      #playhead's own children now, so this only has to outrank that
-      one sibling: #playhead's own position+z-index (see its CSS) make
-      it a stacking context of its own, capping the comparison there
-      regardless of how high either value goes. Needed so the thumb
-      stays visibly on top of the dot rather than the reverse when the
-      two coincide (balance resting at 50, playhead crossing dead
-      center) -- see .balance-center-dot's own comment. */
+    color: var(--parchment); /* icon-periscope's own fill="currentColor" */
+    top: calc((1 - var(--balance-t, 0.5)) * 100%); /* see applyBalance() */
+    margin: calc(-0.6rem + 0.5px) 0 0 -0.6rem; /* centers without transform
+      (a transform rounds independently of .balance-center-dot's own line);
+      +0.5px compensates .balance-center-dot's own 1px-border zero-height box */
+    pointer-events: none; /* #balanceSlider receives the actual drag */
+    z-index: 21; /* above .balance-center-dot (3) when the two coincide */
   }
 
-  /* .readout's default home (see updateReadoutPlacement()) -- a
-     column of its own, inserted right after the waveforms, rather
-     than wherever .title's own header happens to be. Scoped to an
-     actual descendant of .tracks, not a bare .readout rule: these
-     grid-* properties would otherwise leak onto it even while it's
-     sitting inside <header> instead (a plain flex container, where
-     grid-column/-row are no-ops, but align-self is very much not --
-     it'd silently override header's own align-items for just this
-     one child). */
+  /* .readout's default home -- see updateReadoutPlacement(). */
   .tracks .readout {
     grid-column: 5;
     grid-row: 1 / -1;
     align-self: center;
   }
 
-  /* Mobile portrait is the one case narrow enough that .tracks can't
-     spare .readout's own column (header, right above, has nothing BUT
-     width to spare there, the opposite of landscape's own problem) --
-     updateReadoutPlacement() moves .readout itself back into <header>
-     under this exact same condition (same MOBILE_PORTRAIT_QUERY, see
-     its own JS). No matching .tracks override needed here anymore: the
-     column that freed up used to go to .balance-slider-wrap (dropped
-     entirely -- every real part of that control lives on #playhead
-     instead now, see its own CSS), which no longer exists to hand it
-     to -- an empty trailing auto column simply collapses to 0 width
-     on its own. */
-
-  /* The real control -- still a native vertical range input (the one
-     thing applyBalance()'s own 'input' listener reads), just invisible
-     (opacity:0, not display:none -- still paintable/hit-testable, which
-     is what keeps it draggable). Lives on #playhead (see its own
-     CSS/markup), a sibling of .balance-thumb/.balance-center-dot:
-     dragging/clicking acts directly on .balance-thumb, wherever
-     playback currently has it.
-
-     Full top:0/bottom:0 height again (two earlier versions of this got
-     it wrong in opposite directions): a short version exactly matching
-     .balance-thumb's own small box made EVERY click anywhere in that
-     box jump the value by a huge amount, since a native range input
-     maps its own FULL 0..100 range across its own layout height
-     regardless of how it's clipped -- a tiny box means a tiny drag
-     distance covers the whole range, reading as a flicker/jump on the
-     first click alone, before any real drag. A tall version with no
-     clip-path (even earlier) fixed that but reopened the ORIGINAL
-     problem instead: its always-present full-height hit band blocked
-     #timelineMap's own click/drag-to-seek (see its own CSS) anywhere
-     along it, for however long the playhead happened to sit there.
-     clip-path below is what resolves both at once: the element's own
-     layout height stays tall (smooth, precise drag, once one actually
-     starts), while clip-path restricts where a click can first LAND to
-     a small circle on .balance-thumb's own current position -- outside
-     it, this is excluded from hit-testing entirely (clip-path does
-     that, not just visual clipping), so the click falls through to
-     #timelineMap instead. A drag already in progress keeps tracking
-     the pointer even once it moves outside that circle (standard
-     browser pointer-capture behavior for an in-progress slider drag,
-     not re-checked against clip-path on every move), so the one
-     restriction is on where a drag can START, not where it can reach.
-     -webkit-appearance: slider-vertical (Chrome/Safari) and the
-     orient="vertical" attribute set in the markup (Firefox) are both
-     still needed, not for how either paints (invisible either way) but
-     for real vertical drag semantics -- the one thing this input is
-     kept around for. */
+  /* The real control: invisible (opacity:0) native vertical range input,
+     clip-path restricts where a click can START (not an in-progress drag)
+     to a small circle on .balance-thumb, so #timelineMap's own
+     click-to-seek still works everywhere else along it. */
   #balanceSlider {
     position: absolute;
     top: 0;
@@ -532,169 +232,57 @@
     width: 1.2rem;
     margin-left: -0.6rem;
     clip-path: circle(0.6rem at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
-    display: block; /* overrides input[type="range"]'s own display:none
-      below (deliberate, for the horizontal scrub bar) -- #balanceSlider
-      wins on specificity regardless of source order, but still needs
-      its own explicit value to actually do so. */
-    pointer-events: auto; /* opts back in against #playhead's own none
-      (see its CSS, there so empty space around it doesn't steal clicks
-      meant for the waveform/#timelineMap behind it) -- without this,
-      clicks/drags landing on .balance-thumb's own visible footprint
-      would fall through this (inheriting #playhead's none) and
-      .balance-thumb/.balance-center-dot (both none on their own
-      terms too) straight to #timelineMap underneath, seeking playback
-      instead of adjusting balance. */
-    z-index: 2; /* above .balance-thumb (21)/.balance-center-dot (3, see
-      their own CSS) -- moot for hit-testing (pointer-events:none on
-      both), just keeps this the thing that actually receives every
-      drag landing on .balance-thumb's own footprint */
+    display: block;
+    pointer-events: auto;
+    z-index: 2;
     -webkit-appearance: slider-vertical;
     opacity: 0;
     cursor: pointer;
   }
 
-  /* An invisible, opacity:0 control still loses its own default focus
-     ring to that same opacity -- this proxies a visible one onto the
-     decorative layer instead, the one thing actually seen, so keyboard
-     focus stays visible despite the real control being invisible
-     (this page's one dedicated :focus-visible rule -- everywhere else
-     relies on the browser's own default ring, sufficient when the
-     control being focused is itself still visible, not the case here).
-     Scoped at #playhead, the immediate parent #balanceSlider/
-     .balance-thumb now share (see both's own CSS/markup) -- the
-     nearest ancestor :has() can anchor on that contains both. */
+  /* Proxies a visible focus ring onto .balance-thumb -- #balanceSlider's own
+     opacity:0 would otherwise hide any outline drawn directly on it. */
   #playhead:has(#balanceSlider:focus-visible) .balance-thumb {
-    outline: 1px dotted var(--focus-color); /* same mark the page's one
-      shared :focus-visible rule (near the end of this file) puts on
-      every other control -- #balanceSlider itself matches that rule's
-      own selector too (it's a real <input>), but opacity:0 makes
-      anything drawn directly on it invisible, which is the whole reason
-      this proxy exists in the first place. outline, not border-bottom,
-      for the same reason that rule uses it too: never reserves space
-      of its own, so this never shifts the icon by a pixel on focus/
-      blur. */
+    outline: 1px dotted var(--focus-color);
     outline-offset: 2px;
   }
 
-  /* A fixed marker at the slider's own dead center -- not tied to the
-     thumb's current position, unlike the thumb itself, so it stays put
-     as the one visual reference for where the magnet (see
-     BALANCE_SNAP_RANGE in JS) actually catches the cursor. Lives on
-     #playhead now too (see its own CSS/markup), moving horizontally
-     with playback same as the thumb, but -- unlike the thumb -- still
-     pinned to the vertical center regardless of --balance-t, exactly as
-     it was back when it sat in the (now-static) balance lane. */
+  /* Fixed dead-center marker (not tied to thumb position) -- where the
+     balance "magnet" (BALANCE_SNAP_RANGE) catches the cursor. */
   .balance-center-dot {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 1.5rem; /* wider than .balance-thumb's own 0.8rem,
-      deliberately -- #playhead's own position+z-index (see its CSS)
-      cap the comparison between this and the thumb to just the two of
-      them, and the thumb wins it (z-index:21 vs this one's 3, below),
-      so this has to stick out on either side of the thumb's own circle
-      to still read as a mark at all when the two coincide (balance
-      resting at 50, playhead crossing dead center) -- a same-width tick
-      would vanish completely behind it instead. */
-    height: 0; /* same technique .wave-frame-tee::after already uses
-      (see its own CSS) for its own horizontal tick, deliberately
-      matched here too: a zero-height box's own border-top sits exactly
-      on its top edge, which top:50% alone already puts at the vertical
-      center -- no translateY needed for that axis the way a real-height
-      box would. */
-    margin-left: -0.75rem; /* half of width, negative -- horizontal
-      centering without transform, on purpose: a transform promotes this
-      to its own GPU-composited layer, which can round its final screen
-      position independently of (and by a device pixel different from)
-      .wave-frame-tee::after's own plain, non-transformed line directly
-      above/below it in the DOM, even though both resolve to the exact
-      same computed position on paper (confirmed equal via
-      getBoundingClientRect() before this change) -- margin keeps this
-      in the same layout/rounding path .wave-frame-tee::after's own line
-      already uses, instead of relying on top:50% alone matching by
-      coincidence. */
-    border-top: 1px solid var(--wave-frame-color); /* same look as
-      .wave-frame-corner/.wave-frame-tee (inherited from .tracks) --
-      a short horizontal tick instead of a dot, same color/thickness
-      as the bracket frame elsewhere in here. */
-    z-index: 3; /* below .balance-thumb (21, see its own comment) --
-      this is the one that gets covered when the two coincide, not the
-      other way around. */
+    width: 1.5rem; /* wider than .balance-thumb so it still shows when they coincide */
+    height: 0; /* zero-height + border-top sits exactly on the vertical center */
+    margin-left: -0.75rem;
+    border-top: 1px solid var(--wave-frame-color);
+    z-index: 3;
     pointer-events: none;
   }
 
   .timeline-map {
-    grid-column: 3; /* the waveform column itself (see .tracks) -- its
-      own real box, not a left/width calc'd from a guessed constant */
+    grid-column: 3;
     grid-row: 1 / -1;
     z-index: 0;
-    /* border-radius: 2px; */
     cursor: pointer;
     touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
-    mix-blend-mode: color; /* same technique as .bg-tint's own (see its
-      CSS) -- this section map's own colors take the photo's own
-      luminosity instead of sitting on top of it as a flat wash. */
-    opacity: var(--tint-opacity); /* same fade as .bg-tint, over .bg-image */
-    /* background (only) set from JS: one horizontal section map
-       (intro/vamp/sequence/climax/outro, each its own page bg color)
-       spanning the full height of .tracks -- both rows and the gap.
-       Shared by both tracks, not per-row. */
+    mix-blend-mode: color; /* same technique as .bg-tint */
+    opacity: var(--tint-opacity);
+    /* background (section-color map) set from JS */
   }
 
-  /* One shared visual language for every Bootstrap .btn on the page --
-     both our own non-Bootstrap buttons (.play-overlay below, and
-     record.css's own rec-* buttons, each given this class too) and
-     Bootstrap's own otherwise-untouched ones (the share modal's own
-     Cancel/Send, the manage-offcanvas guide link): overriding these
-     --bs-btn-* custom properties, not the properties themselves, keeps
-     Bootstrap's own :hover/:disabled/:focus-visible selectors (already
-     written against these variables in its own stylesheet) working
-     unmodified, rather than fighting them with a second, competing set
-     of literal overrides. karaoke.css loads after bootstrap.min.css
-     (see index.html's own comment on load order), so this rule -- same
-     specificity as Bootstrap's own .btn-primary/.btn-secondary/
-     .btn-outline-secondary, one class each -- wins outright over
-     theirs for every property listed here, which is what replaces
-     Bootstrap's blue/gray defaults everywhere a bare .btn/.btn-
-     secondary/.btn-outline-secondary shows up, not just on controls
-     this file already styled individually. The background/border
-     recipe below is the exact translucent chip .play-overlay/.mute-btn/
-     .reverb-btn already each wrote out in full on their own -- centralized
-     here instead now.
-
-     Hover/active intentionally repeat the resting values rather than
-     tinting further: this page dropped the one hover affordance it had
-     (a drop-shadow halo) without a replacement yet, and matching hover/
-     active to rest here keeps that true everywhere a plain .btn
-     appears, instead of some controls silently regaining a hover
-     effect through Bootstrap's own default the moment they're given
-     this class. */
-
+  /* Shared look for every Bootstrap .btn -- overrides --bs-btn-* custom
+     properties (not literal background/border), so Bootstrap's own
+     :hover/:disabled/:focus-visible selectors keep working. Loads after
+     bootstrap.min.css, so this wins at equal specificity. Hover/active
+     intentionally repeat resting values (no hover affordance yet). */
   .btn {
     --bs-btn-color: var(--parchment);
     --bs-btn-hover-bg: var(--ink);
-    /*
-    --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
-    --bs-btn-active-bg: var(--bs-btn-bg);
-    --bs-btn-border-color: color-mix(in srgb, var(--parchment) 35%, transparent);
-    --bs-btn-hover-color: var(--bs-btn-color);
-    --bs-btn-hover-border-color: var(--bs-btn-border-color);
-    --bs-btn-active-color: var(--bs-btn-color);
-    --bs-btn-active-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-color: var(--parchment-dim);
-    --bs-btn-disabled-bg: var(--bs-btn-bg);
-    --bs-btn-disabled-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-opacity: 1; */
-    /* dim color is this page's only "off"
-      signal (.mute-btn/.nav-btn's own convention) -- Bootstrap's own
-      0.65 default would ALSO fade whatever's behind a translucent
-      button, on top of that. */
   }
 
-  /* The one filled exception -- a primary action (just the share
-     modal's own Send button right now) still reads as the single
-     emphasized control in its dialog, inverted rather than outlined
-     like everything .btn defaults to above. */
+  /* The one filled exception -- share modal's own Send button. */
   .btn-primary {
     --bs-btn-color: var(--ink);
     --bs-btn-bg: var(--parchment);
@@ -716,50 +304,21 @@
     align-items: center;
     justify-content: start;
     gap: 0.5rem;
-    /* min-width: 6rem; fixed, equal for both buttons despite "Musique"
-      vs "Texte" differing in length -- so both rows' header columns
-      (grid-template-columns' own first track, an auto size -- see
-      .tracks) resolve to the same width regardless of which row's
-      label happens to be longer, the same way a shared column width
-      always does. */
     appearance: none;
-    --bs-btn-color: var(--parchment-dim); /* the TEXT's own color,
-      deliberately the same whether audible or muted --
-      text-decoration:line-through (see .muted below) is this button's
-      own signal for "muted", already sufficient on its own; .mute-icon
-      (see its own CSS) is the one thing that still needs an audible/
-      muted color swap, since an icon has no line-through equivalent of
-      its own to lean on. Background/border otherwise come from the
-      shared .btn rule above -- same chip recipe this used to spell out
-      on its own. */
-    /* font-family: 'Spectral', serif;
-    font-size: 0.65rem; */
-    /* letter-spacing: 0.08em; */
-    /* padding: 0.25rem 0.6rem;
-    border-radius: 2px;
-    cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease;*/
+    --bs-btn-color: var(--parchment-dim); /* text color; line-through (see
+      .muted) is the mute signal, not a color change */
   }
 
-  /* The <u>M</u>usique/<u>T</u>exte markup (see index.html) still marks
-     which letter is this row's own keyboard shortcut (KeyM/KeyT, see
-     the global keyboard listener in karaoke.js) -- just not with a
-     literal underline anymore, which read as visual noise rather than
-     a clear hint. */
   .mute-btn u {
-    text-decoration: none;
+    text-decoration: none; /* KeyM/KeyT hint, not a literal underline */
   }
 
-  /* #muteInstrumental gets .muted directly (it has no sibling to
-     share the look with); #muteVocal never does -- its mute state
-     toggles .muted on #vocalHeaderCell instead (see
-     setVocalsMasterMuted), so the reverb button right next to it
-     dims along with it, not just the text button on its own. */
+  /* #muteVocal's mute toggles .muted on #vocalHeaderCell instead, so the
+     reverb button dims with it too. */
   .mute-btn.muted,
   #vocalHeaderCell.muted .mute-btn {
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
-    text-decoration: line-through; /* the text's own signal -- no color
-      change alongside it, see .mute-btn's own base rule */
+    text-decoration: line-through;
   }
 
   #vocalHeaderCell.muted .reverb-btn {
@@ -767,95 +326,39 @@
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
   }
 
-  /* A plain, borderless layout box -- #muteVocal and #reverbBtn each
-     carry their OWN distinct border (.mute-btn, .reverb-btn below)
-     rather than sharing one drawn around both, so the two read as two
-     separate controls sitting next to each other, not one wider
-     control. align-items:stretch (flex's own default) is what makes
-     .reverb-btn's own height match #muteVocal's, despite having no
-     text of its own to size against. */
   #vocalHeaderCell {
-    /* display: flex;
-    gap: 0.5rem; */
   }
 
-  /* .mute-btn's own grid-column:1 is shared, but which ROW each one
-     lands in is specific to that row -- same two lines .waveform's own
-     instrumental/vocal ids need right below, for the same reason. */
   #muteInstrumental { grid-row: 1; }
   #vocalHeaderCell { grid-row: 2; }
 
-  /* A small square icon button, .mute-btn's own border/radius/color
-     but without its text-sized padding/min-width -- #muteVocal's own
-     box is the "real" control in this row, this is a narrower,
-     visually distinct second one right next to it, not a clone of it. */
   .reverb-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 100%; /* its direct parent is .dropdown (Bootstrap's own
-      wrapper, position:relative only) -- THAT'S what #vocalHeaderCell's
-      own align-items:stretch actually stretches, so this is what
-      passes that height on down to the button itself. */
+    height: 100%;
     padding: 0 0.5rem;
     appearance: none;
-    border-radius: 4px; /* background/border/color come from the shared
-      .btn rule above -- this icon (concentric circles, busier than a
-      single stroke) needs that same controlled backdrop to read as a
-      shape rather than a blur of lines directly over the photo/phase-
-      tint, same as it always did, just centralized now. */
+    border-radius: 4px;
   }
 
-  /* "Pas de réverb." picked in the menu -- same "dimmed = off" convention as
-     the mute buttons elsewhere, just scoped to this one button rather
-     than the whole row (muting vocals and disabling reverb are
-     independent, so dimming the whole row for this one wouldn't be
-     accurate). A plain class, not aria-pressed: this button opens a
-     menu (aria-expanded, managed by Bootstrap itself), it doesn't
-     toggle a single on/off state the way #muteVocal's own button
-     does. */
   .reverb-btn.reverb-off {
     color: var(--parchment-dim);
     border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
   }
 
-  /* Unlike #muteVocal's icon (wrapped in .mute-icon, sized there),
-     this one's svg is a direct child with no wrapper -- without an
-     explicit size an <svg> with no width/height attributes falls back
-     to a large intrinsic default, not anything related to its own
-     viewBox. */
   .reverb-btn svg {
     width: 18px;
     height: 18px;
   }
 
-  /* Bootstrap's own .dropdown-menu, just capped -- "Pas de réverb.", a
-     divider, then 38 presets is a long list, and letting it grow
-     unbounded would run off the bottom of the viewport on a short
-     window. No data-bs-theme of its own (see the markup) -- it
-     inherits <html>'s own live one (see the script in <head>) the same
-     way every other Bootstrap component on this page does now, so it
-     switches to Bootstrap's own light palette right along with the
-     rest of the page instead of staying forced dark. */
   .reverb-dropdown-menu {
     max-height: 60vh;
     overflow-y: auto;
   }
 
-  /* Replaces Bootstrap's own hover/focus fill (a solid background tint)
-     with a dotted bottom border instead -- quieter, closer to this
-     page's general preference for outlines over fills (.delete-btn,
-     .mute-toggle-btn, .bulk-btn elsewhere). A real border, not
-     text-decoration: Bootstrap never resets .dropdown-item's (it's a
-     <button>) native appearance, and native buttons can be unreliable
-     about rendering text-decoration on their own label in some
-     browsers -- a border has no such ambiguity. Reserved at the base
-     state as transparent so gaining a visible one on hover/focus
-     doesn't shift the row by a pixel. Also applies while keyboard-
-     focused, since focus previews the same way hover does (see
-     previewReverb's own callers). */
   .reverb-dropdown-menu .dropdown-item {
-    border-bottom: 1px dotted transparent;
+    border-bottom: 1px dotted transparent; /* reserved so hover/focus doesn't shift the row */
   }
   .reverb-dropdown-menu .dropdown-item:hover,
   .reverb-dropdown-menu .dropdown-item:focus {
@@ -863,24 +366,12 @@
     border-bottom-color: darkgray;
   }
 
-  /* Hover affordance -- see the shared rule below -- is the same, muted
-     or not, as .play-overlay's: all three controls (play/pause, two
-     mutes) signal "clickable" the same understated way. */
-
   .mute-icon {
     display: inline-flex;
     width: 15px;
     height: 15px;
     flex: 0 0 auto;
-    color: var(--parchment); /* always this, muted or not -- deliberately
-      NOT a dim/bright toggle the way an earlier version of this rule
-      had it: muted is a state of the TRACK, not of this BUTTON, which
-      stays exactly as clickable either way (to unmute again) -- dimming
-      it read as "disabled", which it never actually is. The icon's own
-      shape is already this control's real signal for track state
-      (instrumentalMuted ? icon-muted : icon-audible, swapped in
-      applyInstrumentalMuteState()/setVocalsMasterMuted()); color has
-      nothing left to say on top of that. */
+    color: var(--parchment); /* always this -- muted state shown by icon shape, not dimming */
   }
 
   .mute-icon svg {
@@ -890,49 +381,24 @@
   }
 
   .waveform {
-    grid-column: 3; /* confined to its own column -- #balanceSlider's
-      lane (column 4) is simply a different grid track, nothing to
-      carve out of this one's own width for it, unlike the old flex
-      layout where flex:1 1 auto had to be stopped short by hand. */
+    grid-column: 3;
     position: relative;
-    height: 32px; /* fixed -- never driven by the balance slider, only
-      the waveform CONTENT inside is (see .waveform > div below); the
-      row/container's own layout height
-      must stay put regardless,
-      or #balanceSlider, .timeline-map and .playhead (all sized against
-      .tracks' total height) would shift every time the slider moves. */
-    overflow: hidden; /* also what clips a "swollen" waveform (see
-      --wave-height below) back down to this fixed box, rather than
-      pushing it taller */
+    height: 32px; /* fixed regardless of balance -- only the content inside scales */
+    overflow: hidden;
     border-radius: 2px;
-    pointer-events: none; /* clicks/drags pass through to #timelineMap
-      (z-index 0, behind it) -- the whole waveform container is one
-      shared click-and-drag seek target, not per-row. */
-    /* no background of its own -- transparent, so .timeline-map (behind
-       it, z-index 0) shows through wherever the waveform image itself
-       is transparent. */
+    pointer-events: none; /* clicks pass through to #timelineMap behind it */
   }
 
-  /* Properties genuinely shared by both waveform masks
-     (#instrumentalWaveformMask/#vocalWaveformMask below): position/
-     size/mask mechanics, and the --wave-height/transition both read
-     the exact same way. The background-color FORMULA stays out of
-     here deliberately even though both sides share its shape
-     (color-mix between a track's own full/dim color pair, weighted by
-     that track's own live gain) -- each side reads a DIFFERENT pair of
-     custom properties for it (--music-wave/--instrumental-gain vs
-     --voice-wave/--vocal-gain, see applyBalance()), so the formula
-     itself still needs each one's own rule, just below. */
+  /* Shared position/size/mask mechanics for both waveform masks. The
+     background-color FORMULA stays per-element: each reads a different
+     pair of custom properties (--wave-color/--instrumental-gain vs
+     --wave-color/--vocal-gain, see applyBalance()). */
   .waveform > div {
     position: absolute;
     top: 50%;
     left: 0;
     width: 100%;
-    height: var(--wave-height, 100%); /* set per-row from applyBalance()
-      -- inherited from .waveform, which is where the JS actually sets
-      it; 100% is only a fallback for if that's ever missing. Centered
-      vertically (not top:0) so it grows/shrinks from the middle rather
-      than just losing its bottom edge. */
+    height: var(--wave-height, 100%); /* set per-row in applyBalance() */
     transform: translateY(-50%);
     display: block;
     -webkit-mask-size: 100% 100%;
@@ -942,116 +408,42 @@
     transition: background-color 0.2s ease;
   }
 
-  /* Which ROW each .waveform lands in -- same reasoning as
-     #muteInstrumental/#vocalHeaderCell's own grid-row just above. */
   #instrumentalWaveform { grid-row: 1; }
   #vocalWaveform { grid-row: 2; }
 
-  /* The instrumental waveform -- a plain colored silhouette now, not a
-     directly-displayed image: waveform_instrumental.png (every song's
-     own copy, same fixed filename -- see karaoke.js's own init code,
-     which sets this element's mask-image, not this stylesheet: an
-     external stylesheet's own url() resolves against ITS location,
-     not whichever song's page loads it, so a per-song asset path has
-     no business being a literal value here) is itself just a white
-     shape on transparency, never tied to any color of its own, so
-     there was nothing here for a dedicated --music-wave color to
-     actually recolor until this became a mask instead of an <img> src.
-     mask-image paints background-color (below) through the PNG's own
-     alpha channel -- same visible shape, now driven by the same token
-     every other instrumental-colored thing on this page uses, instead
-     of being the one waveform with no real color of its own. */
-  #instrumentalWaveformMask {
-    background-color: color-mix(in srgb, var(--music-wave) calc(var(--instrumental-gain, 1) * 100%), var(--music-wave-dim)); /*
-      --instrumental-gain: 0 (silent, fully --music-wave-dim) .. 1 (this
-      side alone, full --music-wave) -- set alongside --wave-height in
-      applyBalance(), the exact same gain, so the color fades toward
-      dim right along with the height as the balance slider moves away
-      from this track, not just at the fixed two mute/unmute states
-      below. */
+  /* Plain colored silhouette: waveform_instrumental.png is a white shape on
+     transparency, mask-image paints background-color through its alpha. */
+  .waveformMask, #instrumentalWaveformMask {
+    background-color: color-mix(in srgb, var(--wave-color) calc(var(--instrumental-gain, 1) * 100%), var(--wave-color-dim));
   }
 
-  #instrumentalWaveformMask.muted {
-    background-color: var(--music-wave-dim); /* same "which color counts
-      as muted" convention as .mute-btn.muted's own var(--parchment-dim)
-      -- the ONLY signal now, not paired with an opacity drop anymore
-      (a previous version of this rule had both -- the dim color at a
-      reduced opacity, composited over the phase-tinted strip behind it,
-      read as barely different from the normal color at that same
-      opacity, not obviously "muted"). --wave-height still applies while
-      muted too (no height override here anymore) -- muting is purely a
-      "you won't hear this" signal, independent of the balance slider,
-      which keeps right on governing how tall EVERY track reads
-      regardless of which ones are actually audible. */
+  .waveformMask.muted, #instrumentalWaveformMask.muted {
+    background-color: var(--wave-color-dim);
   }
 
-  /* The vocal row's own waveform -- unlike the single, always-present
-     instrumental shape above, it has to represent an arbitrary number
-     of vocal tracks at their own offsets (see renderVocalWaveforms()),
-     so its own mask-image is a PNG generated on the fly (that function's
-     own canvas.toDataURL(), at the end), not a static file -- same
-     mask-image + background-color split as #instrumentalWaveformMask
-     otherwise, same reasoning: the drawing code only ever has to care
-     about the SHAPE (which tracks, at which offsets), never the color,
-     which is live CSS from here down regardless of theme/mute state.
-     A track excluded by its OWN mute is simply never drawn into the
-     mask at all -- but #muteVocal's master mute is a separate matter
-     (see setVocalsMasterMuted()): it doesn't change the shape, just
-     swaps this whole thing to --voice-wave-dim, the same convention
-     #instrumentalWaveformMask.muted uses for the instrumental's own.
-     background-color itself was missing here until this consolidation:
-     with no rule of its own for it, this element's REST-state color
-     used to fall through to .waveform > div's own former
-     background-color (the instrumental's own formula,
-     --music-wave/--instrumental-gain) -- not --voice-wave/--vocal-gain
-     as applyBalance()'s own comment already assumed this read. Fixed
-     here, not just relocated. */
+  /* Vocal row: mask-image is a canvas-generated PNG (renderVocalWaveforms()),
+     not a static file, since it represents an arbitrary number of tracks. */
   #vocalWaveformMask {
-    background-color: color-mix(in srgb, var(--voice-wave) calc(var(--vocal-gain, 1) * 100%), var(--voice-wave-dim));
+    /* background-color: color-mix(in srgb, var(--wave-color) calc(var(--vocal-gain, 1) * 100%), var(--wave-color-dim)); */
   }
 
   #vocalWaveformMask.muted {
-    background-color: var(--voice-wave-dim);
+    /* background-color: var(--wave-color-dim); */
   }
 
   .playhead {
-    position: relative; /* anchors .balance-thumb/.balance-center-dot
-      (see their own CSS/markup) -- both position:absolute against THIS
-      box now, riding along with it as --pct below moves it across the
-      waveform, rather than sitting still in the balance lane they used
-      to live in. */
+    position: relative; /* anchors .balance-thumb/.balance-center-dot */
     z-index: 20;
-    grid-column: 3; /* the waveform column's own real box -- margin-left
-      below is a percentage of exactly that, no --wave-start-style
-      constant needed to express "the remaining width" anymore. */
+    grid-column: 3;
     grid-row: 1 / -1;
-    justify-self: start; /* don't stretch to fill the column (a grid
-      item's own default) -- sized to the explicit width below instead,
-      pinned to the column's own left edge before margin-left shifts it. */
+    justify-self: start;
     width: 4px;
-    margin-left: calc(var(--pct, 0) * 100%); /* percentage margins
-      resolve against the containing block's own inline size -- for a
-      grid item, that's its grid AREA's real width (the waveform
-      column's own), not .tracks' full width -- so this is already
-      exactly "how far across the waveform column", no extra term
-      needed to exclude the header column or .readout's own. */
+    margin-left: calc(var(--pct, 0) * 100%); /* JS-set, see updatePlayhead() */
     pointer-events: none;
-    /* Spans every row (grid-row: 1 / -1), not just one -- a grid item
-       spanning multiple rows extends straight through the row-gap
-       between them too, same as the old top:0;bottom:0 against
-       .tracks' own full height did. --pct is JS-set, see
-       updatePlayhead() -- just currentTime/duration, nothing here
-       reads layout geometry at all, so there's no render-timing race
-       to land on a wrong position before correcting itself. Also what
-       .balance-thumb's own top:calc(...) measures against. */
   }
 
-  /* The diagonal stripe itself lives on ::before, not .playhead directly:
-     a mask on .playhead would cut into .balance-thumb/.balance-center-dot
-     too (its own real children now, see their own CSS/markup) -- a
-     mask always clips an element's ENTIRE rendered output, descendants
-     included, not just its own background. ::before has no children of
-     its own, so masking it is safe. */
+  /* Diagonal stripe on ::before, not .playhead directly, so the mask
+     doesn't also clip .balance-thumb/.balance-center-dot (its real children). */
   .playhead::before {
     content: "";
     position: absolute;
@@ -1059,39 +451,18 @@
     background: repeating-linear-gradient(
       45deg,
       var(--parchment) 0px,
-      var(--parchment-dim) 2px,
-      transparent 2px,
-      transparent 4px
+      var(--parchment) 2.5px,
+      transparent 2.5px,
+      transparent 5px
     );
-    /* Punches a hole in this stripe exactly where .balance-thumb sits
-       -- same 50%/--balance-t formula as .balance-thumb's own left/top
-       (see its CSS), so this tracks it with no JS of its own needed:
-       mask-image paints this element by how opaque the gradient is at
-       each point (black = fully shown, transparent = hidden), not by
-       the gradient's own color. Radius is .balance-thumb's own
-       half-HEIGHT, not half its box (0.6rem, half of its 1.2rem
-       width/height square) -- icon-periscope's own viewBox (0 0 512
-       375.46699, see icons.svg) is wider than tall, so the rendered
-       icon only fills 375.46699/512 (~73.3%) of that square box's own
-       height under the default preserveAspectRatio, letterboxed/
-       centered rather than stretched to fill it: 0.6rem * 375.46699/512
-       is where the icon's own edge actually falls, not the emptier
-       0.6rem the box's own height would suggest. Without this hole at
-       all, the stripe would cut straight through the thumb's own open
-       center (genuinely transparent on purpose, see .balance-thumb's
-       own comment) instead of yielding to it the way the surrounding
-       wave-frame-color ring already does (opaque on its own terms, see
-       icon-periscope's own comment in icons.svg). */
+    /* Punches a hole where .balance-thumb sits -- radius uses icon-periscope's
+       own aspect ratio (375.46699/512), since the icon is letterboxed in its
+       square box, not stretched to fill it. */
     mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
     -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(0.6rem * 375.46699 / 512), black calc(0.6rem * 375.46699 / 512));
   }
 
-  /* A decorative bracket frame around the two waveform rows together --
-     ┌ ┐ / ├ ┤ / └ ┘ at the corners/mid-sides of the waveform column's
-     own grid area (column 3, every row -- see .tracks) -- justify-
-     self/align-self place each mark at one edge or the center of that
-     area directly, no left/right/top/calc'd-constant needed to say
-     where "the waveform column" actually starts or ends. */
+  /* Decorative bracket frame around both waveform rows. */
   .wave-frame-corner, .wave-frame-tee {
     grid-column: 3;
     grid-row: 1 / -1;
@@ -1099,13 +470,6 @@
     height: 8px;
     pointer-events: none;
     z-index: 13;
-    /* Every border-* declaration below spells out --wave-frame-color
-       (inherited from .tracks) explicitly, rather than relying on a
-       shared border-color here -- a border-top/-left/-right/-bottom
-       shorthand with no color of its own resets that side's color to
-       currentcolor (none of these spans set their own `color`, so
-       that resolved to plain black), clobbering a separately-declared
-       border-color regardless of which rule it came from. */
   }
 
   .wave-frame-corner--tl { justify-self: start; align-self: start; border-top: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
@@ -1113,16 +477,8 @@
   .wave-frame-corner--bl { justify-self: start; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
   .wave-frame-corner--br { justify-self: end; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
 
-  /* ├/┤ -- a vertical line (border-left/-right, spanning this element's
-     own height so it reaches equally above and below center) plus a
-     short horizontal tick pointing inward, positioned via ::after
-     rather than a second real element. position:relative (unlike the
-     corners, which have no children of their own) is what makes that
-     ::after resolve against THIS 8x8 box instead of skipping past it
-     to .tracks -- a plain grid item, with no position of its own set,
-     is still position:static. */
   .wave-frame-tee {
-    position: relative;
+    position: relative; /* anchors ::after */
     align-self: center;
   }
   .wave-frame-tee--left { justify-self: start; border-left: 1px solid var(--wave-frame-color); }
@@ -1139,58 +495,24 @@
   .wave-frame-tee--right::after { right: 0; }
 
   main {
-    position: relative; /* anchors .play-row's own absolute positioning -- see its CSS */
+    position: relative; /* anchors .play-row */
     flex: 1;
     display: grid;
     place-items: center;
     padding: 0;
     min-height: 0;
     perspective: var(--persp, 4200px);
-    touch-action: none; /* so a vertical swipe here scrubs instead of
-      the browser treating it as an (inert, overflow:hidden) page scroll */
-    /* origin deliberately left at the default center: an off-center
-       origin makes position-dependent distortion WORSE the further a
-       point sits from it (confirmed - it produced "upright at the start
-       of a line, skewed by the end" on a single line of text, which a
-       real horizontal-axis cylinder would never do). Taming the overall
-       distortion is done via a larger perspective distance instead - see
-       PERSPECTIVE in the script. */
+    touch-action: none; /* vertical swipe scrubs instead of page-scrolling */
   }
 
   @media (aspect-ratio > 1) {
-    /* Shifts the 3D vanishing point down by the same amount .stage
-       itself moves (see its own transform) -- JS-set --stage-offset,
-       see updatePlayY() -- so the perspective origin stays centered ON
-       the stage at its new position instead of lagging behind at
-       <main>'s old, unshifted center, which would skew the text as if
-       viewed from an angle (exactly what keeping it centered here was
-       already guarding against -- see main's own comment above). */
+    /* Keeps the 3D vanishing point centered on .stage's own shifted position. */
     main { perspective-origin: 50% calc(50% + var(--stage-offset, 0px)); }
 
     .stage { transform: translateY(var(--stage-offset, 0px)); }
   }
 
-  /* The play button's own row, lower-left, just above .tracks' own
-     waveform headers -- the same in both orientations now (no more
-     aspect-ratio split: it used to float via position:fixed in
-     landscape, pinned to a JS-computed height; see updatePlayY's own
-     --play-y, still computed but no longer consumed by anything --
-     left alone rather than ripped out, since it also drives
-     --stage-offset below, which is unrelated and stays as it is).
-
-     Lives in <main> now, not <footer>: a transparent, bottom-aligned
-     overlay on top of .stage (main's own position:relative anchors
-     it) rather than a row of its own taking up space in footer's
-     column stack -- footer now starts directly with .tracks. Its own
-     padding matches footer's (1rem), so the button lands at the exact
-     same spot on screen as when this was still part of footer's flow.
-
-     pointer-events:none here, opted back in below on .play-container
-     (same pattern as .waveform's own, passing clicks through to
-     #timelineMap behind it, or .facet's): the empty space around the
-     button must NOT catch clicks/swipes meant for the stage
-     underneath, the way a real footer row never had to worry about
-     (nothing used to sit behind it). */
+  /* Play button row, lower-left, overlaying <main> above .tracks. */
   .play-row {
     position: absolute;
     left: 0;
@@ -1199,55 +521,27 @@
     padding: 0 1rem;
     display: flex;
     align-items: center;
-    justify-content: space-between; /* #playContainer flush left,
-      #iconRail flush right -- a second .play-container instance now
-      (see index.html's own markup), not an independently fixed-position
-      column -- the same align-items:center above that already centers
-      #playContainer's own stack vertically centers #iconRail's own
-      button the same way, for free. */
+    justify-content: space-between;
     gap: 1rem;
     background: transparent;
-    pointer-events: none;
+    pointer-events: none; /* lets clicks reach the stage underneath */
   }
 
-  /* A plain vertical stack -- shared by #playContainer (armBtn/
-     manageBtn/shareBtn, all record.js's own, below #playBtn) and
-     #iconRail (just #themeToggleBtn): both are just "a few
-     differently-sized controls, stacked," with nothing else
-     distinguishing them, so one class serves both rather than a
-     near-duplicate dedicated .icon-rail. */
+  /* Shared vertical stack -- #playContainer (record.js's arm/manage/share)
+     and #iconRail (#themeToggleBtn). */
   .play-container {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1rem;
     background: transparent;
-    pointer-events: auto; /* opts back in -- see .play-row's own comment */
-    z-index: 1050; /* keeps whichever of this class's own buttons opens
-      record.js's own manage offcanvas (#recManageBtn, in #playContainer
-      -- see its own CSS/JS) reachable above Bootstrap's offcanvas/
-      backdrop (1045/1040) while that's open. z-index applies to a flex
-      item the same as a positioned element, no position of its own
-      needed for it to take effect; harmless on #iconRail, which never
-      overlaps anything that would care. */
+    pointer-events: auto;
+    z-index: 1050; /* above Bootstrap's offcanvas/backdrop (1045/1040) */
   }
-
-  /* #iconRail overrode align-items to flex-end here, and zeroed its
-     own buttons' left/right padding, back when #themeToggleBtn and
-     .rec-manage-btn both lived in this same column and needed their
-     icons flush at a shared right edge -- #recManageBtn moved to
-     #playContainer since (see record.js), leaving #themeToggleBtn
-     alone here, so that pairing-specific alignment has nothing left to
-     align against: .play-container's own plain align-items:center
-     above now centers this one button exactly the same as
-     flex-end would, with only one child and no sibling to line up
-     against. */
 
   .play-overlay {
     --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
-    width: var(--play-size); /* vmin-based clamp (see :root) -- scales
-      with whichever viewport dimension is tighter, so a short/mobile-
-      landscape viewport shrinks it too, not just a narrow one. */
+    width: var(--play-size);
     height: var(--play-size);
     border-radius: 50%;
     display: flex;
@@ -1255,46 +549,19 @@
     justify-content: center;
     padding: 0;
     appearance: none;
-    transition: transform 0.15s ease; /* color/background-color/
-      border-color transitions already come from Bootstrap's own .btn
-      base rule (see index.html's load-order comment) -- only the press
-      feedback below is this button's own. */
+    transition: transform 0.15s ease;
   }
 
   .play-overlay svg {
-    width: clamp(0.95rem, 3.4vmin, 1.55rem); /* same clamp the glyph's
-      own font-size used to carry */
+    width: clamp(0.95rem, 3.4vmin, 1.55rem);
     height: clamp(0.95rem, 3.4vmin, 1.55rem);
   }
 
   .play-overlay:active { transform: scale(0.94); }
 
-  /* This page's one shared keyboard-focus indicator, everywhere at
-     once (just .dropdown-item excluded, see below): a dedicated
-     phosphor outline/color swap (an earlier attempt, on both hover and
-     focus) read as too shiny and was dropped in favor of the browser's
-     own default focus ring instead -- which turned out to have the
-     opposite problem, a stark, inconsistent shape/color per browser
-     that never matched this page's own quiet ink-and-parchment look. A
-     plain outline (not border-bottom, tried first): drawn OUTSIDE the
-     box, so it never reserves space of its own -- unlike a border, this
-     never shifts anything by a pixel on focus/blur, and (unlike an
-     earlier version of this rule, which had to recolor a control's own
-     border instead wherever one already existed -- .play-overlay/
-     .mute-btn/#reverbBtn/the share modal's own Cancel+Send) it never
-     needs to: outline and border paint independently, so this dotted
-     ring just sits a couple pixels outside whatever border a control
-     already has, rather than fighting over the same one.
-     box-shadow:none is the only other override needed, since
-     Bootstrap's own buttons/dropdown-item use box-shadow, not outline,
-     for their default focus ring. :focus-visible, not :focus: a mouse
-     click's own focus shouldn't show this, only real keyboard
-     navigation should.
-
-     .dropdown-item is the one exclusion: it already has its own
-     dedicated hover/focus mechanism (border-bottom, --phosphor, see its
-     own CSS) serving double duty as a reverb-type preview, not just a
-     focus indicator -- left alone entirely. */
+  /* Shared keyboard-focus ring everywhere (outline, not border-bottom, so it
+     never shifts layout). .dropdown-item excluded: it has its own
+     border-bottom/--phosphor hover-focus mechanism. */
   :is(button, a, input, select, textarea, [tabindex]):not(.dropdown-item):focus-visible {
     outline: 1px dotted var(--focus-color);
     outline-offset: 2px;
@@ -1305,9 +572,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    /* perspective only reaches grandchildren if every ancestor in the
-       chain keeps 3D context alive - this was the missing link. */
-    transform-style: preserve-3d;
+    transform-style: preserve-3d; /* needed on every ancestor for perspective to reach descendants */
   }
 
   .cylinder {
@@ -1325,53 +590,19 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    padding-left: 7vw; /* purely aesthetic, viewport-relative inset --
-      plenty clear of .play-container whenever there's real vertical
-      room between it (bottom-left) and the text (vertically centered,
-      see .stage's own transform), which is normally the case. Bumped
-      on small-screen landscape instead, where that vertical room
-      mostly disappears -- see the override further down, after this
-      rule (same cascade-ordering reason as .tracks'/.balance-slider-
-      wrap's own landscape override above: equal specificity means
-      source order decides, media query or not). */
+    padding-left: 7vw;
     backface-visibility: hidden;
-    pointer-events: none; /* purely decorative; the rotating 3D facets
-      can geometrically extend over the footer (esp. in landscape) and
-      would steal taps meant for its buttons otherwise -- scoped here
-      rather than on <main> so <main> itself can still receive the
-      wheel/swipe gestures that scrub the playhead. */
+    pointer-events: none; /* rotating facets can overlap the footer */
     transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
     will-change: transform, opacity, filter;
   }
 
-  /* 7vw leaves the cylinder sitting right against .play-container's
-     own column with little room to spare -- fine on a narrow phone
-     screen (excluded below, matches the mobile-portrait breakpoint
-     above) where every bit of width matters, but everywhere else
-     there's clear spare width on the right already (the longest
-     line's own margin in computeUniformFontSize() guarantees that),
-     so nudging the inset out a bit further costs nothing and clears
-     .play-container with real margin instead of none. */
   @media not ((aspect-ratio <= 1) and (max-width: 480px)) {
-    .facet {
-      padding-left: 10vw;
-    }
+    .facet { padding-left: 10vw; }
   }
 
-  /* Small-screen landscape again (see header's own media query, way
-     above) -- the one case where even 10vw isn't enough to actually
-     clear .play-container: #playBtn's own diameter (--play-size)
-     starting 1rem from main's left edge (.play-row's own padding),
-     plus a 1rem gap past it. Plain addition, not a measurement:
-     .play-container's width IS #playBtn's (align-items:center in a
-     column -- see its own CSS -- means the optional arm-square
-     stacked above it, narrower at every viewport, never widens it).
-     Comes after the rule above, same specificity -- source order is
-     what makes this one win here. */
   @media (aspect-ratio > 1) and (max-height: 480px) {
-    .facet {
-      padding-left: calc(1rem + var(--play-size) + 1rem);
-    }
+    .facet { padding-left: calc(1rem + var(--play-size) + 1rem); } /* clears .play-container */
   }
 
   .facet .text {
@@ -1388,38 +619,20 @@
 
   footer {
     display: flex;
-    flex-direction: column; /* stacks .tracks (full-width) above the
-      scrub bar (also full-width) -- not side by side, unlike the old
-      .transport+scrub row this replaced. .play-row used to be a
-      third row here (the play button); it's an overlay on <main> now
-      instead -- see its own CSS. */
+    flex-direction: column;
     gap: 1rem;
     padding: 1rem;
-    /* border-top: 1px solid color-mix(in srgb, var(--parchment) 10%, transparent); */
   }
 
   input[type="range"] {
     width: 100%;
-    display: none; /* hidden, not removed -- it's still the only
-      keyboard/screen-reader-accessible way to scrub (the waveform
-      click-drag and cylinder swipe are pointer/touch-only), an
-      accessibility trade-off accepted deliberately here. Flip back to
-      e.g. "block" to restore it, no markup/JS changes needed. */
+    display: none; /* hidden, not removed -- still the accessible scrub fallback */
   }
 
   .theme-toggle-btn {
     appearance: none;
     background: none;
-    border: none; /* stays borderless/transparent at rest (unlike the
-      shared .btn rule's own chip default) -- but Bootstrap's own
-      :hover/:active/:disabled rules set background-color directly, at
-      higher specificity than this plain class can out-cascade with a
-      literal property, so the three variables below (what those rules
-      actually read) are what keep this transparent in every state, not
-      just at rest. border needs no equivalent: border:none above sets
-      border-style:none, which none of Bootstrap's own state rules ever
-      touch (they only ever set border-COLOR), so the border stays gone
-      regardless. */
+    border: none;
     --bs-btn-hover-bg: var(--ink);
     --bs-btn-active-bg: transparent;
     --bs-btn-disabled-bg: transparent;
@@ -1433,12 +646,9 @@
     height: 20px;
   }
 
-  /* #bgImageToggleBtn/#bgTintToggleBtn only (see karaoke.js's own
-     comment on wireVisibilityToggle) -- #themeToggleBtn never sets
-     aria-pressed, so this never matches it. Dimmed, not swapped for a
-     different drawing, while its own layer is hidden: unlike
-     #themeToggleBtn's sun/moon, there's no sensible "image, but
-     hidden"/"rainbow, but hidden" icon to switch to instead. */
+  /* #bgImageToggleBtn/#bgTintToggleBtn only -- #themeToggleBtn never sets
+     aria-pressed. Dimmed rather than icon-swapped: no sensible alternate
+     drawing for "hidden". */
   .theme-toggle-btn[aria-pressed="true"] svg {
     opacity: 0.4;
   }

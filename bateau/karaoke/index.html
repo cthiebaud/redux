@@ -1,35 +1,12 @@
 <html lang="en">
 
 <meta charset="utf-8">
-<!-- data-bs-theme, live: tracks the OS/browser light-dark preference
-     instead of a value baked into the markup, so both Bootstrap's own
-     components (the reverb dropdown, the manage offcanvas, the share
-     modal -- see record.js) and this page's own --ink/--parchment/
-     phase-color tokens below (which key off the same attribute) stay
-     in sync with it. Set here, before any stylesheet loads, so the
-     right palette is already in place for first paint -- not a change
-     applied visibly after the fact.
-
-     Duplicated verbatim in every karaoke song's own index.html (and in
-     manage.html/guide-enregistrement.html, see the shared engine's own
-     copies) rather than factored into /karaoke/karaoke.js: this has to
-     run before ANY stylesheet loads, which an externally-loaded script
-     tag, fetched and parsed only once the browser reaches it, can't
-     guarantee the way an inline one this early in <head> can.
-
-     #themeToggleBtn (markup further down, wiring in karaoke.js) can
-     override this with an explicit choice, stored in localStorage --
-     but ONLY stored while it actually disagrees with the system
-     preference below; the moment a forced choice equals the system's
-     own current value again, the stored key is removed instead of kept
-     around pointing at what's now just the default anyway. That's what
-     lets toggling back "undo" a forced choice rather than freezing it:
-     a later system change (this same mq's own 'change' handler, below)
-     is only actually visible while nothing is forced. window.KaraokeTheme
-     exposes current()/system()/toggle() for the button's own click
-     handler (and record.js, if it ever needs to know) -- defined here,
-     not there, since this has to run before first paint, long before
-     that button exists to attach a handler to. -->
+<!-- data-bs-theme, live: tracks OS/browser light-dark preference. Set here,
+     before any stylesheet loads. Duplicated verbatim in manage.html/
+     guide-enregistrement.html -- must run before first paint, which an
+     externally-loaded script can't guarantee. #themeToggleBtn (karaoke.js)
+     can override via localStorage; window.KaraokeTheme exposes
+     current()/system()/toggle(). -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
@@ -71,148 +48,44 @@
 <meta property="og:image:height" content="1260">
 <meta property="og:image:alt" content="Le karaoké du Bateau ivre, vers « Comme je descendais des Fleuves impassibles », sur fond photographique de Hiroshi Sugimoto, Bay of Sagami, Enoura.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<!-- 'Bodoni Moda'/'Spectral' -- part of the shared engine's own house
-     style (see karaoke.css's own :root), not this song's content, but
-     still loaded per-song rather than from within karaoke.css itself:
-     a stylesheet's own @import carries a real performance cost
-     (blocks that whole file until it resolves) a plain, parallel-
-     fetched <link> here doesn't. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap">
-<!-- Bootstrap, for record.js's own manage offcanvas (see record.css/
-     record.js) -- 5.3.3. (6.0.0-alpha.2 was tried first: its CSS wraps
-     everything in native @layer rules -- reboot, components, forms,
-     etc. -- and this page's own unlayered <style> doesn't interact
-     with that the way plain specificity/source-order does, which is
-     what actually broke Bootstrap's own component look here. Not
-     worth chasing on a pre-release build.) A hard dependency of this
-     page now, not record.js's own optional one: record.js's manage
-     offcanvas reuses this same load instead of injecting its own (it
-     used to -- two separate loads of the same thing was redundant
-     once this page needed its own copy anyway). -->
+<!-- Bootstrap 5.3.3 (not 6-alpha: its @layer CSS breaks our unlayered
+     <style>'s cascade assumptions). record.js's manage offcanvas reuses
+     this load. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<!-- record.css, AFTER Bootstrap's own CSS -- not just alphabetical
-     or load-time convenience: .rec-manage-offcanvas overrides
-     Bootstrap's own --bs-offcanvas-width (set on the .offcanvas class
-     itself, same specificity as our own selector), and that override
-     only actually wins by coming later in the cascade, same plain
-     specificity/source-order fact the comment above already learned
-     the hard way once -- it just hadn't bitten this particular
-     override yet. Both this and karaoke.css live in the shared
-     /karaoke/ engine now, not next to this page -- absolute paths,
-     not relative, so they resolve the same regardless of which song's
-     own folder loads them. -->
+<!-- record.css after Bootstrap: .rec-manage-offcanvas needs to win the
+     --bs-offcanvas-width cascade at equal specificity. -->
 <link rel="stylesheet" href="/karaoke/record.css">
 <link rel="stylesheet" href="/karaoke/karaoke.css">
 
 <style>
-  /* This song's own content colors -- everything karaoke.css's own
-     :root/[data-bs-theme="dark"] does NOT already define (see its own
-     top comment for the four it does, --ink/--parchment/--parchment-dim/
-     --phosphor, this engine's own fixed identity, not repeated here).
-     Light (this block) is this document's own default;
-     [data-bs-theme="dark"] below overrides every one of them for the
-     dark look. Which applies is decided live by the script up in
-     <head>, not fixed markup.
-
-     --intro/--outro/--vamp/--sequence/--climax: this song's own phase
-     tints (see karaoke.js's own phaseToVar()) -- --intro/--outro
-     aren't phase names from the lyric structure itself, just this
-     song's own resting states (before the vocal enters, after it
-     ends); --vamp/--sequence/--climax are its own three recurring
-     structural phases, reused across every quatrain the song's own
-     sections (further down, in window.KARAOKE_CONFIG) assign one of
-     them to. --tint-opacity: shared by every phase tint painted over
-     .bg-image (.bg-tint itself, and #timelineMap's own section-color
-     gradient) -- how much of this song's own photo keeps showing
-     through underneath; tuned per theme (lower in light mode) so this
-     song's own, lighter light-mode tints don't wash the photo toward
-     white any more than dark mode's own darker ones wash it toward
-     black at the same strength.
-
-     --music-wave/--voice-wave (+ -dim): each track's own dedicated
-     color -- not --parchment/--phosphor, which already mean other
-     things (this engine's own primary text/icon color, and its one
-     accent). Currently plain grayscale placeholders (#444/#999/#fff/
-     #ccc-ish, deliberately not a real pair yet) -- a mid-refactor
-     debugging aid, to see the mask-image mechanism itself (which
-     track, at which gain, muted or not) with no color-choice judgment
-     clouding whether the MECHANISM is right first. (A previous version
-     of this comment described a real pair sampled from .bg-image's own
-     sky/sea colors -- that choice isn't gone, just not re-made yet;
-     swap these four back to an intentional pair once the grayscale
-     check is done, the same way #instrumentalWaveformMask/
-     #vocalWaveformMask already expect to read whatever these actually
-     resolve to -- nothing downstream needs to change when that
-     happens.) The -dim pair is what each
-     becomes while muted -- same "which color counts as dimmed" role
-     --parchment-dim already plays for --parchment, moving toward
-     whichever ground is closest (darker in dark mode, lighter in
-     light mode), not just "less saturated" in place. */
+  /* This song's own content colors -- karaoke.css's :root/[data-bs-theme]
+     defines the engine's own --ink/--parchment/--parchment-dim/--phosphor;
+     this supplies everything else (phase tints, track colors). */
   :root {
-    --intro: transparent; /* #ffffff; #faf7f0; */
-    --outro: transparent; /* #d8cfb4; */
-    /*--vamp: #e8def080;
-    --sequence: #dcefe980;
-    --climax: #f3ddce80;
-    --vamp: #140f1e;
-    --sequence: #0a1b1c;
-    --climax: #1c0d0c;*/
-    /* Same hue as the pastel trio above, same HSL lightness (58%) as
-       SUG-563.webp's own average pixel value (#949494, measured
-       directly off the file) instead of either of those two's own
-       lightness (~90% for the pastels, ~8% for the near-black
-       experiment) -- saturation alone pushed up from there (sat 40%,
-       toned down from an earlier, more vivid 65% that read as too
-       strong once mix-blend-mode:color was actually carrying the
-       lightness/hue split, see .bg-tint's own CSS), enough to read as
-       a real color next to the photo without overpowering it. */
+    --intro: transparent;
+    --outro: transparent;
     --vamp: #9969bf;
     --sequence: #69bfa4;
     --climax: #bf8c69;
-    /* --tint-opacity: 0.55; */
-    --music-wave: #444;
-    --music-wave-dim: #999;
-    /*
-    --voice-wave: #fff;
-    --voice-wave-dim: #ccc;
-    */
-    --voice-wave: #444;
-    --voice-wave-dim: #999;
+
+    --wave-color: var(--parchment);
+    --wave-color-dim: var(--parchment-dim);
   }
 
   [data-bs-theme="dark"] {
-    --intro: transparent; /* #070707; */
-    --outro: transparent; /* #2d2d2d; */
-    /* Same three values as :root's own (see its own comment) -- not a
-       separate, darker trio the way the former near-black/alpha'd
-       values (#140f1e80 etc.) were: those were sized for the OLD
-       flat-alpha-wash technique, where a dark SOURCE color was what
-       made the result read as "dark mode" at all. mix-blend-mode:color
-       (see .bg-tint's own CSS) takes its own LIGHTNESS from the photo
-       instead, not from this value, so there's nothing dark-mode-
-       specific left for this color to express -- --tint-opacity below
-       is the one dial that's still actually theme-specific. */
+    --intro: transparent;
+    --outro: transparent;
     --vamp: #9969bf;
     --sequence: #69bfa4;
     --climax: #bf8c69;
-    --tint-opacity: 0.666;
-    /*
-    --voice-wave: #fff;
-    --voice-wave-dim: #aaa;
-    --music-wave: #000;
-    --music-wave-dim: #333;
-    */
   }
 </style>
 
 <img class="bg-image" src="SUG-563.webp" alt="">
 <div class="bg-tint" id="bgTint"></div>
-<!-- Punches a #timelineMap-shaped hole in .bg-tint (see its clip-path
-     and updateBgTintClip()) so that strip isn't darkened by two stacked
-     translucent layers -- .bg-tint everywhere else, .timeline-map's own
-     opacity there instead, never both at once. A real (non-display:none)
-     but zero-size SVG -- clip-path/mask url() references into a
-     display:none ancestor don't reliably render in every browser. -->
+<!-- Punches a #timelineMap-shaped hole in .bg-tint (see updateBgTintClip())
+     so that strip isn't darkened twice. -->
 <svg width="0" height="0" style="position:absolute">
   <clipPath id="bgTintClip" clipPathUnits="userSpaceOnUse">
     <path id="bgTintClipPath" clip-rule="evenodd"></path>
@@ -259,29 +132,15 @@
     <div class="play-container" id="playContainer">
       <button class="play-overlay btn" id="playBtn" aria-label="Lecture"><svg><use href="/karaoke/svg/icons.svg#icon-play"></use></svg></button>
     </div>
-    <!-- The page's own right-edge icon column -- a second instance of
-         .play-container's own plain centered-stack pattern (see its own
-         CSS), not a dedicated class of its own: sibling of #playContainer
-         inside .play-row, positioned by that row's own flex (flush right
-         where #playContainer sits flush left), same as everything else
-         in this row. Not something record.js supplies: that file is
-         fully optional/droppable (see its own top comment), so
-         #themeToggleBtn -- a core feature, nothing to do with recording
-         -- can't live inside anything it creates. record.js's own
-         .rec-manage-btn/.rec-arm-btn/.rec-share-btn all append into
-         #playContainer instead, not here (see record.js's own
-         comments) -- this column stays this page's own, nothing
-         record.js adds to. -->
+    <!-- record.js's own arm/manage/share buttons append into #playContainer,
+         not here -- this column (#themeToggleBtn + tint toggles) is this
+         page's own, nothing record.js adds to. -->
     <div class="play-container" id="iconRail">
       <button type="button" class="theme-toggle-btn btn" id="themeToggleBtn">
         <svg aria-hidden="true"><use></use></svg>
       </button>
-      <!-- Light mode only for now -- show/hide .bg-image (the photo)
-           and the tint system over it (#bgTint AND #timelineMap, see
-           karaoke.js's own comment), wired there. Each icon is fixed,
-           not swapped on click like #themeToggleBtn's own sun/moon --
-           aria-pressed (set in karaoke.js) is the only on/off signal,
-           see these two buttons' own CSS. -->
+      <!-- Light mode only for now. Fixed icons (no swap on click like
+           #themeToggleBtn's sun/moon) -- aria-pressed is the only on/off signal. -->
       <button type="button" class="theme-toggle-btn btn" id="bgImageToggleBtn">
         <svg aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-image"></use></svg>
       </button>
@@ -298,7 +157,7 @@
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
     <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span><u>M</u>usique</span></button>
-    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" aria-hidden="true"></div></div>
+    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
     <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
       <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span><u>T</u>exte</span></button>
       <div class="btn-group dropup" role="group">
@@ -308,16 +167,7 @@
         <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
       </div>
     </div>
-    <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" aria-hidden="true"></div></div>
-    <!-- The instrumental/vocal balance control, in full: .balance-thumb
-         (the visible icon)/.balance-center-dot (the fixed reference
-         tick)/#balanceSlider (the real, invisible, keyboard/screen-
-         reader-operable input -- see all three's own CSS) all live
-         here, riding along with #playhead's own horizontal position
-         rather than sitting in a lane of their own at the row's edge
-         (the former .balance-slider-wrap/.balance-gauge, dropped
-         entirely once every real part of this control had moved here
-         instead, leaving that lane with nothing left to show). -->
+    <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
     <div class="playhead" id="playhead">
       <svg class="balance-thumb" id="balanceThumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
       <div class="balance-center-dot" id="balanceCenterDot" aria-hidden="true"></div>
@@ -334,53 +184,22 @@
 </footer>
 
 <script>
-  // This song's own content -- everything /karaoke/karaoke.js (loaded
-  // right after this) reads instead of a hardcoded constant of its
-  // own. Audio file paths are deliberately NOT here: karaoke.js reads
-  // those straight off the <audio id="audio">/<audio id="vocalAudio">
-  // elements' own src above, already needed there for the browser to
-  // play them -- duplicating the same two filenames a second time in
-  // this object would be exactly the kind of thing this whole
-  // refactor was for avoiding.
+  // This song's own content -- karaoke.js reads this instead of a hardcoded
+  // constant. Audio file paths are NOT here: karaoke.js reads those off the
+  // <audio> elements' own src above.
   window.KARAOKE_CONFIG = {
-    id: 'bateau', // this song's own slug -- namespaces its
-      // localStorage preferences and IndexedDB recordings apart from
-      // any other song sharing this same engine, in the same browser
-      // (both are scoped per-origin, not per-page-path).
-    title: 'Le Bateau ivre', // the share feature's own text (record.js)
+    id: 'bateau',
+    title: 'Le Bateau ivre',
 
-    // The Logic Pro project position (SMPTE 00:00:17:23.39 @ 25fps =
-    // 17 + 23.39/25 = 17.9356) where the ORIGINAL (pre-trim) vocal
-    // stem's own t=0 lined up with the instrumental's timeline.
-    // bateau_vocals.mp3 was re-cut from a version with its long silent
-    // lead-in removed (bateau_suno_stems_lead_vocals_no_slience.wav,
-    // CBR-encoded -- the old VBR encode's seek table had almost no
-    // byte resolution across that ~18s of near-total silence, so a
-    // seek landing inside it could resolve to the wrong actual decode
-    // position while .currentTime kept reporting the requested
-    // target, which is what made bars 9/10/13 sound late specifically
-    // when seeked-to directly). 16.5089s of that lead-in is gone,
-    // measured by cross-correlating the trimmed file against the
-    // original stem (flat to within 11ms across 6 widely-spaced probe
-    // points) -- so this is the old value plus that trim, not a fresh
-    // measurement of its own.
+    // SMPTE 00:00:17:23.39 @ 25fps, plus 16.5089s trimmed from the vocal
+    // stem's own lead-in silence.
     vocalOffset: 17.9356 + 16.5089, // 34.4445
 
-    // This song's own bar grid. introBars: bars 1-4, true instrumental
-    // intro. textStartBar: bars 5-8 are still textless, but already
-    // "vamp" (part of quatrain 1's own 8-bar vamp), not intro -- text
-    // itself starts at bar 9. bar1Time/lastBarTime: calibrated from
-    // the real file (Bateau.142.wav), not a theoretical 70bpm value --
-    // bar 1 measured at 6.2134s, this song's own last bar (bar 112,
-    // derived from introBars/textStartBar and the line count below) at
-    // ~387.11s.
     introBars: 4,
     textStartBar: 9,
     bar1Time: 6.2134,
     lastBarTime: 387.11,
 
-    // The 100 lines of lyric text, in order -- what each of the
-    // cylinder's own facets actually display, one per bar/step.
     lines: [
       "Comme je descendais des Fleuves impassibles,",
       "Je ne me sentis plus guidé par les haleurs :",
@@ -484,8 +303,6 @@
       "Ni nager sous les yeux horribles des pontons.",
     ], // 100 lines, 25 quatrains x 4
 
-    // [from, to, phase] triples -- this song's own quatrain->phase
-    // assignment (karaoke.js expands this into a plain lookup).
     sections: [
       [1, 1, 'vamp'],
       [2, 5, 'sequence'],
@@ -499,12 +316,7 @@
       [24, 25, 'vamp'],
     ],
 
-    // manage.html's own footer -- rendered there from
-    // window.parent.KARAOKE_CONFIG.credits (manage.html is a separate
-    // document, same-origin, with no credits of its own to show
-    // otherwise). The shared engine's own Voxengo reverb credit is
-    // NOT here -- that one is the same for every song, already
-    // hardcoded directly in manage.html itself.
+    // manage.html's own footer, via window.parent.KARAOKE_CONFIG.credits.
     credits: [
       { label: '<i>Le Bateau ivre</i> sur Wikipedia', url: 'https://fr.wikipedia.org/wiki/Le_Bateau_ivre', linkTitle: 'Wikipédia' },
       { label: '<b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022', url: 'https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7', linkTitle: 'Fraenkel Gallery' },

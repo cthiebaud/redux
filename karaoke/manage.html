@@ -1,13 +1,8 @@
 
 <meta charset="utf-8">
-<!-- data-bs-theme, live -- same mechanism as index.html's own (see its
-     <head>): forcedTheme in localStorage (shared, same-origin, with
-     whatever song embeds this) wins over the system preference when
-     present, exactly like index.html's own window.KaraokeTheme reads
-     it -- this is an independent read of the same key, not something
-     that could just inherit index.html's own data-bs-theme attribute
-     directly (two separate documents, even while one's an iframe
-     inside the other). -->
+<!-- data-bs-theme, live -- reads the same 'forcedTheme' localStorage key
+     as index.html's own window.KaraokeTheme (shared, same-origin), since
+     this is a separate document even while embedded as an iframe. -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
@@ -26,19 +21,10 @@
 <title>Gérer les enregistrements</title>
 
 <style>
-  /* --ink/--parchment/--parchment-dim are this ENGINE's own identity
-     (the "ink and parchment" look, see karaoke.css's own :root for the
-     same three) -- not content, the same for every song, so hardcoded
-     here exactly like there, no per-song config needed. --wave-color
-     (this page's own waveform fill) deliberately isn't named
-     --voice-wave, even though it plays the same visual role as
-     index.html's own token of that name -- the two are unrelated
-     values now (this one used to be copied live from the embedding
-     song's own --voice-wave instead, which looked fine over THAT
-     page's own photo background in either theme but went invisible
-     over THIS page's own, which flips to pale in light mode), and a
-     shared name between two independently-set properties invites
-     exactly the confusion that caused that bug. */
+  /* --ink/--parchment/--parchment-dim match karaoke.css's own :root.
+     --wave-color is this page's own waveform fill, deliberately NOT tied
+     to the embedding song's own --wave-color (used to be, but that
+     value is tuned for a photo background and went invisible here). */
   :root {
     --ink: #efe8d6;
     --parchment: #221a0f;
@@ -55,44 +41,22 @@
 
   html, body {
     margin: 0;
-    /* background: var(--ink); */
-    /*color: var(--parchment);*/
-    /* font-family: Georgia, 'Spectral', serif; */
   }
 
   body {
-    padding-bottom: 4.5rem; /* leaves room for .manage-footer, fixed
-      below, so it never covers the last track row -- just a fallback
-      for however briefly this takes to apply, sized for the common
-      case (no song credits, or one, beyond the always-present
-      Réverbérations line); the script below replaces it with this
-      song's own actual footer height, whatever its own credit count
-      turns out to be, once every credit line it'll ever have is in
-      the DOM. */
+    /* Fallback until the script below measures .manage-footer's actual
+       height for this song's own credit count. */
+    padding-bottom: 4.5rem;
   }
-
-  /* A management console, not the karaoke page itself -- no attempt
-     made here to fit a small screen. Every track's full timeline
-     fits within the page's own width (percentage-based, like
-     index.html's own waveforms) rather than a fixed pixels-per-second
-     zoom, so there's nothing to scroll regardless of song length or
-     window width -- only the raster detail inside each canvas is
-     still sized in actual pixels, decoupled from layout. */
 
   header h1 {
     font-size: 1.1rem;
   }
 
   header a {
-    /* color: var(--parchment-dim); */
     font-size: 0.85rem;
   }
 
-  /* Independent of <header> (hidden when embedded -- see the script
-     below), so it stays reachable either way. Opens the recording
-     guide in a separate, consistently NAMED tab/window (the target
-     attribute below, not _blank) -- repeat clicks focus that same
-     tab instead of spawning a new one each time. */
   .help-link {
     position: fixed;
     top: 0.75rem;
@@ -101,20 +65,15 @@
     width: 1.5rem;
     height: 1.5rem;
     border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
-    /* color: var(--parchment-dim); */
     font-size: 0.8rem;
     cursor: pointer;
   }
-  .help-link:hover { /*color: var(--parchment);*/ border-color: var(--parchment); }
+  .help-link:hover { border-color: var(--parchment); }
 
-  /* Column 1 of the 3-column row grid (.track-select/.track-label/
-     .track-lane, see renderRow()) -- just the selection checkbox, or
-     nothing for the "Original" row (it has none, see isVocals below),
-     but the column's own width is reserved regardless, so every row's
-     column 2 (title text) starts at the same x. Sticky at this grid's
-     own left edge now instead of .track-label (below), since this is
-     the new leftmost column -- .track-label's own sticky is offset by
-     this column's width so the two still tile correctly together. */
+  /* Column 1 of the 3-column row grid: just the selection checkbox (or
+     nothing, for the Original row). Sticky at the grid's own left edge;
+     .track-label's own sticky offset below tiles against this column's
+     width. */
   .track-select {
     position: sticky;
     left: 0;
@@ -130,7 +89,6 @@
     position: sticky;
     left: 1.5rem;
     z-index: 2;
-    /* background: var(--ink); */
     flex: 0 0 120px;
     width: 120px;
     padding: 0.6rem 0.75rem;
@@ -150,112 +108,73 @@
   .track-controls {
     gap: 0.75rem;
     font-size: 0.75rem;
-    /* color: var(--parchment-dim); */
   }
 
-  /* The page's icon-only buttons (delete/bulk-mute/bulk-delete/
-     mute-toggle) draw their whole look from Bootstrap's own
-     .btn-outline-secondary/.btn-sm classes (see the markup/JS) -- no
-     color/border/padding scheme of this page's own layered on top,
-     unlike karaoke.css's own buttons: that page has its own "ink and
-     parchment" look to match: this one doesn't, it's a plain
-     management console. The one thing Bootstrap has no built-in
-     convention for is an icon's own size inside a button meant for
-     text -- unconstrained, each svg/icons.svg symbol renders at its
-     own native (much larger) size. */
+  /* Icon-only buttons draw their whole look from Bootstrap's own
+     .btn-outline-secondary/.btn-sm -- only the icon size needs
+     resetting, since Bootstrap has no convention for that inside a
+     button meant for text. */
   .icon-btn svg {
     width: 14px;
     height: 14px;
     vertical-align: middle;
   }
 
-  /* Same two-state icon toggle as index.html's own #muteVocal/
-     #muteInstrumental (aria-pressed swapping #icon-audible/#icon-muted)
-     -- the same two symbols, from the shared svg/icons.svg sprite. */
   .mute-toggle-btn {
     flex: 0 0 auto;
   }
 
-  /* Acts on whichever *takes* are selected -- never the original,
-     which has its own row and its own checkbox right above this.
-     Sits between that row and the list it actually governs, and only
-     exists at all when that list isn't empty (nothing to act on
-     otherwise). */
+  /* Acts on selected *takes* only, never the Original row above it.
+     Only exists at all when there's more than one take to act on. */
   .bulk-row {
     gap: 0.75rem;
-    padding: 0.5rem 0.75rem 0.5rem 0; /* no left padding, unlike the
-      other three sides -- this row's first child is the "select all"
-      checkbox (.track-select, same fixed-width column as every track
-      row's own checkbox below it); any left padding here would push
-      just this one checkbox out of alignment with the column it
-      otherwise lines up with exactly. */
-    /* border-bottom: 1px solid color-mix(in srgb, var(--parchment) 8%, transparent); */
+    /* No left padding: the "select all" checkbox must align with every
+       row's own .track-select column. */
+    padding: 0.5rem 0.75rem 0.5rem 0;
   }
 
   .bulk-select-all {
     gap: 0.3rem;
     font-size: 0.75rem;
-    /* color: var(--parchment-dim); */
     cursor: pointer;
   }
 
   .bulk-select-all input[type="checkbox"],
   .select-checkbox {
-    font-size: 1rem; /* .form-check-input sizes itself as 1em square --
-      without resetting it here, .bulk-select-all's own smaller
-      font-size (for its label text) would shrink this checkbox along
-      with it, while .select-checkbox (inside .track-select, no
-      font-size of its own) stays at the page's default 1rem, making
-      the two checkboxes visibly different sizes. */
-    margin-left: 0; /* .form-check-input's own float:left/margin-left:
-      -1.5em assumes a sibling label *text* node it should sit flush
-      before, inside a .form-check wrapper supplying a matching
-      padding-left -- neither checkbox here has that (each lives alone
-      in its own fixed-width, centered .track-select/.bulk-select-all
-      column, no adjacent text to make room for), so that whole recipe
-      is just reset to plain centered flow instead: 0 margin, and
-      float is already inert on a flex item (both columns are flex
-      containers) regardless of this reset. */
+    /* .form-check-input sizes itself as 1em square -- reset so
+       .bulk-select-all's smaller label font-size doesn't shrink it. */
+    font-size: 1rem;
+    /* Neither checkbox has a .form-check wrapper/sibling label text, so
+       .form-check-input's own float/margin-left:-1.5em recipe is reset
+       to plain centered flow instead. */
+    margin-left: 0;
     cursor: pointer;
   }
 
   .track-lane {
     height: 56px;
     flex: 1 1 auto;
-    min-width: 0; /* otherwise a flex item won't shrink past its
-      content's own intrinsic width -- exactly what caused the
-      overflow this is fixing, since a canvas/img's natural width
-      would otherwise win over the space actually available. */
+    min-width: 0; /* otherwise a flex item won't shrink past the canvas's own intrinsic width */
   }
 
   .track-clip {
     top: 4px;
     bottom: 4px;
     border-radius: 2px;
-    /* background: color-mix(in srgb, var(--wave-color) 8%, transparent); */
     border: 1px solid color-mix(in srgb, var(--wave-color) 30%, transparent);
   }
 
   .track-clip.builtin {
-    /* background: color-mix(in srgb, var(--wave-color) 6%, transparent); */
-    border-color: color-mix(in srgb, var(--wave-color) 25%, transparent); /* same
-      hue as every other take's own border (above) now, just a touch
-      fainter -- these are all vocal recordings alike, the original
-      included, not a different track color of its own */
+    border-color: color-mix(in srgb, var(--wave-color) 25%, transparent);
   }
 
-  /* The "Original" row's own waveform -- see renderRow()'s own isVocals
-     branch -- waveform_vocal.png's own shape painted in --wave-color,
-     not whatever color its own pixels already were (same fix as
-     index.html's own #instrumentalWaveformMask, same reasoning: a static
-     file's baked-in color can't track this page's live theme the way
-     an actual CSS color can, so this reads only its alpha channel). */
+  /* The Original row's own waveform -- waveform_vocal.png's shape
+     painted in --wave-color via its alpha channel, same technique as
+     index.html's own #instrumentalWaveformMask. */
   .wave-fill {
     background-color: var(--wave-color);
-    /* mask-image itself (both prefixes) set per-element in JS, not
-       here -- waveform_vocal.png is a per-song asset, and this
-       stylesheet, unlike the markup that uses it, has no way to know
-       THIS song's own base path (see SONG_BASE below) at all. */
+    /* mask-image itself set per-element in JS -- this stylesheet has no
+       way to know a given song's own base path. */
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
@@ -270,99 +189,63 @@
     font-size: 0.85rem;
   }
 
-  /* The 2 credit lines that used to live behind an [i] trigger's
-     hover popup on index.html itself -- moved here wholesale since
-     that trigger and its popup gymnastics are gone now (the guide
-     link and reverb picker that used to round out that popup to 4
-     lines live elsewhere now: the "?" help link, and index.html's own
-     reverb button next to "Texte"). Fixed, not part of the normal
-     document flow, since this page has no natural single footer row
-     the way index.html's own <footer> does -- padding matches that
-     one's (1rem), so the two land at roughly the same height. */
+  /* Fixed rather than normal flow -- this page has no <footer> the way
+     index.html does. */
   .manage-footer {
     border-top: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
     font-size: 0.8rem;
   }
 
   .manage-footer-line {
-    gap: 0.4rem; /* right-justified, nowrap -- see utility classes on
-      the elements themselves; the text inside (<i>/<b>/plain) inherits
-      that nowrap, so a line too long for a narrow viewport overflows
-      past its own left edge instead of wrapping or shrinking;
-      nothing here clips that, deliberately. */
+    gap: 0.4rem;
   }
 
   .manage-footer-line .credit-link {
     flex: 0 0 auto;
     width: 13px;
     height: 13px;
-    /*color: var(--parchment);*/
   }
   .manage-footer-line .credit-link svg { width: 100%; height: 100%; }
 </style>
 
 
 <body>
-  <!--
-  -->
   <header class="d-flex align-items-baseline gap-4 py-3 px-4">
     <h1 class="m-0 fw-semibold">Gérer mes enregistrements
     </h1>
     <a class="help-link d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none fw-semibold" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
   </header>
-  <!-- p id="hint">Chaque piste non muette ci-contre (chant original compris) sera jouée, superposée aux autres, lors de la lecture sur la page du karaoké. Le bouton de la page du karaoké reste un réglage à part, indépendant de ce qui est coché ici.</p -->
-  <!-- overflow-x-hidden is belt-and-braces -- percentages below should
-       never add up to more than 100%, but this guarantees no
-       horizontal scrollbar ever appears even if rounding came out a
-       hair over. Only the x-axis: vertical scrolling is the page's
-       own (see body's own padding-bottom, reserving room for
-       .manage-footer), not this element's. -->
+  <!-- overflow-x-hidden only -- vertical scrolling is the page's own (see body's padding-bottom). -->
   <div class="timeline-scroll overflow-x-hidden">
     <div id="tracks" style="margin-left: .5rem;"></div>
   </div>
 
   <footer class="manage-footer fixed-bottom d-flex flex-column py-3 px-4">
-    <!-- Song-specific credits (Wikipedia, background photo, ...) --
-         filled in from the embedding song's own KARAOKE_CONFIG.credits,
-         see the script below. Empty here since this file is shared by
-         every song, not just this one. -->
+    <!-- Song-specific credits filled in from KARAOKE_CONFIG.credits below. -->
     <div id="songCredits"></div>
     <div class="manage-footer-line d-flex align-items-center justify-content-end text-nowrap"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link d-inline-flex" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
   </footer>
 </body>
-  
+
   <script src="db.js"></script>
 <script>
-  // Embedded in index.html's own offcanvas (see record.js), not just
-  // opened standalone -- its own header already shows this same title
-  // and a close button, making both this page's own <h1> and
-  // "Retour au karaoké" (which would otherwise navigate the iframe to
-  // index.html, nesting the whole site inside itself) redundant, so
-  // the whole <header> goes rather than just the link.
+  // Embedded in index.html's own offcanvas (record.js) -- that offcanvas
+  // already shows a title and close button, so this page's own <header>
+  // (including "Retour au karaoké", which would otherwise nest the whole
+  // site inside the iframe) is redundant there.
   if (window.self !== window.top) {
     const headerEl = document.querySelector('header');
-    // 'important' here isn't optional -- <header> carries Bootstrap's
-    // own d-flex utility class (display:flex !important), which a
-    // plain inline style.display can never win against, !important or
-    // not; only an inline declaration that's ALSO !important outranks
-    // it (same origin+importance tier as d-flex's own rule, but an
-    // inline declaration always wins any specificity tie within it).
+    // !important needed: <header> carries Bootstrap's own d-flex
+    // (display:flex !important), which only an equally-important inline
+    // declaration can beat.
     if (headerEl) headerEl.style.setProperty('display', 'none', 'important');
   }
 
-  // Same owner-resolution db.js's own KARAOKE_OWNER uses (duplicated,
-  // not shared across the two <script> tags/files -- a one-line
-  // computation isn't worth a cross-file dependency for) -- this page
-  // itself never has a KARAOKE_CONFIG of its own, only ever the
-  // embedding song's.
+  // This page never has its own KARAOKE_CONFIG, only ever the embedding song's.
   const songConfig = (window.KARAOKE_CONFIG ? window : window.parent).KARAOKE_CONFIG || {};
 
-  // Song-specific credits (Wikipedia, background photo, ...) -- see
-  // #songCredits' own comment in the markup. Each entry's own label is
-  // raw HTML (it needs <i>/<b> here and there, e.g. a song title in
-  // italics), not textContent -- same trust level as this whole page's
-  // own markup, authored by whoever wrote that song's own index.html,
-  // never end-user input.
+  // credit.label is raw HTML (may contain <i>/<b>), same trust level as
+  // the rest of this page's markup -- authored by the song's own index.html, not user input.
   (songConfig.credits || []).forEach(credit => {
     const line = document.createElement('div');
     line.className = 'manage-footer-line d-flex align-items-center justify-content-end text-nowrap';
@@ -370,27 +253,16 @@
     document.getElementById('songCredits').appendChild(line);
   });
 
-  // body's own padding-bottom (see its CSS) is a fallback sized for
-  // the common case (just the Réverbérations line, or one song credit
-  // plus it) -- a song with more credits than that (the forEach just
-  // above) makes .manage-footer taller than that guess, and being
-  // position:fixed, it would then overlap the last track row instead
-  // of leaving room for it. Measuring the footer's own rendered height
-  // here, now that every credit line it'll ever have is already in the
-  // DOM, replaces the guess with the actual number for THIS song,
-  // whatever its own credit count turns out to be. No ResizeObserver
-  // needed to keep watching it afterward: every line is text-nowrap
-  // (see its own CSS), so nothing here ever reflows to a different
-  // height once laid out, including on a later window resize.
+  // Replaces body's own fallback padding-bottom with this song's actual
+  // footer height, now that every credit line is in the DOM. No
+  // ResizeObserver needed afterward: every line is text-nowrap, so the
+  // footer's height never changes post-layout.
   const footerEl = document.querySelector('.manage-footer');
   if (footerEl) document.body.style.paddingBottom = `${footerEl.offsetHeight}px`;
 
   (async () => {
-    // Raster budget only -- how many actual pixels of waveform detail
-    // get decoded into a take's canvas -- not layout: every clip's
-    // on-screen position/size is a percentage of totalDuration (see
-    // renderRow), so the canvas is stretched to fit via CSS (.track-clip
-    // canvas { width:100% }) regardless of this number.
+    // Raster budget only, not layout -- every clip's position/size is a
+    // percentage of totalDuration; the canvas is stretched to fit via CSS.
     const NOMINAL_WIDTH = 1200;
     const tracksEl = document.getElementById('tracks');
 
@@ -408,11 +280,7 @@
       const width = canvas.width, height = canvas.height;
       const g = canvas.getContext('2d');
       g.clearRect(0, 0, width, height);
-      // Live --wave-color (every take here is a vocal recording), not a
-      // hardcoded hex -- a canvas fillStyle can't reference a CSS custom
-      // property directly, so this reads it from the computed style
-      // instead, same light/dark switching as the rest of this page's
-      // colors (see --wave-color's own :root/[data-bs-theme="dark"]).
+      // Canvas fillStyle can't reference a CSS custom property directly.
       g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wave-color').trim();
       const step = Math.max(1, Math.floor(channelData.length / width));
       const mid = height / 2;
@@ -430,12 +298,7 @@
       }
     }
 
-    // Same bucketing as record.js's own decodePeaks() -- the format
-    // index.html's renderVocalWaveforms() expects from a 'peaks'
-    // waveform (an array of [min, max] pairs). A plain duplicate
-    // of that math, not a shared import: there's no module system
-    // between these pages to share it through, and it's a handful of
-    // lines either way.
+    // Same bucketing as record.js's own decodePeaks() -- plain duplicate, no module system to share it through.
     function peaksFromChannelData(channelData, numBuckets) {
       const step = Math.max(1, Math.floor(channelData.length / numBuckets));
       const peaks = new Array(numBuckets);
@@ -468,18 +331,11 @@
       const rowEl = document.createElement('div');
       rowEl.className = 'track-row d-flex align-items-stretch' + (row.muted ? ' is-muted' : '');
 
-      // Column 1 -- see .track-select's own CSS. Always rendered, even
-      // when empty, so every row's column 2 (title, below) starts at
-      // the same x regardless.
       const selectCol = document.createElement('div');
       selectCol.className = 'track-select';
 
-      // Selection for the bulk actions above the list -- the original
-      // has no row there and no selection checkbox here, same as it
-      // has no delete button below. Nor does a take row get one when
-      // it's the ONLY personal take (canBulkSelect false, see the call
-      // site): there's nothing to bulk-select against, same reasoning
-      // as .bulk-row itself staying hidden in that case.
+      // No checkbox for the Original row, nor for a take that's the ONLY
+      // personal take (canBulkSelect false) -- nothing to bulk-select against.
       let selectInput = null;
       if (!isVocals && canBulkSelect) {
         selectInput = document.createElement('input');
@@ -491,8 +347,6 @@
       }
       rowEl.appendChild(selectCol);
 
-      // Column 2 -- title + mute/delete controls, see .track-label's
-      // own CSS.
       const label = document.createElement('div');
       label.className = 'track-label d-flex flex-column';
 
@@ -504,13 +358,7 @@
       const controls = document.createElement('div');
       controls.className = 'track-controls d-flex align-items-center';
 
-      // Assigned once decoded, further down -- isVocals never gets
-      // one (it has no blob of its own to decode; index.html already
-      // has its own waveform_vocal.png regardless). Declared up here,
-      // not where it's actually decoded, purely so applyMuted's own
-      // closure below can see it: by the time a real click ever calls
-      // applyMuted (after this whole function has long since
-      // returned), it's populated either way.
+      // Populated once decoded, below -- declared here so applyMuted's closure can see it later.
       let decodedBuffer = null;
 
       const muteBtn = document.createElement('button');
@@ -523,26 +371,13 @@
         muteBtn.setAttribute('aria-label', muted ? 'Rendre audible' : 'Couper le son');
         muteBtn.querySelector('use').setAttribute('href', muted ? 'svg/icons.svg#icon-muted' : 'svg/icons.svg#icon-audible');
         rowEl.classList.toggle('is-muted', muted);
-        // Same-origin iframe, so this is a direct call, not postMessage
-        // -- updates index.html's own waveform immediately instead of
-        // leaving it to notice only once this offcanvas closes (see
-        // record.js's own syncTracksFromStorage(), which calls this
-        // same API for the exact same reason, just on a delay). Guarded
-        // for the standalone-tab case, where there's no parent page to
-        // reach -- KaraokeDB.put(row) below is still this row's only
-        // persistence either way.
+        // Same-origin iframe -- direct call, not postMessage. Updates
+        // index.html's waveform immediately instead of waiting for
+        // record.js's own syncTracksFromStorage() on offcanvas close.
         const parentKaraoke = window.parent.Karaoke;
         parentKaraoke?.setVocalTrackMuted?.(row.id, muted);
-        // index.html only ever learns a track's waveform from a fresh
-        // recording (record.js's own onRecorderStopped()) or from
-        // syncTracksFromStorage() on offcanvas close -- a track that
-        // was muted at every sync so far never got decoded there, so
-        // the mute toggle above would otherwise flip t.muted with
-        // nothing yet to actually draw. decodedBuffer is already
-        // decoded (for this row's own clip, just above) regardless of
-        // mute state, so supplying it here costs nothing extra and
-        // keeps index.html's copy current without waiting for a close
-        // that may not come for a while.
+        // A track muted at every sync so far never got decoded on the
+        // parent side -- supply it now since decodedBuffer is already available.
         if (decodedBuffer) {
           parentKaraoke?.setVocalTrackWaveform?.(row.id, {
             type: 'peaks',
@@ -568,13 +403,9 @@
         del.addEventListener('click', async () => {
           if (!confirm('Supprimer cet enregistrement ?')) return;
           await KaraokeDB.remove(row.id);
-          window.parent.Karaoke?.removeVocalTrack?.(row.id); // same reasoning as applyMuted's own call -- see there
+          window.parent.Karaoke?.removeVocalTrack?.(row.id);
           rowEl.remove();
-          onSelectChange && onSelectChange(); // same callback the
-            // checkbox's own 'change' uses -- refreshBulkControls, on
-            // the bulk-row side, needs to know about this deletion too
-            // (not just a selection change), since it's what hides
-            // .bulk-row once only one personal take is left to act on.
+          onSelectChange && onSelectChange(); // refreshBulkControls also needs to know about a deletion, not just a selection change
         });
         controls.appendChild(del);
       }
@@ -592,15 +423,10 @@
         const dur = await loadDuration(KaraokeDB.VOCALS_URL);
         clip.style.left = `${(row.offset / totalDuration) * 100}%`;
         clip.style.width = `${Math.max(0.2, (dur / totalDuration) * 100)}%`;
-        // A colored silhouette (.wave-fill, see its own CSS), not a
-        // directly-displayed <img> -- waveform_vocal.png is a real file
-        // with its own baked-in color, same fix as index.html's own
-        // #instrumentalWaveformMask: mask-image paints --voice-wave
-        // through the PNG's own alpha channel instead. mask-image
-        // itself (not in the stylesheet, see .wave-fill's own CSS) is
-        // set here, against KaraokeDB.SONG_BASE -- the fixed filename
-        // every song's own folder is expected to provide, but at a
-        // path this (shared) stylesheet has no way to know on its own.
+        // Colored silhouette (.wave-fill), not a directly-displayed
+        // <img> -- mask-image paints --wave-color through the PNG's
+        // alpha channel, set here against KaraokeDB.SONG_BASE since the
+        // shared stylesheet has no way to know this song's own path.
         const fill = document.createElement('div');
         fill.className = 'wave-fill w-100 h-100 d-block';
         const waveformUrl = `url(${KaraokeDB.SONG_BASE}waveform_vocal.png)`;
@@ -636,53 +462,33 @@
     await renderRow(vocalsRow, totalDuration);
 
     if (!takeRows.length) {
-      // After the Original row, not before it -- tracksEl.after(), not
-      // insertBefore(tracksEl): a sibling of #tracks placed before it
-      // would land above Original too, not just above the (absent)
-      // personal takes this message is actually about.
       const empty = document.createElement('p');
       empty.className = 'empty p-4';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
-      tracksEl.after(empty);
+      tracksEl.after(empty); // after the Original row, not before #tracks
     }
 
     const takeRefs = [];
-    // Only ever acts on refs still actually in the list -- a take
-    // deleted individually since page load is skipped rather than
-    // (via its own still-referenced row object) written back to
-    // storage and resurrected.
+    // A take deleted individually since page load is skipped, not resurrected.
     const live = () => takeRefs.filter(r => r.rowEl.isConnected);
 
-    // Set below, only when bulk controls actually exist (more than
-    // one take) -- renderRow's own per-row delete/select callbacks
-    // call this indirection rather than a bulk-controls function
-    // directly, so take rows still render fine (just this stays
-    // undefined) when there's exactly one, with no .bulk-row built at
-    // all (see the gate just below).
+    // Set below only when bulk controls actually exist (more than one take).
     let onTakeChange;
-    // Likewise only set once .bulk-row actually exists -- checkEmpty()
-    // below (called after EVERY delete, individual or bulk, regardless
-    // of whether .bulk-row was ever built) needs to know whether
-    // there's one to replace once the last personal take is gone.
+    // Likewise only set once .bulk-row exists -- checkEmpty() needs to know
+    // whether there's one to replace once the last personal take is gone.
     let bulkRowEl = null;
 
-    // Shared by every way a take can be deleted (this row's own button,
-    // see renderRow, and the bulk-delete button below) -- neither used
-    // to check this on its own, so deleting the very last personal take
-    // left no message at all unless it happened to go through the bulk
-    // button specifically (the only path that used to check for it).
+    // Shared by every delete path (row's own button, bulk-delete below).
     function checkEmpty() {
       if (live().length) return;
       const empty = document.createElement('p');
       empty.className = 'empty p-4';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
       if (bulkRowEl) {
-        bulkRowEl.replaceWith(empty); // in place of .bulk-row itself --
-          // it has no further purpose once every personal take is gone
+        bulkRowEl.replaceWith(empty);
         bulkRowEl = null;
       } else {
-        tracksEl.after(empty); // same placement as the no-takes-at-all
-          // case above: after the Original row, not before #tracks
+        tracksEl.after(empty);
       }
     }
 
@@ -692,15 +498,11 @@
       bulkRow.className = 'bulk-row d-flex align-items-center';
 
       const selectAllLabel = document.createElement('label');
-      // track-select here too -- same fixed-width column as every
-      // row's own checkbox (see .track-select's own CSS), so this
-      // "select all" checkbox lines up with the ones it governs.
       selectAllLabel.className = 'bulk-select-all track-select d-inline-flex align-items-center';
       const selectAllInput = document.createElement('input');
       selectAllInput.type = 'checkbox';
       selectAllInput.className = 'form-check-input';
       selectAllLabel.appendChild(selectAllInput);
-      // selectAllLabel.appendChild(document.createTextNode('Tout sélectionner'));
 
       const bulkMuteBtn = document.createElement('button');
       bulkMuteBtn.type = 'button';
@@ -721,34 +523,18 @@
       const selected = () => live().filter(r => r.selectInput && r.selectInput.checked);
 
       function refreshBulkControls() {
-        // Bulk actions only make sense with more than one personal
-        // take to act on at once -- a single individual delete (see
-        // its own callback above) or a bulk delete (below) can bring
-        // the count down to exactly that, at which point this row
-        // hides itself rather than linger as a "bulk" control over a
-        // list of one.
+        // Bulk actions only make sense with more than one take -- hide once the count drops to 1.
         const remaining = live();
         const shouldHide = remaining.length <= 1;
-        bulkRow.hidden = shouldHide; // semantics/AT, same as always --
-          // but bulkRow's own d-flex utility class (display:flex
-          // !important) outranks the [hidden] attribute's plain,
-          // non-important display:none from the UA stylesheet (the
-          // same fight the <header>-hiding script above this one had
-          // to win with setProperty(...,'important')), so the
-          // attribute alone wouldn't actually hide it -- this inline
-          // override, removed again once shouldHide is false so
-          // d-flex can resume showing it, is what actually does.
+        bulkRow.hidden = shouldHide;
+        // bulkRow's own d-flex (!important) outranks the plain [hidden]
+        // UA-stylesheet rule, so this inline override is what actually hides it.
         if (shouldHide) {
           bulkRow.style.setProperty('display', 'none', 'important');
         } else {
-          bulkRow.style.removeProperty('display'); // lets d-flex resume
+          bulkRow.style.removeProperty('display');
         }
-        // Same rule applied to the last take itself: with nothing left
-        // to bulk-select against, its own checkbox goes too (see
-        // renderRow's own canBulkSelect, which only ever kept it off
-        // in the first place for a row that started out as the only
-        // one -- this is that same removal, just reached by deletion
-        // instead).
+        // Same rule for the last remaining take's own checkbox: nothing left to bulk-select against.
         if (remaining.length === 1 && remaining[0].selectInput) {
           remaining[0].selectInput.closest('.track-select').replaceChildren();
           remaining[0].selectInput = null;
@@ -788,9 +574,9 @@
           r.rowEl.remove();
         }
         checkEmpty();
-        if (!bulkRowEl) return; // checkEmpty just replaced it -- nothing left to refresh
+        if (!bulkRowEl) return;
         selectAllInput.checked = false;
-        refreshBulkControls(); // hides .bulk-row itself once live().length <= 1
+        refreshBulkControls();
       });
     }
 
