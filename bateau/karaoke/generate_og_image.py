@@ -99,6 +99,12 @@ def shoot(url: str, *, width, height, zoom, seek_seconds, wait_seconds, use_seek
             viewport={"width": eff_width, "height": eff_height},
             device_scale_factor=zoom,
         )
+        # Matches index.html's own forcedTheme localStorage key, read by its
+        # inline <head> script before first paint -- an init script (not a
+        # post-load page.evaluate) so dark mode is already in effect for
+        # that very first paint, regardless of the machine's own OS/browser
+        # color-scheme preference.
+        page.add_init_script("localStorage.setItem('forcedTheme', 'dark')")
         page.goto(url, wait_until="load")
         page.wait_for_function(
             "() => { const a = document.getElementById('audio');"
@@ -130,13 +136,17 @@ def main():
     p.add_argument(
         "--seek-seconds",
         type=float,
-        default=37,
+        # Bar 92 (textStartBar 9 + line index 83), the start of verse 84,
+        # "Je regrette l'Europe aux anciens parapets !" -- computed from
+        # KARAOKE_CONFIG's own bar1Time/lastBarTime, not the audio file
+        # directly.
+        default=318.48,
         help="audio.currentTime to jump to (nginx path only)",
     )
     p.add_argument(
         "--wait-seconds",
         type=float,
-        default=37,
+        default=318.48,
         help="real-time playback duration before pausing (local-server fallback only)",
     )
     p.add_argument(
