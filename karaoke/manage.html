@@ -21,20 +21,20 @@
 <title>Gérer les enregistrements</title>
 
 <style>
-  /* --ink/--parchment/--parchment-dim match karaoke.css's own :root.
+  /* --parchment/--ink/--parchment-dim match karaoke.css's own :root.
      --wave-color is this page's own waveform fill, deliberately NOT tied
      to the embedding song's own --wave-color (used to be, but that
      value is tuned for a photo background and went invisible here). */
   :root {
-    --ink: #efe8d6;
-    --parchment: #221a0f;
+    --parchment: #efe8d6;
+    --ink: #221a0f;
     --parchment-dim: #7a6f58;
     --wave-color: #000;
   }
 
   [data-bs-theme="dark"] {
-    --ink: #0a0e16;
-    --parchment: #e8dfc8;
+    --parchment: #0a0e16;
+    --ink: #e8dfc8;
     --parchment-dim: #8c836a;
     --wave-color: #fff;
   }
@@ -64,11 +64,11 @@
     z-index: 5;
     width: 1.5rem;
     height: 1.5rem;
-    border: 1px solid color-mix(in srgb, var(--parchment) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
     font-size: 0.8rem;
     cursor: pointer;
   }
-  .help-link:hover { border-color: var(--parchment); }
+  .help-link:hover { border-color: var(--ink); }
 
   /* Column 1 of the 3-column row grid: just the selection checkbox (or
      nothing, for the Original row). Sticky at the grid's own left edge;
@@ -95,7 +95,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    border-right: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
+    border-right: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
   }
 
   .track-title {
@@ -192,7 +192,7 @@
   /* Fixed rather than normal flow -- this page has no <footer> the way
      index.html does. */
   .manage-footer {
-    border-top: 1px solid color-mix(in srgb, var(--parchment) 15%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
     font-size: 0.8rem;
   }
 

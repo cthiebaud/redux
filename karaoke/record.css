@@ -1,5 +1,5 @@
 /* "Record yourself" feature -- entirely optional add-on, self-contained
-   (prefixed rec-, reuses --parchment-dim/--parchment). Dropping it means
+   (prefixed rec-, reuses --parchment-dim/--ink). Dropping it means
    deleting this file plus record.js, db.js, manage.html and their tags. */
 
 .rec-arm-btn {
@@ -17,7 +17,7 @@
   height: var(--play-row-icon-size);
   display: block;
   fill: currentColor; /* icon-record carries no fill of its own */
-  color: #7a2e29; /* dimmed/not-armed red, not a color-mix with --ink (read wrong in both themes) */
+  color: #7a2e29; /* dimmed/not-armed red, not a color-mix with --parchment (read wrong in both themes) */
   transition: color 0.15s ease;
 }
 

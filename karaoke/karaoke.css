@@ -1,10 +1,10 @@
 /* Shared engine stylesheet -- every song links this, no song content here.
-   --ink/--parchment/--parchment-dim are this engine's own fixed identity;
+   --parchment/--ink/--parchment-dim are this engine's own fixed identity;
    a song's own index.html supplies everything else (phase tints, track
    colors, mask-image paths). */
 :root {
-  --ink: #efe8d6;
-  --parchment: #221a0f;
+  --parchment: #efe8d6;
+  --ink: #221a0f;
   --parchment-dim: #7a6f58;
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* Every icon inside .play-row (both #playContainer and #iconRail) reads
@@ -17,8 +17,8 @@
 }
 
 [data-bs-theme="dark"] {
-  --ink: #0a0e16;
-  --parchment: #e8dfc8;
+  --parchment: #0a0e16;
+  --ink: #e8dfc8;
   --parchment-dim: #8c836a;
 }
 
@@ -30,12 +30,12 @@
    their backdrop -- which is what actually makes every phase tint read
    darker in dark mode / lighter in light mode. */
 html.bg-image-visible[data-bs-theme="dark"] {
-  --tint-shade-color: rgba(0, 0, 0, 0.35);
+  --tint-shade-color: rgba(0, 0, 0, 0.50);
   --tint-shade-blend: multiply;
 }
 
 html.bg-image-visible[data-bs-theme="light"] {
-  --tint-shade-color: rgba(255, 255, 255, 0.35);
+  --tint-shade-color: rgba(255, 255, 255, 0.50);
   --tint-shade-blend: screen;
 }
 
@@ -50,7 +50,7 @@ html.bg-image-visible[data-bs-theme="light"] {
   body {
     display: flex;
     flex-direction: column;
-    background: var(--ink);
+    background: var(--parchment);
     transition: background-color 0.7s ease;
   }
 
@@ -84,7 +84,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: var(--ink); /* JS-set per bar, see render()/phaseToVar() */
+    background: var(--parchment); /* JS-set per bar, see render()/phaseToVar() */
     mix-blend-mode: color; /* takes .bg-image's own luminosity instead of a flat wash */
     opacity: var(--tint-opacity);
     transition: background-color 0.7s ease;
@@ -129,7 +129,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     font-family: 'Spectral', Georgia, serif;
     font-size: 1.5rem;
     letter-spacing: 0.14em;
-    color: var(--parchment);
+    color: var(--ink);
   }
 
   #title {
@@ -164,7 +164,7 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .phase-table th { color: var(--parchment-dim); }
-  .phase-table td { color: var(--parchment); }
+  .phase-table td { color: var(--ink); }
 
   /* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
   .phase-table col.col-quatrain { width: 6rem; }
@@ -223,7 +223,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
     grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
     row-gap: 0.5rem;
-    --wave-frame-color: color-mix(in srgb, var(--parchment) 30%, transparent);
+    --wave-frame-color: color-mix(in srgb, var(--ink) 30%, transparent);
     /* Single source of truth for .balance-thumb/#balanceSlider/
        .balance-center-dot/.playhead::before's own mask hole -- every one
        of those reads this (or --balance-center-dot-size) via calc()
@@ -240,7 +240,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     left: 50%;
     width: var(--balance-thumb-size);
     height: var(--balance-thumb-size);
-    color: var(--parchment); /* icon-periscope's own fill="currentColor" */
+    color: var(--ink); /* icon-periscope's own fill="currentColor" */
     top: calc((1 - var(--balance-t, 0.5)) * 100%); /* see applyBalance() */
     margin: calc(var(--balance-thumb-size) / -2 + 0.5px) 0 0 calc(var(--balance-thumb-size) / -2); /* centers without transform
       (a transform rounds independently of .balance-center-dot's own line);
@@ -315,22 +315,22 @@ html.bg-image-visible[data-bs-theme="light"] {
      bootstrap.min.css, so this wins at equal specificity. Hover/active
      intentionally repeat resting values (no hover affordance yet). */
   .btn {
-    --bs-btn-color: var(--parchment);
-    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-color: var(--ink);
+    --bs-btn-hover-bg: var(--parchment);
   }
 
   /* The one filled exception -- share modal's own Send button. */
   .btn-primary {
-    --bs-btn-color: var(--ink);
-    --bs-btn-bg: var(--parchment);
-    --bs-btn-border-color: var(--parchment);
+    --bs-btn-color: var(--parchment);
+    --bs-btn-bg: var(--ink);
+    --bs-btn-border-color: var(--ink);
     --bs-btn-hover-color: var(--bs-btn-color);
     --bs-btn-hover-bg: var(--bs-btn-bg);
     --bs-btn-hover-border-color: var(--bs-btn-border-color);
     --bs-btn-active-color: var(--bs-btn-color);
     --bs-btn-active-bg: var(--bs-btn-bg);
     --bs-btn-active-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-color: var(--ink);
+    --bs-btn-disabled-color: var(--parchment);
     --bs-btn-disabled-bg: var(--parchment-dim);
     --bs-btn-disabled-border-color: var(--parchment-dim);
   }
@@ -354,13 +354,13 @@ html.bg-image-visible[data-bs-theme="light"] {
      reverb button dims with it too. */
   .mute-btn.muted,
   #vocalHeaderCell.muted .mute-btn {
-    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
     text-decoration: line-through;
   }
 
   #vocalHeaderCell.muted .reverb-btn {
     color: var(--parchment-dim);
-    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
   #vocalHeaderCell {
@@ -381,7 +381,7 @@ html.bg-image-visible[data-bs-theme="light"] {
 
   .reverb-btn.reverb-off {
     color: var(--parchment-dim);
-    border-color: color-mix(in srgb, var(--parchment) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
   .reverb-btn svg {
@@ -408,7 +408,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     width: 15px;
     height: 15px;
     flex: 0 0 auto;
-    color: var(--parchment); /* always this -- muted state shown by icon shape, not dimming */
+    color: var(--ink); /* always this -- muted state shown by icon shape, not dimming */
   }
 
   .mute-icon svg {
@@ -487,8 +487,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     inset: 0;
     background: repeating-linear-gradient(
       45deg,
-      var(--parchment) 0px,
-      var(--parchment) 2.5px,
+      var(--ink) 0px,
+      var(--ink) 2.5px,
       transparent 2.5px,
       transparent 5px
     );
@@ -577,7 +577,7 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .play-overlay {
-    --bs-btn-bg: color-mix(in srgb, var(--ink) 55%, transparent);
+    --bs-btn-bg: color-mix(in srgb, var(--parchment) 55%, transparent);
     width: var(--play-size);
     height: var(--play-size);
     border-radius: 50%;
@@ -646,13 +646,13 @@ html.bg-image-visible[data-bs-theme="light"] {
     font-family: 'Bodoni Moda', 'Didot', Georgia, serif;
     font-optical-sizing: auto;
     font-weight: 500;
-    color: var(--parchment);
+    color: var(--ink);
     white-space: nowrap;
     letter-spacing: 0.01em;
     font-size: var(--uniform-size, 3rem);
   }
 
-  .facet.is-front .text { color: var(--parchment); }
+  .facet.is-front .text { color: var(--ink); }
 
   footer {
     display: flex;
@@ -680,7 +680,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     appearance: none;
     background: none;
     border: none;
-    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-bg: var(--parchment);
     --bs-btn-active-bg: transparent;
     --bs-btn-disabled-bg: transparent;
     display: flex;

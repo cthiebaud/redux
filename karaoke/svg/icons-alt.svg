@@ -215,7 +215,7 @@
   <!-- the moon shows while light, offering dark. -->
   <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
   <symbol id="icon-periscope" viewBox="0 0 512 375.46699" fill="currentColor">
-    <path fill="var(--ink)" fill-rule="evenodd" transform="translate(0 -136.533)" d="M256,494.933A170.667,170.667,0,1,1,256,153.6
+    <path fill="var(--parchment)" fill-rule="evenodd" transform="translate(0 -136.533)" d="M256,494.933A170.667,170.667,0,1,1,256,153.6
       A170.667,170.667,0,1,1,256,494.933M256,460.8A136.533,136.533,0,1,0,256,187.734
       A136.533,136.533,0,1,0,256,460.8"/>
     <path fill="var(--wave-frame-color)" transform="translate(0 -136.533)" d="M256,170.667c-84.693,0-153.6,68.907-153.6,153.6c0,14.916,2.244,29.295,6.221,42.931
