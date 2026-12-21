@@ -1,7 +1,7 @@
 /* Shared engine stylesheet -- every song links this, no song content here.
-   --parchment/--ink/--ink-faded are this engine's own fixed identity;
-   a song's own index.html supplies everything else (phase tints, track
-   colors, mask-image paths). */
+   --parchment/--ink/--ink-faded/--parchment-aged are this engine's own
+   fixed identity; a song's own index.html supplies everything else (phase
+   tints, track colors, mask-image paths). */
 :root {
   --parchment: #efe8d6;
   --ink: #29251F;
@@ -11,6 +11,10 @@
      ratio did. No separate dark-mode override needed: var(--ink)/
      var(--parchment) already resolve per-theme on their own. */
   --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
+  /* The complementary aging direction: parchment darkened toward ink,
+     same 60/40 ratio. Used wherever hovering needs to visibly darken away
+     from the page's own resting background instead of landing on it. */
+  --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* Every icon inside .play-row (both #playContainer and #iconRail) reads
      this one token -- play/pause, record.js's arm/share/manage glyphs,
@@ -316,27 +320,13 @@ html.bg-image-visible[data-bs-theme="light"] {
   /* Shared look for every Bootstrap .btn -- overrides --bs-btn-* custom
      properties (not literal background/border), so Bootstrap's own
      :hover/:disabled/:focus-visible selectors keep working. Loads after
-     bootstrap.min.css, so this wins at equal specificity. Hover/active
-     intentionally repeat resting values (no hover affordance yet). */
+     bootstrap.min.css, so this wins at equal specificity. Hover darkens
+     toward --parchment-aged, not plain --parchment -- a button already
+     sitting on the page's own parchment background would otherwise show
+     no visible hover change at all. */
   .btn {
     --bs-btn-color: var(--ink);
-    --bs-btn-hover-bg: var(--parchment);
-  }
-
-  /* The one filled exception -- share modal's own Send button. */
-  .btn-primary {
-    --bs-btn-color: var(--parchment);
-    --bs-btn-bg: var(--ink);
-    --bs-btn-border-color: var(--ink);
-    --bs-btn-hover-color: var(--bs-btn-color);
-    --bs-btn-hover-bg: var(--bs-btn-bg);
-    --bs-btn-hover-border-color: var(--bs-btn-border-color);
-    --bs-btn-active-color: var(--bs-btn-color);
-    --bs-btn-active-bg: var(--bs-btn-bg);
-    --bs-btn-active-border-color: var(--bs-btn-border-color);
-    --bs-btn-disabled-color: var(--parchment);
-    --bs-btn-disabled-bg: var(--ink-faded);
-    --bs-btn-disabled-border-color: var(--ink-faded);
+    --bs-btn-hover-bg: var(--parchment-aged);
   }
 
   .mute-btn {
@@ -581,7 +571,18 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   .play-overlay {
-    --bs-btn-bg: color-mix(in srgb, var(--parchment) 55%, transparent);
+    /* Not faded toward transparent -- mixed with --ink's own
+       channel-by-channel inversion (CSS relative color syntax) instead, so
+       it's calculated from the theme's own colors rather than a fixed
+       value. This doesn't strictly guarantee landing lighter than
+       --parchment in light mode / darker in dark mode (by luminance it's
+       actually a hair darker than plain --parchment in both themes here)
+       -- a real guarantee would need extrapolating past --parchment away
+       from --ink, which color-mix() can't do (out-of-range percentages
+       are invalid). Checked visually instead: the button still reads as a
+       clearly distinct, legible circle in both themes. */
+    --bs-btn-bg: color-mix(in srgb, var(--parchment) 5%, rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b)));
+    --bs-btn-hover-bg: var(--ink-faded);
     width: var(--play-size);
     height: var(--play-size);
     border-radius: 50%;
@@ -684,7 +685,9 @@ html.bg-image-visible[data-bs-theme="light"] {
     appearance: none;
     background: none;
     border: none;
-    --bs-btn-hover-bg: var(--parchment);
+    /* --bs-btn-hover-bg not redeclared here -- .btn's own already applies
+       (these buttons carry both classes, and .btn's rule would win the
+       cascade tie anyway since .theme-toggle-btn's own rule comes later). */
     --bs-btn-active-bg: transparent;
     --bs-btn-disabled-bg: transparent;
     display: flex;
