@@ -766,11 +766,24 @@ retargetIconSprite();
   audio.addEventListener('loadedmetadata', updateBarRange);
 
   const tracksEl = document.querySelector('.tracks');
+  const balanceCenterDotEl = document.getElementById('balanceCenterDot');
+  const WAVE_FRAME_TEE_WIDTH = 8; // px, matches .wave-frame-tee -- --balance-center-dot-size is 2x this
 
   function updatePlayhead() {
     const progress = audio.duration ? audio.currentTime / audio.duration : 0;
     tracksEl.style.setProperty('--pct', progress);
     document.documentElement.style.setProperty('--bg-pan-x', `${(1 - progress) * 100}%`);
+
+    // Clamps .balance-center-dot's own drawing to stop short of the tee
+    // marks' own 8px zone at #timelineMap's edges, so it never visually
+    // overlaps them as playback approaches either end.
+    const timelineRect = timelineMapEl.getBoundingClientRect();
+    const dotRect = balanceCenterDotEl.getBoundingClientRect();
+    const leftBound = timelineRect.left + WAVE_FRAME_TEE_WIDTH + 1;
+    const rightBound = timelineRect.right - WAVE_FRAME_TEE_WIDTH - 1;
+    const leftCut = Math.max(0, leftBound - dotRect.left);
+    const rightCut = Math.max(0, dotRect.right - rightBound);
+    balanceCenterDotEl.style.clipPath = `inset(0 ${rightCut}px 0 ${leftCut}px)`;
   }
 
   // Static horizontal section map (one color per phase) behind both waveform rows.

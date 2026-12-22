@@ -238,7 +238,7 @@ html.bg-image-visible[data-bs-theme="light"] {
        instead of its own hardcoded half-size, so resizing the periscope
        never again means hunting down every dependent value by hand. */
     --balance-thumb-size: 1.5rem;
-    --balance-center-dot-size: calc(var(--balance-thumb-size) + 0.3rem); /* wider than the thumb so it still shows when they coincide */
+    --balance-center-dot-size: 16px;
   }
 
   /* The periscope lens on #playhead, riding its horizontal position while
@@ -474,9 +474,9 @@ html.bg-image-visible[data-bs-theme="light"] {
     background: repeating-linear-gradient(
       45deg,
       var(--ink) 0px,
-      var(--ink) 2.5px,
-      transparent 2.5px,
-      transparent 5px
+      var(--ink) 2.25px,
+      transparent 2.25px,
+      transparent 3.75px
     );
     /* Punches a hole where .balance-thumb sits -- radius uses icon-periscope's
        own aspect ratio (375.46699/512), since the icon is letterboxed in its
