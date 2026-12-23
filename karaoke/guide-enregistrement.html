@@ -24,17 +24,15 @@
     gap: 0.1rem;
   }
 
-  /* icon-gear/icon-share/chevron-left/chevron-right carry no fill of
-     their own (see icons.svg's own top comment) -- set explicitly here
-     since this page follows the live theme, unlike its old fixed-light background. */
-  main .guide-icon, main .guide-icon-set svg, main .guide-arm-square {
-    background: var(--bs-secondary-bg);
-    padding: 1px;
-    width: 15px;
-    height: 15px;
-  }
-
+  /* icon-gear/icon-share/chevron-left/chevron-right/icon-record carry no
+     fill of their own (see icons.svg's own top comment) -- set explicitly
+     here since this page follows the live theme, unlike its old fixed-light
+     background. */
   main .guide-icon, main .guide-icon-set svg {
+    background: var(--bs-secondary-bg);
+    padding: 2px 4px;
+    width: 24px;
+    height: 18px;
     fill: currentColor;
   }
 
@@ -50,18 +48,14 @@
     content: " »"
   }
 
-  /* Matches the real arm indicator (record.js) directly -- a plain CSS
-     square, not an SVG icon. */
-  main .guide-arm-square {
-    display: inline-grid;
-    place-items: center;
+  :root {
+    --rec-armed-red: #e0453a; /* duplicated from record.css's own --rec-armed-red -- standalone doc, doesn't load record.css */
   }
 
-  main .guide-arm-square > span {
-    width: 9px;
-    height: 9px;
-    border-radius: 2px;
-    background: #e0453a;
+  /* record.css's armed-state red (.rec-arm-btn[aria-pressed="true"]) --
+     the guide always shows the armed look, never the dimmed default. */
+  main .guide-arm-red {
+    color: var(--rec-armed-red);
   }
 </style>
 

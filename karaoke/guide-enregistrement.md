@@ -5,7 +5,7 @@
 | Élément | Où le trouver | Rôle |
 |---|---|---|
 | <div class="guide-icon-set"><svg><use href="svg/icons.svg#icon-play"></use></svg><svg><use href="svg/icons.svg#icon-pause"></use></svg></div> | En bas à gauche, juste au-dessus du footer | Lance/mets en pause la lecture — **c'est aussi lui qui déclenche l'enregistrement** si le micro est armé |
-| <div  class="guide-arm-square"><span></span></div> | Juste au-dessus du bouton de lecture | Arme/désarme le micro. Clignote pendant l'enregistrement réel |
+| <svg class="guide-icon guide-arm-red"><use href="svg/icons.svg#icon-record"></use></svg> | Juste au-dessus du bouton de lecture | Arme/désarme le micro. Clignote pendant l'enregistrement réel |
 | <div class="guide-icon-set"><svg><use href="svg/icons.svg#icon-audible"></use></svg><svg><use href="svg/icons.svg#icon-muted"></use></svg></div> | En bas à gauche, boutons <span class="quote">Musique</span> et <span class="quote">Texte</span> | *Et je coupe le son* / *Et je remets le son* |
 | <svg class="guide-icon"><use href="svg/icons.svg#icon-reverb"></use></svg> | À côté du bouton <span class="quote">Texte</span> | Ouvre le menu des réverbérations (<span class="quote">Pas de réverb.</span> + liste triée du plus court au plus long effet, avec la durée affichée) — ne concerne que les prises enregistrées, pas la musique |
 | <svg class="guide-icon"><use href="svg/icons.svg#icon-gear"></use></svg> | En bas à gauche, juste en dessous du bouton de partage | Ouvre/ferme **Gérer mes enregistrements** : mute/unmute, supprimer ses prises |
@@ -15,7 +15,7 @@
 
 **Important** : utilise un casque ou des écouteurs pour enregistrer — sans ça, le micro capte aussi la musique qui sort des haut-parleurs.
 
-1. <div class="guide-arm-square"><span></span></div> **Arme** le micro (clique sur le carré rouge, juste au-dessus du bouton de lecture). Le micro est demandé à ce moment-là, pas encore utilisé.
+1. <svg class="guide-icon guide-arm-red"><use href="svg/icons.svg#icon-record"></use></svg> **Arme** le micro (clique sur le carré rouge, juste au-dessus du bouton de lecture). Le micro est demandé à ce moment-là, pas encore utilisé.
 2. <svg class="guide-icon"><use href="svg/icons.svg#icon-play"></use></svg> **Lance la lecture**. L'enregistrement démarre automatiquement avec la musique.
 3. <svg class="guide-icon"><use href="svg/icons.svg#icon-pause"></use></svg> **Mets en pause** : l'enregistrement s'arrête tout seul. Une seule prise par armement — pour réessayer, il faut réarmer.
 4. La prise est automatiquement **nettoyée** (silences au début/à la fin enlevés) et **réglée en volume** pour sonner aussi fort que la musique.

@@ -256,7 +256,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     pointer-events: none; /* #balanceSlider receives the actual drag */
     z-index: 21; /* above .balance-center-dot (3) when the two coincide */
   }
-
+  
   /* .readout's default home -- see updateReadoutPlacement(). */
   .tracks .readout {
     grid-column: 5;
@@ -474,7 +474,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     background: repeating-linear-gradient(
       45deg,
       var(--ink) 0px,
-      var(--ink) 2.25px,
+      var(--ink-faded) 2.25px,
       transparent 2.25px,
       transparent 3.75px
     );

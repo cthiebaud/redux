@@ -2,6 +2,10 @@
    (prefixed rec-, reuses --ink-faded/--ink). Dropping it means
    deleting this file plus record.js, db.js, manage.html and their tags. */
 
+:root {
+  --rec-armed-red: #e0453a; /* guide-enregistrement.html duplicates this one value -- standalone doc, see its own comment */
+}
+
 .rec-arm-btn {
   appearance: none;
   background: none;
@@ -22,7 +26,7 @@
 }
 
 .rec-arm-btn[aria-pressed="true"] .rec-arm-square {
-  color: #e0453a;
+  color: var(--rec-armed-red);
 }
 
 .rec-arm-btn.rec-recording .rec-arm-square {
