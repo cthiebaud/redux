@@ -215,19 +215,154 @@ retargetIconSprite();
   scrub.max = TOTAL_BARS; // widened once real extent known, see updateBarRange()
 
   // ---- the N-sided drum ----
+  //
+  // Geometry overview (everything below derives from these few facts):
+  //  - .stage owns ALL placement (padding on all 4 sides); .cylinder/
+  //    .facet carry none of their own -- see karaoke/CLAUDE.md.
+  //  - A facet's rotation is rotateX(-d*UNIT deg) translateZ(RADIUS) --
+  //    the front one (d=0) sits flat at depth RADIUS, magnified by
+  //    frontScale = PERSPECTIVE/(PERSPECTIVE-RADIUS); off-center ones
+  //    tilt, projecting their two edges differently.
+  //  - RADIUS is always proportional to font size (RADIUS_PER_SIZE), so
+  //    every "does X fit at this size" question reduces to a closed-form
+  //    solve: screenPosition(size) is linear-over-linear in size (same
+  //    shape for every constraint below), never needing iteration.
+  //  - Final font size = min(widthDrivenSize, heightDrivenSize) -- no
+  //    fixed aspect ratio, each axis solved independently.
   const N = 12;
   const UNIT = 360 / N;
   const HALF = N / 2;
   const PERSPECTIVE = 4200; // keep in sync with CSS `perspective` on main
   document.documentElement.style.setProperty('--persp', PERSPECTIVE + 'px');
 
-  let FACET_H = 150; // placeholder; updateCylinderGeometry() sets the real value
-  let RADIUS = FACET_H / (2 * Math.tan(Math.PI / N));
   const FACET_H_RATIO = 3.2;
+  const K = Math.tan(Math.PI / N); // FACET_H/2 = K * RADIUS
+  const RADIUS_PER_SIZE = FACET_H_RATIO / (2 * K); // RADIUS = RADIUS_PER_SIZE * size
 
-  // Uniform font size computed from the longest of the 100 lines, so every
-  // facet uses the same size and the vertical rhythm stays proportional.
-  function computeUniformFontSize() {
+  let FACET_H = 150; // placeholder; updateCylinderGeometry() sets the real value
+  let RADIUS = FACET_H / (2 * K);
+
+  function radiusForSize(size) { return size * RADIUS_PER_SIZE; }
+  function frontScaleForRadius(radius) { return PERSPECTIVE / (PERSPECTIVE - radius); }
+
+  // #playContainer (arm/play/manage, bottom-left of .stage) and #iconRail
+  // (theme/bg toggles, bottom-right -- zero-size while hidden behind
+  // ?rail=, so naturally contributes no reserve then) each independently
+  // push .stage's own padding out on their side, ONLY when the legible
+  // text row actually overlaps them -- geometry-driven, not a screen-size
+  // breakpoint. This is what makes .stage's left/right padding (normally
+  // equal) asymmetric when only one obstacle is actually in the way; the
+  // resulting off-center .cylinder is what --stage-offset-x compensates
+  // for, below.
+  let leftObstacleReserve = 0;
+  let rightObstacleReserve = 0;
+
+  function obstacleOverlapsTextRow(el, y) {
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    const { min, max } = legibleArcScreenYRange();
+    return (y + max) >= rect.top && (y + min) <= rect.bottom;
+  }
+
+  // The reserved footprint is the element's own CSS margin (its real
+  // declared gap toward the text -- #playContainer's margin-right,
+  // #iconRail's margin-left, karaoke.css) PLUS its border-box width, not
+  // just the width: margin isn't part of getBoundingClientRect() at all,
+  // so without this the drum would grow right back to touching it again.
+  function obstacleFootprint(el) {
+    const style = getComputedStyle(el);
+    return el.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+  }
+
+  // Called from updatePlayY() below, same y (where the front facet's
+  // text actually sits) it just computed. FACET_H here is possibly a
+  // stale value from the previous pass (this runs before
+  // updateCylinderGeometry() each time) -- same one-pass-behind
+  // convergence updateCylinderGeometry() itself uses between resizes.
+  function updateObstacleReserves(y) {
+    const playContainerEl = document.getElementById('playContainer');
+    const iconRailEl = document.getElementById('iconRail');
+    leftObstacleReserve = obstacleOverlapsTextRow(playContainerEl, y) ? obstacleFootprint(playContainerEl) : 0;
+    rightObstacleReserve = obstacleOverlapsTextRow(iconRailEl, y) ? obstacleFootprint(iconRailEl) : 0;
+  }
+
+  // Facets past this |d| are too faint/culled to matter (see the N=12
+  // discussion: only d in [-2,2] are legibly visible) -- so only THOSE
+  // need to fit within .cylinder's available height, not the whole drum.
+  const LEGIBLE_D_MAX = 2;
+
+  // Largest RADIUS for which the legible arc's own top/bottom edge stays
+  // within availableHalfHeight of .cylinder's center. Unlike the front
+  // facet's width overflow (symmetric, cheap), a TILTED facet's two edges
+  // project differently under perspective, so each of the 4 combinations
+  // (d = +/-LEGIBLE_D_MAX, top/bottom edge) is solved separately; the
+  // smallest (most restrictive) RADIUS wins. Closed form (screenY(R) =
+  // C1*R*P / (P - C2*R) is linear-over-linear in R, solvable directly),
+  // verified against a brute-force binary search and against live-
+  // rendered facet rects (exact match, sub-pixel) before relying on it.
+  function maxRadiusForVerticalFit(availableHalfHeight) {
+    let minR = Infinity;
+    for (const d of [LEGIBLE_D_MAX, -LEGIBLE_D_MAX]) {
+      const theta = -d * UNIT * Math.PI / 180; // matches rotateX(${-d*UNIT}deg) below
+      for (const sign of [1, -1]) { // the facet's local top/bottom edge
+        const c1 = sign * K * Math.cos(theta) - Math.sin(theta);
+        const c2 = sign * K * Math.sin(theta) + Math.cos(theta);
+        if (Math.abs(c1) < 1e-9) continue; // this edge never moves vertically regardless of R
+        const r = availableHalfHeight * PERSPECTIVE / (Math.abs(c1) * PERSPECTIVE + availableHalfHeight * c2);
+        if (r > 0 && r < minR) minR = r;
+      }
+    }
+    return minR;
+  }
+
+  // The legible arc's (d in [-LEGIBLE_D_MAX, LEGIBLE_D_MAX]) full
+  // vertical reach around --play-y, at the CURRENT RADIUS -- same per-
+  // edge trig as maxRadiusForVerticalFit() above, run forward (given R,
+  // where does it actually project?) rather than solved backward (given
+  // a target, what R fits?). A single line's own height (FACET_H) badly
+  // underestimates this: adjacent visible lines (d = +/-1, +/-2) reach
+  // further than the front line alone -- confirmed live: a non-front
+  // line was visibly overlapping #playContainer while a front-line-only
+  // check (the previous version of this function) said nothing was in
+  // the way at all.
+  function legibleArcScreenYRange() {
+    let min = 0, max = 0;
+    for (let d = -LEGIBLE_D_MAX; d <= LEGIBLE_D_MAX; d++) {
+      const theta = -d * UNIT * Math.PI / 180; // matches rotateX(${-d*UNIT}deg) below
+      for (const sign of [1, -1]) { // the facet's local top/bottom edge
+        const e = sign * K * RADIUS;
+        const yPrime = e * Math.cos(theta) - RADIUS * Math.sin(theta);
+        const zPrime = e * Math.sin(theta) + RADIUS * Math.cos(theta);
+        const screenY = yPrime * PERSPECTIVE / (PERSPECTIVE - zPrime);
+        if (screenY < min) min = screenY;
+        if (screenY > max) max = screenY;
+      }
+    }
+    return { min, max };
+  }
+
+  // Largest font size whose widest line's RENDERED (perspective-
+  // magnified, front-facet) width exactly fills availableWidth. Same
+  // linear-over-linear-in-size shape as maxRadiusForVerticalFit() above,
+  // solved the same way -- exact, not the 3-pass approximation this
+  // replaced (verified: matches that approximation's true converged
+  // value, computed with many more passes, to 6 decimal places).
+  function widthDrivenSize(availableWidth, widestLineAt100px) {
+    const w = widestLineAt100px / 100;
+    return availableWidth * PERSPECTIVE / (w * PERSPECTIVE + availableWidth * RADIUS_PER_SIZE);
+  }
+
+  // Converts maxRadiusForVerticalFit()'s RADIUS cap back to a font size.
+  function heightDrivenSize(availableHeight) {
+    return maxRadiusForVerticalFit(availableHeight / 2) / RADIUS_PER_SIZE;
+  }
+
+  // Width of the longest of the 100 lines at a fixed reference size, so
+  // every facet ends up the same uniform size and the vertical rhythm
+  // stays proportional. Pure DOM measurement, no geometry -- independent
+  // of font size itself, so computed once per call rather than inside
+  // solveFontSize()'s own (two-pass) loop.
+  function computeWidestLineAt100px() {
     const probe = document.createElement('div');
     probe.style.position = 'absolute';
     probe.style.visibility = 'hidden';
@@ -237,38 +372,121 @@ retargetIconSprite();
     probe.style.letterSpacing = '0.01em';
     probe.style.fontSize = '100px';
     document.body.appendChild(probe);
-    let widestLineAt100px = 0;
+    let widest = 0;
     for (const line of LINES) {
       probe.textContent = line;
-      widestLineAt100px = Math.max(widestLineAt100px, probe.scrollWidth);
+      widest = Math.max(widest, probe.scrollWidth);
     }
     document.body.removeChild(probe);
-
-    const leftReservedForPlayButton = parseFloat(getComputedStyle(document.querySelector('.facet')).paddingLeft) || 0;
-    const rightMargin = window.innerWidth * 0.09;
-    const availableWidth = window.innerWidth - leftReservedForPlayButton - rightMargin;
-    const fontSizeBeforePerspective = 100 * (availableWidth / widestLineAt100px);
-
-    // translateZ(RADIUS) magnifies the front facet by frontScale under
-    // `perspective` -- shrink up front so it lands back at the target size.
-    const frontScale = PERSPECTIVE / (PERSPECTIVE - RADIUS);
-    return fontSizeBeforePerspective / frontScale;
+    return widest;
   }
 
-  // Font size and FACET_H/RADIUS are mutually dependent; a few fixed-point
-  // passes converge it.
+  // How much vertical room the drum truly has without its own box
+  // exceeding <main>'s, measured from --play-y (where .stage's own
+  // transform: translateY() -- see updatePlayY() -- actually re-centers
+  // it, which generally ISN'T <main>'s center). .cylinder's own
+  // getBoundingClientRect().height can't answer this: with no top/bottom
+  // obstacle, it's simply <main>'s full height regardless of where the
+  // transform then shifts that box to -- so it's blind to the shift
+  // overrunning <main>'s nearer edge (confirmed: this is exactly what
+  // broke when the old flat 9% vertical floor was removed, since that
+  // floor's slack had been silently absorbing the shift). Measuring the
+  // distance to the NEARER of <main>'s two edges, not just taking the
+  // full height, is what correctly accounts for it.
+  function availableHeightAroundPlayY() {
+    const playY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--play-y'));
+    const mainRect = mainEl.getBoundingClientRect();
+    return 2 * Math.min(playY - mainRect.top, mainRect.bottom - playY);
+  }
+
+  // The largest font size satisfying BOTH constraints at once: the widest
+  // line's rendered width fits .cylinder's available width (box-model
+  // only, no transform involved for X, so .cylinder's own rendered width
+  // is already the correct, shift-safe measure -- unlike height, above),
+  // AND the legible arc fits its available height. .cylinder's own
+  // rendered width already reflects everything about where it's placed
+  // -- .stage's own padding (independent per side, so width may differ
+  // left/right) -- so this reads purely local geometry, no knowledge of
+  // window.innerWidth, margins or buttons needed here at all.
+  function solveFontSize(widestLineAt100px) {
+    const availableWidth = cylinderEl.getBoundingClientRect().width;
+    return Math.min(
+      widthDrivenSize(availableWidth, widestLineAt100px),
+      heightDrivenSize(availableHeightAroundPlayY())
+    );
+  }
+
+  // Sets .stage's left/right padding: each side independently ADDS the
+  // front facet's own intrinsic perspective overflow (a correctness
+  // floor, not a preference -- without it the front facet's flush-left
+  // text clips past .cylinder's own edge, equal on both sides since
+  // translateZ(RADIUS) widens it symmetrically past BOTH edges of
+  // .stage, present on every viewport, not just ones with an obstacle to
+  // clear) to that side's own obstacle reserve (updateObstacleReserves(),
+  // above) -- NOT Math.max()'d together. The obstacle's own footprint
+  // alone doesn't budget for the fact that whichever facet actually sits
+  // near it (not necessarily the front one) ALSO overflows past its own
+  // edge the same way the front one does, just by less -- confirmed
+  // live: a non-front line visibly encroached on #playContainer's own
+  // footprint when this was Math.max()'d. Adding the front's own
+  // (provably the LARGEST in the legible arc: z'(d,e) <= z'(0) always,
+  // for every d in [-2,2]) overflow as a blanket margin on top covers
+  // every other facet's smaller one too. No separate "breathing room"
+  // floor beyond that: the rule is maximize font size while avoiding 1
+  // and 2, not also leave a margin nobody asked for -- a flat percentage
+  // floor did that silently, and since it was usually wider than the
+  // actual obstacles, it was the one actually capping the font size, not
+  // real overlap.
+  function applyHorizontalReserve(intrinsicOverflow) {
+    const leftReserve = intrinsicOverflow + leftObstacleReserve;
+    const rightReserve = intrinsicOverflow + rightObstacleReserve;
+    document.documentElement.style.setProperty('--stage-reserve-left', `${leftReserve}px`);
+    document.documentElement.style.setProperty('--stage-reserve-right', `${rightReserve}px`);
+  }
+
+  // Two explicit passes, not an iterative "hope it converges" loop:
+  // intrinsic-overflow (above) needs RADIUS, which needs a font size,
+  // which needs the padding this function itself sets -- so pass 1 solves
+  // a provisional size with only the obstacle reserve applied
+  // (intrinsicOverflow=0), pass 2 computes the real intrinsic overflow
+  // from THAT result, applies the final padding, and re-solves once more
+  // against it. Two passes is enough: unlike the font-size formulas
+  // themselves (exact closed forms), intrinsic overflow only depends on
+  // size weakly, through frontScale.
   function updateCylinderGeometry() {
-    let size;
-    for (let i = 0; i < 3; i++) {
-      size = computeUniformFontSize();
-      FACET_H = size * FACET_H_RATIO;
-      RADIUS = FACET_H / (2 * Math.tan(Math.PI / N));
-    }
+    const widestLineAt100px = computeWidestLineAt100px();
+
+    // No top/bottom obstacle exists yet (header/.tracks aren't checked --
+    // see karaoke/CLAUDE.md's "known gap" note), so --stage-vertical-
+    // reserve has nothing to be set to: it stays at its CSS default
+    // (0px), same as --stage-reserve-left/-right would with no obstacle
+    // and no intrinsic overflow. The rule is maximize font size while
+    // avoiding 1 and 2, not also impose a margin nobody asked for.
+
+    applyHorizontalReserve(0);
+    let size = solveFontSize(widestLineAt100px);
+
+    const intrinsicOverflow = mainEl.getBoundingClientRect().width * (frontScaleForRadius(radiusForSize(size)) - 1) / 2;
+    applyHorizontalReserve(intrinsicOverflow);
+    size = solveFontSize(widestLineAt100px);
+
+    FACET_H = size * FACET_H_RATIO;
+    RADIUS = radiusForSize(size);
     document.documentElement.style.setProperty('--uniform-size', size + 'px');
     facets.forEach(f => {
       f.el.style.height = FACET_H + 'px';
       f.el.style.marginTop = (-FACET_H / 2) + 'px';
     });
+
+    // .cylinder's rendered center no longer coincides with <main>'s
+    // whenever the two sides above differ -- keeps the 3D vanishing
+    // point aimed at wherever that actually is. Measured, not derived
+    // algebraically, so it stays correct regardless of exactly how the
+    // padding was set.
+    const mainRect = mainEl.getBoundingClientRect();
+    const cylinderRect = cylinderEl.getBoundingClientRect();
+    const offsetX = (cylinderRect.left + cylinderRect.width / 2) - (mainRect.left + mainRect.width / 2);
+    document.documentElement.style.setProperty('--stage-offset-x', `${offsetX}px`);
   }
 
   const facets = [];
@@ -618,7 +836,8 @@ retargetIconSprite();
       }
       normalizeTargetRms = Math.sqrt(sumSquares / count);
       recomputeNormalizeGain();
-    });
+    })
+    .catch(() => {}); // network hiccup etc. -- normalizeTargetRms keeps its placeholder above
   function recomputeNormalizeGain() {
     let maxRms = 0;
     vocalTracks.forEach((t, id) => {
@@ -1030,6 +1249,11 @@ retargetIconSprite();
   // Click/drag anywhere in the timeline map seeks to that position.
   const timelineMapEl = document.getElementById('timelineMap');
   function seekFromClientX(clientX, instant = false) {
+    // audio.duration is NaN until metadata loads -- e.g. a network hiccup
+    // (seen live: ERR_CONNECTION_REFUSED on the mp3s). frac * NaN would
+    // otherwise propagate all the way to audio.currentTime = NaN, which
+    // throws instead of silently no-op'ing.
+    if (!Number.isFinite(audio.duration)) return;
     const rect = timelineMapEl.getBoundingClientRect();
     const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     stepTo(frac >= 1 ? NAV_MAX : barAtTime(frac * audio.duration), { instant });
@@ -1136,22 +1360,29 @@ retargetIconSprite();
 
     // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
+
+    updateObstacleReserves(y);
   }
 
   function handleResize() {
+    // updatePlayY() first: it triggers updateObstacleReserves(), which
+    // updateCylinderGeometry()'s own computeUniformFontSize() reads
+    // indirectly (.cylinder's own width, narrowed by .stage's padding-
+    // left/right) to size text around whatever space just got reserved.
+    updatePlayY();
     updateCylinderGeometry();
     render(currentBar);
     updateReadoutPlacement();
     layoutTimelineMap();
     updatePlayhead();
     updateBgTintClip();
-    updatePlayY();
   }
   window.addEventListener('resize', handleResize);
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', handleResize);
   }
 
+  updatePlayY();
   updateCylinderGeometry();
   render(0);
   updateReadoutPlacement();
@@ -1160,7 +1391,6 @@ retargetIconSprite();
   updateBarRange();
   updatePlayhead();
   updateBgTintClip();
-  updatePlayY();
 
   // ---- global keyboard shortcuts: one listener for all of them. Space is
   // unconditional (no focus-based exception). reverbPickerActive() backs
