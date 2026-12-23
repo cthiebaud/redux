@@ -19,9 +19,20 @@ renders at a proportionally smaller viewport and supersamples back up
 to --width x --height, so layout reflows the way real zoom does
 instead of the page just getting cropped.
 
+Every CLI flag below has a concrete, hardcoded default matching the live
+page's own out-of-the-box behavior (never "whatever was left over from a
+previous run") -- each invocation launches a brand new, throwaway browser
+profile anyway, and the page's own URL always carries `?reset=1` on top of
+that, wiping this song's own localStorage prefs and IndexedDB recordings
+before anything else runs. There is no flag to opt out of that: this
+script's whole point is a reproducible still frame, not a snapshot of
+whatever state a real visitor left behind.
+
 Usage:
     python3 generate_og_image.py
+    python3 generate_og_image.py --quatrain 10
     python3 generate_og_image.py --seek-seconds 37 --zoom 1.1
+    python3 generate_og_image.py --mute-vocal --bg-tint --balance 70
 """
 import argparse
 import http.client
@@ -35,6 +46,13 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 NGINX_BASE = "http://localhost:2021/bateau/karaoke"
+
+# Bar 92 (textStartBar 9 + line index 83), the start of verse 84, "Je
+# regrette l'Europe aux anciens parapets !" -- computed from
+# KARAOKE_CONFIG's own bar1Time/lastBarTime, not the audio file directly.
+# Shared by --seek-seconds and --wait-seconds so both paths (nginx/local
+# fallback) land on the same frame by default.
+DEFAULT_SEEK_SECONDS = 318.48
 
 
 def nginx_reachable() -> bool:
@@ -78,7 +96,36 @@ def serve_locally(directory: Path, port: int) -> socketserver.TCPServer:
     return httpd
 
 
-def shoot(url: str, *, width, height, zoom, seek_seconds, wait_seconds, use_seek, raw_png):
+# Mirrors karaoke.js's own barInfo() bar<->quatrain/verse mapping (pure
+# integer arithmetic, no timing involved) so a quatrain/verse/measure
+# number resolves to the exact same bar the live page's own phase-table
+# would show for it. Run in-browser, not re-derived in Python, since it
+# needs KARAOKE_CONFIG's own textStartBar -- the one place that lives.
+_BAR_NUMBER_JS = """([quatrain, vers, mesure]) => {
+  const textStartBar = window.KARAOKE_CONFIG.textStartBar;
+  return quatrain !== null ? textStartBar + (quatrain - 1) * 4
+    : vers !== null ? textStartBar + (vers - 1)
+    : mesure;
+}"""
+
+# Only used for the local-server real-time-playback fallback below, which
+# has no bar-exact equivalent of jumpToBar (there's nothing to "jump" --
+# it has to actually play forward to get there). Mirrors karaoke.js's own
+# barStartTime()/SECONDS_PER_BAR math.
+_TIME_FOR_BAR_JS = """(bar) => {
+  const cfg = window.KARAOKE_CONFIG;
+  const textStartBar = cfg.textStartBar;
+  const totalBars = textStartBar + cfg.lines.length + 3;
+  const bar1Time = cfg.bar1Time;
+  const secondsPerBar = (cfg.lastBarTime - bar1Time) / (totalBars - 1);
+  return bar1Time + (bar - 1) * secondsPerBar;
+}"""
+
+
+def shoot(url, *, width, height, zoom, theme, record, rail,
+          mute_instrumental, mute_vocal, bg_image, bg_tint, balance,
+          quatrain, vers, mesure, seek_seconds, wait_seconds,
+          use_seek, raw_png):
     # Real browser zoom (Cmd/Ctrl-+) doesn't rescale an already-laid-out
     # page -- it shrinks the *effective* CSS viewport, so layout reflows
     # with less room (same as a narrower window), then renders that at
@@ -93,6 +140,19 @@ def shoot(url: str, *, width, height, zoom, seek_seconds, wait_seconds, use_seek
     eff_width = round(width / zoom)
     eff_height = round(height / zoom)
 
+    # record/rail/reset are query-string-gated features (record.js's own
+    # ?record=, karaoke.js's own ?rail=/?reset=) checked before those
+    # scripts do anything else -- set here, in the URL, rather than via
+    # click/keypress after load. reset=1 is always on (see module
+    # docstring): this run's browser profile is already brand new, this
+    # just makes the *page's own* state just as fresh.
+    query = ["reset=1"]
+    if record:
+        query.append("record=1")
+    if rail:
+        query.append("rail=1")
+    url = f"{url}?{'&'.join(query)}"
+
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(
@@ -101,10 +161,10 @@ def shoot(url: str, *, width, height, zoom, seek_seconds, wait_seconds, use_seek
         )
         # Matches index.html's own forcedTheme localStorage key, read by its
         # inline <head> script before first paint -- an init script (not a
-        # post-load page.evaluate) so dark mode is already in effect for
-        # that very first paint, regardless of the machine's own OS/browser
-        # color-scheme preference.
-        page.add_init_script("localStorage.setItem('forcedTheme', 'dark')")
+        # post-load page.evaluate) so the chosen theme is already in effect
+        # for that very first paint, regardless of the machine's own
+        # OS/browser color-scheme preference.
+        page.add_init_script(f"localStorage.setItem('forcedTheme', '{theme}')")
         page.goto(url, wait_until="load")
         page.wait_for_function(
             "() => { const a = document.getElementById('audio');"
@@ -112,10 +172,59 @@ def shoot(url: str, *, width, height, zoom, seek_seconds, wait_seconds, use_seek
             timeout=15000,
         )
 
+        # Toggle buttons (KeyM/KeyT/KeyB/KeyI): aria-pressed is each one's
+        # own on/off signal (karaoke.js) -- click only if the live state
+        # doesn't already match what was asked for, same end result as
+        # pressing the matching shortcut, just idempotent. Always run,
+        # even at each flag's own default value: no flag here is allowed
+        # to silently mean "leave whatever's already there".
+        def set_pressed(selector, desired_pressed):
+            page.evaluate(
+                """([selector, desired]) => {
+                    const el = document.querySelector(selector);
+                    if ((el.getAttribute('aria-pressed') === 'true') !== desired) el.click();
+                }""",
+                [selector, desired_pressed],
+            )
+
+        set_pressed("#muteInstrumental", mute_instrumental)
+        set_pressed("#muteVocal", mute_vocal)
+        # aria-pressed means HIDDEN for these two (karaoke.js's own
+        # wireVisibilityToggle: pressed = !visible) -- CLI flags are
+        # phrased as visibility instead, so invert here, once.
+        set_pressed("#bgImageToggleBtn", not bg_image)
+        set_pressed("#bgTintToggleBtn", not bg_tint)
+
+        # #balanceSlider has no absolute-set keyboard shortcut (only
+        # ArrowUp/Down nudge it live) -- set directly instead of pressing
+        # an arrow key balance/step-size times.
+        page.evaluate(
+            """(v) => {
+                const el = document.getElementById('balanceSlider');
+                el.value = v;
+                el.dispatchEvent(new Event('input'));
+            }""",
+            balance,
+        )
+
+        want_bar = quatrain is not None or vers is not None or mesure is not None
+
         if use_seek:
-            page.evaluate(f"window.Karaoke.seekTo({seek_seconds})")
+            if want_bar:
+                # jumpToBar renders the exact bar it's given directly
+                # (karaoke.js's own stepTo(), same as the phase-table's nav
+                # buttons/Home/End) -- never reconstructs it from
+                # audio.currentTime the way seekTo() does, so there's no
+                # floating-point boundary to land on the wrong side of.
+                bar = page.evaluate(_BAR_NUMBER_JS, [quatrain, vers, mesure])
+                page.evaluate("(bar) => window.Karaoke.jumpToBar(bar)", bar)
+            else:
+                page.evaluate(f"window.Karaoke.seekTo({seek_seconds})")
             page.wait_for_timeout(900)  # let the cylinder's own CSS transition settle
         else:
+            if want_bar:
+                bar = page.evaluate(_BAR_NUMBER_JS, [quatrain, vers, mesure])
+                wait_seconds = page.evaluate(_TIME_FOR_BAR_JS, bar)
             page.evaluate("window.Karaoke.play()")
             page.wait_for_timeout(int(wait_seconds * 1000))
             page.evaluate("window.Karaoke.pause()")
@@ -133,21 +242,48 @@ def main():
     p.add_argument("--width", type=int, default=2400, help="must match og:image:width")
     p.add_argument("--height", type=int, default=1260, help="must match og:image:height")
     p.add_argument("--zoom", type=float, default=1.0, help="browser zoom, e.g. 1.5 = 150%%")
-    p.add_argument(
+
+    p.add_argument("--theme", choices=["dark", "light"], default="dark",
+                    help="forced theme (KeyC's own toggle); set before first paint")
+    p.add_argument("--record", action="store_true",
+                    help="?record=1 -- opt into the whole 'record yourself' feature "
+                         "(off by default, same as the live page)")
+    p.add_argument("--rail", action="store_true",
+                    help="?rail=1 -- show #iconRail's theme/background-tint icons "
+                         "(hidden by default, same as the live page)")
+
+    p.add_argument("--mute-instrumental", action=argparse.BooleanOptionalAction, default=False,
+                    help="KeyM (default: unmuted, same as the live page)")
+    p.add_argument("--mute-vocal", action=argparse.BooleanOptionalAction, default=True,
+                    help="KeyT -- the lyric/\"Texte\" track (default: muted, same as the live page)")
+    p.add_argument("--bg-image", action=argparse.BooleanOptionalAction, default=True,
+                    help="KeyB (default: shown, same as the live page)")
+    p.add_argument("--bg-tint", action=argparse.BooleanOptionalAction, default=False,
+                    help="KeyI (default: hidden, same as the live page)")
+    p.add_argument("--balance", type=int, choices=range(0, 101), metavar="0-100", default=50,
+                    help="music/voice balance slider (ArrowUp/Down nudge it live; this sets it directly)")
+
+    pos_group = p.add_mutually_exclusive_group()
+    pos_group.add_argument("--quatrain", type=int, default=None,
+                            help="jump to this quatrain's first verse (1-25)")
+    pos_group.add_argument("--vers", type=int, default=None,
+                            help="jump to this verse, counted straight through the poem (1-100)")
+    pos_group.add_argument("--mesure", type=int, default=None,
+                            help="jump to this bar/measure number -- matches the page's own "
+                                 "\"Mesure\" column directly")
+    pos_group.add_argument(
         "--seek-seconds",
         type=float,
-        # Bar 92 (textStartBar 9 + line index 83), the start of verse 84,
-        # "Je regrette l'Europe aux anciens parapets !" -- computed from
-        # KARAOKE_CONFIG's own bar1Time/lastBarTime, not the audio file
-        # directly.
-        default=318.48,
-        help="audio.currentTime to jump to (nginx path only)",
+        default=DEFAULT_SEEK_SECONDS,
+        help="audio.currentTime to jump to directly (nginx path only)",
     )
+
     p.add_argument(
         "--wait-seconds",
         type=float,
-        default=318.48,
-        help="real-time playback duration before pausing (local-server fallback only)",
+        default=DEFAULT_SEEK_SECONDS,
+        help="real-time playback duration before pausing (local-server fallback only); "
+             "overridden automatically when --quatrain/--vers/--mesure is used",
     )
     p.add_argument(
         "--force-local-server",
@@ -178,6 +314,17 @@ def main():
             width=args.width,
             height=args.height,
             zoom=args.zoom,
+            theme=args.theme,
+            record=args.record,
+            rail=args.rail,
+            mute_instrumental=args.mute_instrumental,
+            mute_vocal=args.mute_vocal,
+            bg_image=args.bg_image,
+            bg_tint=args.bg_tint,
+            balance=args.balance,
+            quatrain=args.quatrain,
+            vers=args.vers,
+            mesure=args.mesure,
             seek_seconds=args.seek_seconds,
             wait_seconds=args.wait_seconds,
             use_seek=use_seek,

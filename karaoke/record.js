@@ -1,7 +1,9 @@
 // "Record yourself" feature -- entirely optional add-on, kept out of the
 // main inline <script> in index.html. Talks to the page only through
 // window.Karaoke and window.KaraokeDB (db.js), plus #playContainer (where
-// it drops its own arm/manage/share trio). Dropping this file, db.js,
+// it drops its own arm/manage duo) -- the share button lives in
+// manage.html instead, driven through window.KaraokeRecord (same-origin
+// iframe, like window.parent.Karaoke). Dropping this file, db.js,
 // record.css, manage.html and their tags costs nothing elsewhere.
 //
 // This file does NOT draw anything -- index.html's renderVocalWaveforms()
@@ -17,6 +19,16 @@
 // starts/stops with the page's own single play button, via window.Karaoke.on().
 (() => {
   'use strict';
+
+  // ?record=1/on/true/<non-zero number> enables this entire feature (mic
+  // UI, manage offcanvas, share); default (param absent, or 0/off/false)
+  // is disabled -- same opt-in convention as #iconRail's own ?rail= param
+  // in karaoke.js.
+  const RECORD_PARAM = new URLSearchParams(location.search).get('record');
+  const recordEnabled = RECORD_PARAM !== null
+    && !['0', 'off', 'false'].includes(RECORD_PARAM)
+    && Number(RECORD_PARAM) !== 0;
+  if (!recordEnabled) return;
 
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return;
   if (!window.Karaoke || !window.KaraokeDB) return;
@@ -38,14 +50,6 @@
   armBtn.title = 'Enregistrer ma voix à la prochaine lecture';
   armBtn.innerHTML = `<svg class="rec-arm-square" aria-hidden="true"><use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-record"></use></svg>`;
   playContainer.insertBefore(armBtn, playBtnEl);
-
-  const shareBtn = document.createElement('button');
-  shareBtn.id = 'recShareBtn';
-  shareBtn.type = 'button';
-  shareBtn.className = 'btn rec-share-btn';
-  shareBtn.disabled = true;
-  shareBtn.innerHTML = `<svg aria-hidden="true"><use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-share"></use></svg>`;
-  playContainer.appendChild(shareBtn);
 
   // Bootstrap offcanvas + iframe, not window.open/named tabs: no tab
   // identity to track, and manage.html's own "Retour au karaoké" link
@@ -609,9 +613,13 @@
     }
   }
 
-  shareBtn.addEventListener('click', beginShareFlow);
+  // manage.html owns the actual share button now (it's only shown there,
+  // and only when there's at least one personal track) -- this is just the
+  // shared disabled/title state it reads via window.KaraokeRecord, computed
+  // the same way whether or not manage.html happens to be open right now.
+  let shareState = { disabled: true, title: 'Enregistre au moins une prise pour pouvoir partager' };
 
-  // The mixdown never includes the original vocal stem, so shareBtn stays
+  // The mixdown never includes the original vocal stem, so sharing stays
   // disabled until the Original row is muted too (via the same mute toggle
   // in "Gérer mes enregistrements"), so the shared file always matches what's
   // actually being heard.
@@ -620,14 +628,23 @@
     const vocalsRow = rows.find(r => r.id === KaraokeDB.VOCALS_ID);
     const hasShareable = rows.some(r => r.id !== KaraokeDB.VOCALS_ID && r.blob && !r.muted);
     const originalAudible = vocalsRow ? !vocalsRow.muted : false;
-    shareBtn.disabled = !hasShareable || originalAudible;
-    shareBtn.title = originalAudible
-      ? 'Coupe d’abord la voix originale dans « Gérer mes enregistrements » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
-      : !hasShareable
-        ? 'Enregistre au moins une prise pour pouvoir partager'
-        : 'Partager mon karaoké par WhatsApp';
-    shareBtn.setAttribute('aria-label', shareBtn.title);
+    shareState = {
+      disabled: !hasShareable || originalAudible,
+      title: originalAudible
+        ? 'Coupe d’abord la voix originale dans « Gérer mes enregistrements » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
+        : !hasShareable
+          ? 'Enregistre au moins une prise pour pouvoir partager'
+          : 'Partager mon karaoké par WhatsApp',
+    };
+    return shareState;
   }
+
+  // Read by manage.html (same-origin iframe) to render/enable its own
+  // share button and trigger the mixdown-and-send flow.
+  window.KaraokeRecord = Object.freeze({
+    beginShareFlow,
+    refreshShareState: refreshShareButtonState,
+  });
 
   // Loads original/takes' mute state on first run, and reconciles
   // mute/delete changes made in manage.html on 'hidden.bs.offcanvas' --
@@ -794,7 +811,7 @@
   document.addEventListener('keydown', e => {
     switch (e.code) {
       case 'KeyR': armBtn.click(); break;
-      case 'KeyS': shareBtn.click(); break;
+      case 'KeyS': if (!shareState.disabled) beginShareFlow(); break;
       case 'KeyA': manageBtn.click(); break;
     }
   });

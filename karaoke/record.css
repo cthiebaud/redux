@@ -38,26 +38,6 @@
   .rec-arm-btn.rec-recording .rec-arm-square { animation: none; }
 }
 
-.rec-share-btn {
-  appearance: none;
-  background: none;
-  border: none;
-  --bs-btn-active-bg: transparent;
-  --bs-btn-disabled-bg: transparent;
-  display: inline-flex;
-  cursor: pointer;
-}
-
-.rec-share-btn svg {
-  width: var(--play-row-icon-size);
-  height: var(--play-row-icon-size);
-  fill: currentColor; /* icon-share carries no fill of its own */
-}
-
-.rec-share-btn:disabled {
-  cursor: default;
-}
-
 .rec-share-audio-pending {
   opacity: 0.4;
   pointer-events: none;
@@ -105,7 +85,7 @@
 
 /* Three equal flex slots -- chevron-left/gear/chevron-right -- always
    reserved regardless of which chevron is visible, so the gear stays dead
-   center (same centerline as .rec-arm-square/#recShareBtn) and the
+   center (same centerline as .rec-arm-square) and the
    button's own box spans whichever chevron shows, reaching its own
    :focus-visible/hit-testing too. */
 .rec-manage-icon-wrap {

@@ -212,6 +212,19 @@
     </h1>
     <a class="help-link d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none fw-semibold" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
   </header>
+  <!-- Deliberately outside <header>: that element is hidden entirely when
+       embedded (redundant with the offcanvas's own title bar, see the
+       script below), which would've hidden this button too. -->
+  <div class="d-flex justify-content-end px-4 pt-2">
+    <!-- Hidden until there's at least one personal track (see
+         refreshShareButton() below); enabled/title state mirrors
+         window.parent.KaraokeRecord.refreshShareState() -- the mixdown
+         itself still happens in record.js, this just triggers it. -->
+    <button type="button" id="shareBtn" class="btn btn-outline-secondary btn-sm icon-btn d-none d-flex align-items-center gap-2" disabled>
+      <svg aria-hidden="true"><use href="svg/icons.svg#icon-share"></use></svg>
+      <span>Partager</span>
+    </button>
+  </div>
   <!-- overflow-x-hidden only -- vertical scrolling is the page's own (see body's padding-bottom). -->
   <div class="timeline-scroll overflow-x-hidden">
     <div id="tracks" style="margin-left: .5rem;"></div>
@@ -273,6 +286,24 @@
     // percentage of totalDuration; the canvas is stretched to fit via CSS.
     const NOMINAL_WIDTH = 1200;
     const tracksEl = document.getElementById('tracks');
+
+    // Visible only once there's at least one personal track to share;
+    // enabled/title mirror record.js's own shareable logic (unmuted take(s)
+    // present AND the Original row muted), recomputed from the same
+    // KaraokeDB this page just wrote to.
+    const shareBtn = document.getElementById('shareBtn');
+    const KaraokeRecord = (window.KaraokeRecord ? window : window.parent).KaraokeRecord;
+    async function refreshShareButton() {
+      if (!KaraokeRecord) return; // ?record=0 or recording unsupported -- no feature to drive
+      const hasPersonalTracks = (await KaraokeDB.getAll()).some(r => r.id !== KaraokeDB.VOCALS_ID);
+      shareBtn.classList.toggle('d-none', !hasPersonalTracks);
+      if (!hasPersonalTracks) return;
+      const { disabled, title } = await KaraokeRecord.refreshShareState();
+      shareBtn.disabled = disabled;
+      shareBtn.title = title;
+      shareBtn.setAttribute('aria-label', title);
+    }
+    shareBtn.addEventListener('click', () => KaraokeRecord?.beginShareFlow());
 
     async function decodeBlob(blob) {
       const arrayBuffer = await blob.arrayBuffer();
@@ -398,6 +429,7 @@
       muteBtn.addEventListener('click', async () => {
         applyMuted(!row.muted);
         await KaraokeDB.put(row);
+        refreshShareButton();
       });
       controls.appendChild(muteBtn);
 
@@ -414,6 +446,7 @@
           window.parent.Karaoke?.removeVocalTrack?.(row.id);
           rowEl.remove();
           onSelectChange && onSelectChange(); // refreshBulkControls also needs to know about a deletion, not just a selection change
+          refreshShareButton();
         });
         controls.appendChild(del);
       }
@@ -570,6 +603,7 @@
           await KaraokeDB.put(r.row);
         }
         refreshBulkControls();
+        refreshShareButton();
       });
 
       bulkDeleteBtn.addEventListener('click', async () => {
@@ -585,6 +619,7 @@
         if (!bulkRowEl) return;
         selectAllInput.checked = false;
         refreshBulkControls();
+        refreshShareButton();
       });
     }
 
@@ -595,5 +630,6 @@
       }, takeRows.length > 1));
     }
     if (onTakeChange) onTakeChange();
+    refreshShareButton();
   })();
 </script>

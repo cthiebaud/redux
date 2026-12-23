@@ -4,6 +4,25 @@
 const KARAOKE_CONFIG = window.KARAOKE_CONFIG || {};
 const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song page's
 
+// ?reset=1 wipes THIS SONG's own local data (prefs below + db.js's
+// IndexedDB recordings) before anything else reads any of it -- a
+// clean-slate switch for testing/screenshots, not a real end-user
+// feature. Scoped to this song's own `karaoke-${id}:` prefix/db name,
+// never the whole origin's localStorage (this site hosts many unrelated
+// pages) and never the shared, unprefixed `forcedTheme` key. Must run
+// before db.js's own script tag opens that same IndexedDB database --
+// deleteDatabase() and open() on the same name are queued in order, so
+// this doesn't need to be awaited.
+(() => {
+  const resetParam = new URLSearchParams(location.search).get('reset');
+  if (resetParam === null || ['0', 'off', 'false'].includes(resetParam)) return;
+  const prefix = `karaoke-${KARAOKE_CONFIG.id || 'default'}:`;
+  Object.keys(localStorage)
+    .filter(k => k.startsWith(prefix))
+    .forEach(k => localStorage.removeItem(k));
+  indexedDB.deleteDatabase(`karaoke-${KARAOKE_CONFIG.id || 'default'}`);
+})();
+
 // Single switch point for the whole icon set (e.g. 'icons-alt.svg') --
 // every <use> this script itself builds reads this instead of a literal
 // filename; the retargetIconSprite() call below rewrites any href already
@@ -20,6 +39,21 @@ function retargetIconSprite(root = document) {
   });
 }
 retargetIconSprite();
+
+// ?rail=1/on/true/<non-zero number> shows #iconRail (theme/background
+// toggles); default (param absent, or 0/off/false) is hidden -- these are
+// a power-user affordance, not meant to clutter the page for every
+// visitor. Visibility only: the buttons stay fully wired either way, so
+// their own keyboard shortcuts (KeyC/KeyB/KeyI, below) keep working.
+(() => {
+  const iconRail = document.getElementById('iconRail');
+  if (!iconRail) return;
+  const railParam = new URLSearchParams(location.search).get('rail');
+  const railVisible = railParam !== null
+    && !['0', 'off', 'false'].includes(railParam)
+    && Number(railParam) !== 0;
+  if (!railVisible) iconRail.style.display = 'none';
+})();
 
   // Preload the cylinder's font before bar 9 needs its first real glyph.
   document.fonts.load("500 48px 'Bodoni Moda'");
@@ -379,7 +413,7 @@ retargetIconSprite();
   // #bgImageToggleBtn/#bgTintToggleBtn: show/hide .bg-image and the tint
   // system independently. Icons are fixed (no swap on click); aria-pressed
   // is the only on/off signal.
-  function wireVisibilityToggle(btnId, prefKey, hide, show, labelToHide, labelToShow) {
+  function wireVisibilityToggle(btnId, prefKey, hide, show, labelToHide, labelToShow, defaultVisible = true) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     function apply(visible) {
@@ -389,7 +423,7 @@ retargetIconSprite();
       btn.title = label;
       btn.setAttribute('aria-label', label);
     }
-    let visible = readStoredBool(prefKey, true);
+    let visible = readStoredBool(prefKey, defaultVisible);
     apply(visible);
     btn.addEventListener('click', () => {
       visible = !visible;
@@ -419,7 +453,8 @@ retargetIconSprite();
   wireVisibilityToggle('bgTintToggleBtn', 'bgTintVisible',
     () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
     () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
-    'Masquer la teinte', 'Afficher la teinte');
+    'Masquer la teinte', 'Afficher la teinte',
+    false); // unlike bgImage, hidden by default
 
   // ---- reverb bus, shared by every sung track including the original ----
   const vocalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1176,6 +1211,13 @@ retargetIconSprite();
       syncVocalTracks(true);
       updatePlayhead();
     },
+    // Same mechanism as the phase-table's own nav buttons/Home/End
+    // (jumpTo(), below) -- renders the bar it's given directly, unlike
+    // seekTo() above, which reconstructs the bar from audio.currentTime
+    // via barAtTime()'s own floor(). Exposed for generate_og_image.py's
+    // --quatrain/--vers/--mesure, so it can land on an exact bar without
+    // going through a seek-then-re-derive round trip at all.
+    jumpToBar: jumpTo,
     getCurrentTime: () => audio.currentTime,
     getDuration: () => audio.duration,
     isPlaying: () => playing,
