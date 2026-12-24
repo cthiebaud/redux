@@ -245,23 +245,17 @@ retargetIconSprite();
   function radiusForSize(size) { return size * RADIUS_PER_SIZE; }
   function frontScaleForRadius(radius) { return PERSPECTIVE / (PERSPECTIVE - radius); }
 
-  // #playContainer (arm/play/manage, bottom-left of .stage) and #iconRail
-  // (theme/bg toggles, bottom-right -- zero-size while hidden behind
-  // ?rail=, so naturally contributes no reserve then) each independently
-  // push .stage's own padding out on their side, ONLY when the legible
-  // text row actually overlaps them -- geometry-driven, not a screen-size
-  // breakpoint. This is what makes .stage's left/right padding (normally
-  // equal) asymmetric when only one obstacle is actually in the way; the
-  // resulting off-center .cylinder is what --stage-offset-x compensates
-  // for, below.
+  // #playContainer (bottom-left) / #iconRail (bottom-right, null while
+  // hidden) -- fed by chooseObstacleStrategy(), below. See CLAUDE.md.
   let leftObstacleReserve = 0;
   let rightObstacleReserve = 0;
 
-  function obstacleOverlapsTextRow(el, y) {
-    if (!el) return false;
+  // null (not 0) while hidden/zero-size, so callers can ?? to "no obstacle".
+  function obstacleTop(el) {
+    if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const { min, max } = legibleArcScreenYRange();
-    return (y + max) >= rect.top && (y + min) <= rect.bottom;
+    if (rect.width === 0 || rect.height === 0) return null;
+    return rect.top;
   }
 
   // The reserved footprint is the element's own CSS margin (its real
@@ -274,16 +268,53 @@ retargetIconSprite();
     return el.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
   }
 
-  // Called from updatePlayY() below, same y (where the front facet's
-  // text actually sits) it just computed. FACET_H here is possibly a
-  // stale value from the previous pass (this runs before
-  // updateCylinderGeometry() each time) -- same one-pass-behind
-  // convergence updateCylinderGeometry() itself uses between resizes.
-  function updateObstacleReserves(y) {
+  // Usable height symmetric around playY (the drum's own center, not the
+  // box's). 0 if playY falls outside [top, bottom] -- an invalid candidate.
+  function usableHeight(top, bottom, playY) {
+    if (playY <= top || playY >= bottom) return 0;
+    return 2 * Math.min(playY - top, bottom - playY);
+  }
+
+  // Dodge vs. cap-height trade-off per obstacle -- see CLAUDE.md
+  // ("Which obstacle(s) to dodge"). Scores 4 candidates with the same
+  // widthDrivenSize/heightDrivenSize used everywhere else and keeps the best.
+  function chooseObstacleStrategy(widestLineAt100px, mainContentWidth, mainRect, playY) {
     const playContainerEl = document.getElementById('playContainer');
     const iconRailEl = document.getElementById('iconRail');
-    leftObstacleReserve = obstacleOverlapsTextRow(playContainerEl, y) ? obstacleFootprint(playContainerEl) : 0;
-    rightObstacleReserve = obstacleOverlapsTextRow(iconRailEl, y) ? obstacleFootprint(iconRailEl) : 0;
+    const pcTop = obstacleTop(playContainerEl);
+    const irTop = obstacleTop(iconRailEl);
+    const pcFootprint = pcTop === null ? 0 : obstacleFootprint(playContainerEl);
+    const irFootprint = irTop === null ? 0 : obstacleFootprint(iconRailEl);
+    const earliestTop = Math.min(pcTop ?? Infinity, irTop ?? Infinity);
+    const windowBottom = window.innerHeight;
+
+    const candidates = [
+      { // full width; height capped above whichever obstacle starts first
+        leftReserve: 0, rightReserve: 0,
+        height: usableHeight(mainRect.top, Number.isFinite(earliestTop) ? earliestTop : windowBottom, playY),
+      },
+      { // dodge both (present) obstacles horizontally; full height
+        leftReserve: pcFootprint, rightReserve: irFootprint,
+        height: usableHeight(mainRect.top, windowBottom, playY),
+      },
+      { // dodge the left obstacle only; height capped above the right one
+        leftReserve: pcFootprint, rightReserve: 0,
+        height: usableHeight(mainRect.top, irTop ?? windowBottom, playY),
+      },
+      { // dodge the right obstacle only; height capped above the left one
+        leftReserve: 0, rightReserve: irFootprint,
+        height: usableHeight(mainRect.top, pcTop ?? windowBottom, playY),
+      },
+    ];
+
+    let best = candidates[0], bestScore = -1;
+    for (const c of candidates) {
+      const width = mainContentWidth - c.leftReserve - c.rightReserve;
+      if (width <= 0 || c.height <= 0) continue;
+      const score = Math.min(widthDrivenSize(width, widestLineAt100px), heightDrivenSize(c.height));
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    return best;
   }
 
   // Facets past this |d| are too faint/culled to matter (see the N=12
@@ -313,32 +344,6 @@ retargetIconSprite();
       }
     }
     return minR;
-  }
-
-  // The legible arc's (d in [-LEGIBLE_D_MAX, LEGIBLE_D_MAX]) full
-  // vertical reach around --play-y, at the CURRENT RADIUS -- same per-
-  // edge trig as maxRadiusForVerticalFit() above, run forward (given R,
-  // where does it actually project?) rather than solved backward (given
-  // a target, what R fits?). A single line's own height (FACET_H) badly
-  // underestimates this: adjacent visible lines (d = +/-1, +/-2) reach
-  // further than the front line alone -- confirmed live: a non-front
-  // line was visibly overlapping #playContainer while a front-line-only
-  // check (the previous version of this function) said nothing was in
-  // the way at all.
-  function legibleArcScreenYRange() {
-    let min = 0, max = 0;
-    for (let d = -LEGIBLE_D_MAX; d <= LEGIBLE_D_MAX; d++) {
-      const theta = -d * UNIT * Math.PI / 180; // matches rotateX(${-d*UNIT}deg) below
-      for (const sign of [1, -1]) { // the facet's local top/bottom edge
-        const e = sign * K * RADIUS;
-        const yPrime = e * Math.cos(theta) - RADIUS * Math.sin(theta);
-        const zPrime = e * Math.sin(theta) + RADIUS * Math.cos(theta);
-        const screenY = yPrime * PERSPECTIVE / (PERSPECTIVE - zPrime);
-        if (screenY < min) min = screenY;
-        if (screenY > max) max = screenY;
-      }
-    }
-    return { min, max };
   }
 
   // Largest font size whose widest line's RENDERED (perspective-
@@ -381,38 +386,13 @@ retargetIconSprite();
     return widest;
   }
 
-  // How much vertical room the drum truly has without its own box
-  // exceeding <main>'s, measured from --play-y (where .stage's own
-  // transform: translateY() -- see updatePlayY() -- actually re-centers
-  // it, which generally ISN'T <main>'s center). .cylinder's own
-  // getBoundingClientRect().height can't answer this: with no top/bottom
-  // obstacle, it's simply <main>'s full height regardless of where the
-  // transform then shifts that box to -- so it's blind to the shift
-  // overrunning <main>'s nearer edge (confirmed: this is exactly what
-  // broke when the old flat 9% vertical floor was removed, since that
-  // floor's slack had been silently absorbing the shift). Measuring the
-  // distance to the NEARER of <main>'s two edges, not just taking the
-  // full height, is what correctly accounts for it.
-  function availableHeightAroundPlayY() {
-    const playY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--play-y'));
-    const mainRect = mainEl.getBoundingClientRect();
-    return 2 * Math.min(playY - mainRect.top, mainRect.bottom - playY);
-  }
-
-  // The largest font size satisfying BOTH constraints at once: the widest
-  // line's rendered width fits .cylinder's available width (box-model
-  // only, no transform involved for X, so .cylinder's own rendered width
-  // is already the correct, shift-safe measure -- unlike height, above),
-  // AND the legible arc fits its available height. .cylinder's own
-  // rendered width already reflects everything about where it's placed
-  // -- .stage's own padding (independent per side, so width may differ
-  // left/right) -- so this reads purely local geometry, no knowledge of
-  // window.innerWidth, margins or buttons needed here at all.
-  function solveFontSize(widestLineAt100px) {
+  // Largest font size fitting both the available width (.cylinder's own
+  // rendered width) and availableHeight (the caller's chosen candidate).
+  function solveFontSize(widestLineAt100px, availableHeight) {
     const availableWidth = cylinderEl.getBoundingClientRect().width;
     return Math.min(
       widthDrivenSize(availableWidth, widestLineAt100px),
-      heightDrivenSize(availableHeightAroundPlayY())
+      heightDrivenSize(availableHeight)
     );
   }
 
@@ -422,7 +402,7 @@ retargetIconSprite();
   // text clips past .cylinder's own edge, equal on both sides since
   // translateZ(RADIUS) widens it symmetrically past BOTH edges of
   // .stage, present on every viewport, not just ones with an obstacle to
-  // clear) to that side's own obstacle reserve (updateObstacleReserves(),
+  // clear) to that side's own obstacle reserve (chooseObstacleStrategy(),
   // above) -- NOT Math.max()'d together. The obstacle's own footprint
   // alone doesn't budget for the fact that whichever facet actually sits
   // near it (not necessarily the front one) ALSO overflows past its own
@@ -444,31 +424,26 @@ retargetIconSprite();
     document.documentElement.style.setProperty('--stage-reserve-right', `${rightReserve}px`);
   }
 
-  // Two explicit passes, not an iterative "hope it converges" loop:
-  // intrinsic-overflow (above) needs RADIUS, which needs a font size,
-  // which needs the padding this function itself sets -- so pass 1 solves
-  // a provisional size with only the obstacle reserve applied
-  // (intrinsicOverflow=0), pass 2 computes the real intrinsic overflow
-  // from THAT result, applies the final padding, and re-solves once more
-  // against it. Two passes is enough: unlike the font-size formulas
-  // themselves (exact closed forms), intrinsic overflow only depends on
-  // size weakly, through frontScale.
+  // Pass 1 solves against chooseObstacleStrategy()'s own width/height;
+  // pass 2 adds intrinsicOverflow as padding but does NOT re-solve against
+  // the shrunk width -- see CLAUDE.md ("Pass 1 solves").
   function updateCylinderGeometry() {
     const widestLineAt100px = computeWidestLineAt100px();
 
-    // No top/bottom obstacle exists yet (header/.tracks aren't checked --
-    // see karaoke/CLAUDE.md's "known gap" note), so --stage-vertical-
-    // reserve has nothing to be set to: it stays at its CSS default
-    // (0px), same as --stage-reserve-left/-right would with no obstacle
-    // and no intrinsic overflow. The rule is maximize font size while
-    // avoiding 1 and 2, not also impose a margin nobody asked for.
+    const playY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--play-y'));
+    const mainRect = mainEl.getBoundingClientRect();
+    const mainStyle = getComputedStyle(mainEl);
+    const mainContentWidth = mainRect.width - parseFloat(mainStyle.paddingLeft) - parseFloat(mainStyle.paddingRight);
+
+    const strategy = chooseObstacleStrategy(widestLineAt100px, mainContentWidth, mainRect, playY);
+    leftObstacleReserve = strategy.leftReserve;
+    rightObstacleReserve = strategy.rightReserve;
 
     applyHorizontalReserve(0);
-    let size = solveFontSize(widestLineAt100px);
+    let size = solveFontSize(widestLineAt100px, strategy.height);
 
-    const intrinsicOverflow = mainEl.getBoundingClientRect().width * (frontScaleForRadius(radiusForSize(size)) - 1) / 2;
+    const intrinsicOverflow = cylinderEl.getBoundingClientRect().width * (frontScaleForRadius(radiusForSize(size)) - 1) / 2;
     applyHorizontalReserve(intrinsicOverflow);
-    size = solveFontSize(widestLineAt100px);
 
     FACET_H = size * FACET_H_RATIO;
     RADIUS = radiusForSize(size);
@@ -478,12 +453,7 @@ retargetIconSprite();
       f.el.style.marginTop = (-FACET_H / 2) + 'px';
     });
 
-    // .cylinder's rendered center no longer coincides with <main>'s
-    // whenever the two sides above differ -- keeps the 3D vanishing
-    // point aimed at wherever that actually is. Measured, not derived
-    // algebraically, so it stays correct regardless of exactly how the
-    // padding was set.
-    const mainRect = mainEl.getBoundingClientRect();
+    // Keeps the 3D vanishing point aimed at .cylinder's actual center.
     const cylinderRect = cylinderEl.getBoundingClientRect();
     const offsetX = (cylinderRect.left + cylinderRect.width / 2) - (mainRect.left + mainRect.width / 2);
     document.documentElement.style.setProperty('--stage-offset-x', `${offsetX}px`);
@@ -1342,14 +1312,12 @@ retargetIconSprite();
     );
   }
 
-  // --stage-offset shifts the cylinder from <main>'s center down to
-  // --play-y (40% from header's bottom to the waveforms' top), and the
-  // perspective origin with it so the text doesn't skew.
+  // --stage-offset shifts the cylinder from <main>'s center to --play-y
+  // (40% from header's bottom to the waveforms' top). Always reads
+  // header's real rect, even while hidden -- see CLAUDE.md ("--play-y").
   function updatePlayY() {
     const headerEl = document.querySelector('header');
-    const headerBottom = getComputedStyle(headerEl).display === 'none'
-      ? 0
-      : headerEl.getBoundingClientRect().bottom;
+    const headerBottom = headerEl.getBoundingClientRect().bottom;
     const tracksTop = tracksEl.getBoundingClientRect().top;
     const y = headerBottom + 0.4 * (tracksTop - headerBottom);
     document.documentElement.style.setProperty('--play-y', `${y}px`);
@@ -1360,15 +1328,10 @@ retargetIconSprite();
 
     // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
-
-    updateObstacleReserves(y);
   }
 
   function handleResize() {
-    // updatePlayY() first: it triggers updateObstacleReserves(), which
-    // updateCylinderGeometry()'s own computeUniformFontSize() reads
-    // indirectly (.cylinder's own width, narrowed by .stage's padding-
-    // left/right) to size text around whatever space just got reserved.
+    // updatePlayY() first -- updateCylinderGeometry() reads --play-y.
     updatePlayY();
     updateCylinderGeometry();
     render(currentBar);
@@ -1391,6 +1354,9 @@ retargetIconSprite();
   updateBarRange();
   updatePlayhead();
   updateBgTintClip();
+
+  // Re-sizes once the real (not fallback) font is loaded -- see CLAUDE.md.
+  document.fonts.ready.then(handleResize);
 
   // ---- global keyboard shortcuts: one listener for all of them. Space is
   // unconditional (no focus-based exception). reverbPickerActive() backs

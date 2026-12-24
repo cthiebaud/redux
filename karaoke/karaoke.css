@@ -114,8 +114,9 @@ html.bg-image-visible[data-bs-theme="light"] {
     row-gap: 0.3rem;
   }
 
+  /* visibility:hidden, not display:none -- see CLAUDE.md ("--play-y"). */
   @media (aspect-ratio > 1) and (max-height: 480px) {
-    header { display: none; } /* small-screen landscape: no room to spare */
+    header { visibility: hidden; }
   }
 
   /* touch-action stays default (auto) here so pull-to-refresh still works
@@ -524,6 +525,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     place-items: center;
     padding: 0 1rem;
     min-height: 0;
+    margin-bottom: calc(-1 * var(--footer-height, 0px)); /* reclaims <footer>'s row -- see CLAUDE.md */
     perspective: var(--persp, 4200px);
     touch-action: none; /* vertical swipe scrubs instead of page-scrolling */
     /* .stage's asymmetric left/right padding (below) shifts .cylinder's
@@ -534,18 +536,21 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   @media (aspect-ratio > 1) {
-    /* Keeps the 3D vanishing point centered on .stage's own shifted position. */
+    /* Keeps the 3D vanishing point centered on .cylinder's own shifted position. */
     main { perspective-origin: calc(50% + var(--stage-offset-x, 0px)) calc(50% + var(--stage-offset, 0px)); }
 
-    .stage { transform: translateY(var(--stage-offset, 0px)); }
+    /* On .cylinder, not .stage -- keeps .stage's own box flush with
+       <main>'s edges; see CLAUDE.md ("vertical re-centering"). */
+    .cylinder { transform: translateY(var(--stage-offset, 0px)); }
   }
 
-  /* Play button row, lower-left, overlaying <main> above .tracks. */
+  /* Play button row, lower-left, overlaying <main> above .tracks.
+     bottom: --footer-height, not 0 -- see CLAUDE.md. */
   .play-row {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--footer-height, 0px);
     padding: 0 1rem;
     display: flex;
     align-items: center;
@@ -568,9 +573,9 @@ html.bg-image-visible[data-bs-theme="light"] {
   }
 
   /* A visible gap toward the text, not just "not literally touching" --
-     karaoke.js's own updateObstacleReserves() reads this margin (via
-     getComputedStyle) and folds it into the reserved zone, so the drum
-     never grows to close it back up. */
+     karaoke.js's own obstacleFootprint() (chooseObstacleStrategy()) reads
+     this margin (via getComputedStyle) and folds it into the reserved
+     zone, so the drum never grows to close it back up. */
   #playContainer { margin-right: 1rem; }
   #iconRail { margin-left: 1rem; }
 
@@ -640,6 +645,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     padding-top: var(--stage-vertical-reserve, 0px);
     padding-bottom: var(--stage-vertical-reserve, 0px);
     transform-style: preserve-3d; /* needed on every ancestor for perspective to reach descendants */
+    /* border: 1px solid red; */
   }
 
   .cylinder {
@@ -661,6 +667,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     pointer-events: none; /* rotating facets can overlap the footer */
     transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
     will-change: transform, opacity, filter;
+    /* background-color: #ffffff50; */
   }
 
   .facet .text {
@@ -675,6 +682,8 @@ html.bg-image-visible[data-bs-theme="light"] {
 
   .facet.is-front .text { color: var(--ink); }
 
+  /* Deliberately NOT position:fixed, unlike <header> -- breaks
+     #timelineMap's mix-blend-mode. See CLAUDE.md. */
   footer {
     display: flex;
     flex-direction: column;
