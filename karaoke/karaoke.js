@@ -234,6 +234,7 @@ retargetIconSprite();
   const HALF = N / 2;
   const PERSPECTIVE = 4200; // keep in sync with CSS `perspective` on main
   document.documentElement.style.setProperty('--persp', PERSPECTIVE + 'px');
+  const PHI = (1 + Math.sqrt(5)) / 2; // see updateCylinderGeometry()
 
   const FACET_H_RATIO = 3.2;
   const K = Math.tan(Math.PI / N); // FACET_H/2 = K * RADIUS
@@ -265,17 +266,28 @@ retargetIconSprite();
     return el.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
   }
 
-  // Usable height symmetric around playY (the drum's own center, not the
-  // box's). 0 if playY falls outside [top, bottom] -- an invalid candidate.
-  function usableHeight(top, bottom, playY) {
-    if (playY <= top || playY >= bottom) return 0;
-    return 2 * Math.min(playY - top, bottom - playY);
+  // .title's own box -- NOT <header>'s overall one, which may be taller
+  // while .readout shares it (class .title, not #title: the wrapper
+  // around #title/#author). height feeds the golden-ratio --play-y
+  // formula; bottom is the hard top boundary nothing may cross. Zeroed
+  // out while hidden (visibility:hidden counts as hidden, not just
+  // display:none -- see the header-hide breakpoint in CLAUDE.md).
+  function titleMetrics() {
+    const titleEl = document.querySelector('.title');
+    const style = getComputedStyle(titleEl);
+    if (style.visibility === 'hidden' || style.display === 'none') return { height: 0, bottom: 0 };
+    const rect = titleEl.getBoundingClientRect();
+    return { height: rect.height, bottom: rect.bottom };
   }
 
   // Dodge vs. cap-height trade-off per obstacle -- see CLAUDE.md
   // ("Which obstacle(s) to dodge"). Scores 4 candidates with the same
-  // widthDrivenSize/heightDrivenSize used everywhere else and keeps the best.
-  function chooseObstacleStrategy(widestLineAt100px, mainContentWidth, mainRect, playY) {
+  // widthDrivenSize/heightDrivenSize used everywhere else and keeps the
+  // best. height is the FULL topBoundary-to-bottom span -- not required
+  // to be symmetric around any particular center; updateCylinderGeometry()
+  // decides separately, after sizing, whether the result stays centered
+  // on --play-y or must be top-aligned instead.
+  function chooseObstacleStrategy(widestLineAt100px, mainContentWidth, topBoundary) {
     const playContainerEl = document.getElementById('playContainer');
     const iconRailEl = document.getElementById('iconRail');
     const pcTop = obstacleTop(playContainerEl);
@@ -284,23 +296,24 @@ retargetIconSprite();
     const irFootprint = irTop === null ? 0 : obstacleFootprint(iconRailEl);
     const earliestTop = Math.min(pcTop ?? Infinity, irTop ?? Infinity);
     const windowBottom = window.innerHeight;
+    const span = bottom => Math.max(0, bottom - topBoundary);
 
     const candidates = [
       { // full width; height capped above whichever obstacle starts first
         leftReserve: 0, rightReserve: 0,
-        height: usableHeight(mainRect.top, Number.isFinite(earliestTop) ? earliestTop : windowBottom, playY),
+        height: span(Number.isFinite(earliestTop) ? earliestTop : windowBottom),
       },
       { // dodge both (present) obstacles horizontally; full height
         leftReserve: pcFootprint, rightReserve: irFootprint,
-        height: usableHeight(mainRect.top, windowBottom, playY),
+        height: span(windowBottom),
       },
       { // dodge the left obstacle only; height capped above the right one
         leftReserve: pcFootprint, rightReserve: 0,
-        height: usableHeight(mainRect.top, irTop ?? windowBottom, playY),
+        height: span(irTop ?? windowBottom),
       },
       { // dodge the right obstacle only; height capped above the left one
         leftReserve: 0, rightReserve: irFootprint,
-        height: usableHeight(mainRect.top, pcTop ?? windowBottom, playY),
+        height: span(pcTop ?? windowBottom),
       },
     ];
 
@@ -341,6 +354,25 @@ retargetIconSprite();
       }
     }
     return minR;
+  }
+
+  // Inverse of maxRadiusForVerticalFit() -- given RADIUS, the legible
+  // arc's own largest required half-height (same per-edge trig, solved
+  // forward instead of backward). Used after sizing to decide whether
+  // the arc can stay centered on --play-y or must be top-aligned instead.
+  function requiredHalfHeightForRadius(radius) {
+    let maxH = 0;
+    for (const d of [LEGIBLE_D_MAX, -LEGIBLE_D_MAX]) {
+      const theta = -d * UNIT * Math.PI / 180;
+      for (const sign of [1, -1]) {
+        const c1 = sign * K * Math.cos(theta) - Math.sin(theta);
+        const c2 = sign * K * Math.sin(theta) + Math.cos(theta);
+        if (Math.abs(c1) < 1e-9) continue;
+        const h = radius * Math.abs(c1) * PERSPECTIVE / (PERSPECTIVE - radius * c2);
+        if (h > maxH) maxH = h;
+      }
+    }
+    return maxH;
   }
 
   // Largest font size whose widest line's RENDERED (perspective-
@@ -423,16 +455,18 @@ retargetIconSprite();
 
   // Pass 1 solves against chooseObstacleStrategy()'s own width/height;
   // pass 2 adds intrinsicOverflow as padding but does NOT re-solve against
-  // the shrunk width -- see CLAUDE.md ("Pass 1 solves").
+  // the shrunk width -- see CLAUDE.md ("Pass 1 solves"). --play-y itself
+  // is only decided at the end, once RADIUS is known -- see CLAUDE.md
+  // ("--play-y").
   function updateCylinderGeometry() {
     const widestLineAt100px = computeWidestLineAt100px();
 
-    const playY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--play-y'));
     const mainRect = mainEl.getBoundingClientRect();
     const mainStyle = getComputedStyle(mainEl);
     const mainContentWidth = mainRect.width - parseFloat(mainStyle.paddingLeft) - parseFloat(mainStyle.paddingRight);
+    const title = titleMetrics();
 
-    const strategy = chooseObstacleStrategy(widestLineAt100px, mainContentWidth, mainRect, playY);
+    const strategy = chooseObstacleStrategy(widestLineAt100px, mainContentWidth, title.bottom);
     leftObstacleReserve = strategy.leftReserve;
     rightObstacleReserve = strategy.rightReserve;
 
@@ -444,7 +478,21 @@ retargetIconSprite();
 
     document.documentElement.style.setProperty('--uniform-size', size + 'px');
     document.documentElement.style.setProperty('--facet-h', (size * FACET_H_RATIO) + 'px');
-    document.documentElement.style.setProperty('--radius', radiusForSize(size) + 'px');
+    const radius = radiusForSize(size);
+    document.documentElement.style.setProperty('--radius', radius + 'px');
+
+    // Ideal: 1/phi of (screen height minus .title's own height) from the
+    // bottom. Clamped so the legible arc (now possibly too tall to be
+    // centered there) never crosses title.bottom above, or the screen's
+    // own bottom below -- top/bottom-aligned instead, whichever applies.
+    const windowBottom = window.innerHeight;
+    const idealY = windowBottom - (windowBottom - title.height) / PHI;
+    const requiredHalf = requiredHalfHeightForRadius(radius);
+    const y = Math.min(Math.max(idealY, title.bottom + requiredHalf), windowBottom - requiredHalf);
+    document.documentElement.style.setProperty('--play-y', `${y}px`);
+
+    const mainCenter = mainRect.top + mainRect.height / 2;
+    document.documentElement.style.setProperty('--stage-offset', `${y - mainCenter}px`);
 
     // Keeps the 3D vanishing point aimed at .cylinder's actual center.
     const cylinderRect = cylinderEl.getBoundingClientRect();
@@ -1322,27 +1370,15 @@ retargetIconSprite();
     );
   }
 
-  // --stage-offset shifts the cylinder from <main>'s center to --play-y
-  // (40% from header's bottom to the waveforms' top). Always reads
-  // header's real rect, even while hidden -- see CLAUDE.md ("--play-y").
-  function updatePlayY() {
-    const headerEl = document.querySelector('header');
-    const headerBottom = headerEl.getBoundingClientRect().bottom;
-    const tracksTop = tracksEl.getBoundingClientRect().top;
-    const y = headerBottom + 0.4 * (tracksTop - headerBottom);
-    document.documentElement.style.setProperty('--play-y', `${y}px`);
-
-    const mainRect = mainEl.getBoundingClientRect();
-    const mainCenter = mainRect.top + mainRect.height / 2;
-    document.documentElement.style.setProperty('--stage-offset', `${y - mainCenter}px`);
-
-    // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
+  // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
+  // --play-y/--stage-offset are set in updateCylinderGeometry() instead
+  // (needs RADIUS, decided there) -- see CLAUDE.md ("--play-y").
+  function updateFooterHeight() {
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
   }
 
   function handleResize() {
-    // updatePlayY() first -- updateCylinderGeometry() reads --play-y.
-    updatePlayY();
+    updateFooterHeight();
     updateCylinderGeometry();
     render(currentBar);
     updateReadoutPlacement();
@@ -1355,7 +1391,7 @@ retargetIconSprite();
     window.visualViewport.addEventListener('resize', handleResize);
   }
 
-  updatePlayY();
+  updateFooterHeight();
   updateCylinderGeometry();
   render(0);
   updateReadoutPlacement();
