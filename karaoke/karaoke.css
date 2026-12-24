@@ -114,13 +114,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     row-gap: 0.3rem;
   }
 
-  /* visibility:hidden, not display:none -- see CLAUDE.md ("--play-y"). */
-  @media (aspect-ratio > 1) and (max-height: 480px) {
-    header { visibility: hidden; }
-  }
-
   /* touch-action stays default (auto) here so pull-to-refresh still works
-     despite <main>'s own touch-action:none. */
+  despite <main>'s own touch-action:none. */
   .swipe-safe-zone {
     position: fixed;
     top: 0;
@@ -129,8 +124,10 @@ html.bg-image-visible[data-bs-theme="light"] {
     height: 20vh;
     z-index: 9;
   }
-
+  
+  /* visibility:hidden, not display:none -- see CLAUDE.md ("--play-y"). */
   @media (aspect-ratio > 1) and (max-height: 480px) {
+    header { visibility: hidden; }
     .swipe-safe-zone { display: none; }
   }
 
@@ -532,16 +529,7 @@ html.bg-image-visible[data-bs-theme="light"] {
        own rendered center away from <main>'s -- keeps the 3D vanishing
        point aimed at wherever that actually is, in any orientation
        (--stage-offset-x, karaoke.js's updateCylinderGeometry()). */
-    perspective-origin: calc(50% + var(--stage-offset-x, 0px)) 50%;
-  }
-
-  @media (aspect-ratio > 1) {
-    /* Keeps the 3D vanishing point centered on .cylinder's own shifted position. */
-    main { perspective-origin: calc(50% + var(--stage-offset-x, 0px)) calc(50% + var(--stage-offset, 0px)); }
-
-    /* On .cylinder, not .stage -- keeps .stage's own box flush with
-       <main>'s edges; see CLAUDE.md ("vertical re-centering"). */
-    .cylinder { transform: translateY(var(--stage-offset, 0px)); }
+    perspective-origin: calc(50% + var(--stage-offset-x, 0px)) calc(50% + var(--stage-offset-y, 0px)); 
   }
 
   /* Play button row, lower-left, overlaying <main> above .tracks.
@@ -653,6 +641,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
+    transform: translateY(var(--stage-offset-y, 0px)); 
   }
 
   .facet {

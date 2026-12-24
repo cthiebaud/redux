@@ -489,10 +489,10 @@ retargetIconSprite();
     const idealY = windowBottom - (windowBottom - title.height) / PHI;
     const requiredHalf = requiredHalfHeightForRadius(radius);
     const y = Math.min(Math.max(idealY, title.bottom + requiredHalf), windowBottom - requiredHalf);
-    document.documentElement.style.setProperty('--play-y', `${y}px`);
-
+    // document.documentElement.style.setProperty('--play-y', `${y}px`);
+    
     const mainCenter = mainRect.top + mainRect.height / 2;
-    document.documentElement.style.setProperty('--stage-offset', `${y - mainCenter}px`);
+    document.documentElement.style.setProperty('--stage-offset-y', `${y - mainCenter}px`);
 
     // Keeps the 3D vanishing point aimed at .cylinder's actual center.
     const cylinderRect = cylinderEl.getBoundingClientRect();
@@ -1371,7 +1371,7 @@ retargetIconSprite();
   }
 
   // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
-  // --play-y/--stage-offset are set in updateCylinderGeometry() instead
+  // --play-y/--stage-offset-y are set in updateCylinderGeometry() instead
   // (needs RADIUS, decided there) -- see CLAUDE.md ("--play-y").
   function updateFooterHeight() {
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
