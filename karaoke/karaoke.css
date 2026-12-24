@@ -3,14 +3,14 @@
    fixed identity; a song's own index.html supplies everything else (phase
    tints, track colors, mask-image paths). */
 :root {
-  --parchment: #efe8d6;
+  --parchment: #F3EEE2;
   --ink: #29251F;
   /* Ink that's bled toward the page's own color, not toward neutral gray --
      fits both themes' hand-picked values far better (~60/40 ink/parchment
      in each, verified against the hex this replaced) than any plain gray-mix
      ratio did. No separate dark-mode override needed: var(--ink)/
      var(--parchment) already resolve per-theme on their own. */
-  --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
+  --ink-faded: color-mix(in srgb, var(--ink) 75%, var(--parchment));
   /* The complementary aging direction: parchment darkened toward ink,
      same 60/40 ratio. Used wherever hovering needs to visibly darken away
      from the page's own resting background instead of landing on it. */
@@ -28,6 +28,7 @@
 [data-bs-theme="dark"] {
   --parchment: #1c1917;
   --ink: #E9DFC7;
+  --ink-faded: color-mix(in srgb, var(--ink) 60%, var(--parchment));
 }
 
 /* While a background photo is shown (see #bgImageToggleBtn), #bgShade sits
@@ -38,692 +39,675 @@
    their backdrop -- which is what actually makes every phase tint read
    darker in dark mode / lighter in light mode. */
 html.bg-image-visible[data-bs-theme="dark"] {
-  --tint-shade-color: rgba(0, 0, 0, 0.50);
+  --tint-shade-color: rgba(0, 0, 0, 0.33);
   --tint-shade-blend: multiply;
 }
 
 html.bg-image-visible[data-bs-theme="light"] {
-  --tint-shade-color: rgba(255, 255, 255, 0.50);
+  --tint-shade-color: rgba(255, 255, 255, 0.33);
   --tint-shade-blend: screen;
 }
 
-  html, body {
-    height: 100%; /* dvh fallback for browsers that don't support it */
-    height: 100dvh; /* tracks mobile toolbar show/hide, unlike 100% */
-    margin: 0;
-    overflow: hidden;
-    font-family: var(--bs-body-font-family);
-  }
-
-  body {
-    display: flex;
-    flex-direction: column;
-    background: var(--parchment);
-    transition: background-color 0.7s ease;
-  }
-
-  .bg-image {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
-    z-index: -2;
-    pointer-events: none;
-  }
-
-  /* Sits between .bg-image and .bg-tint in the DOM (see karaoke.js) so it
-     paints in between them despite the tied z-index -- see its own
-     --tint-shade-* comment up in :root. Deliberately unclipped (unlike
-     .bg-tint): #timelineMap's own mix-blend-mode:color should see this
-     too, not just .bg-tint's area. */
-  .bg-shade {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--tint-shade-color);
-    mix-blend-mode: var(--tint-shade-blend);
-  }
-
-  .bg-tint {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--parchment); /* JS-set per bar, see render()/phaseToVar() */
-    mix-blend-mode: color; /* takes .bg-image's own luminosity instead of a flat wash */
-    opacity: var(--tint-opacity);
-    transition: background-color 0.7s ease;
-    clip-path: url(#bgTintClip); /* excludes #timelineMap, see updateBgTintClip() */
-  }
-
-  /* .readout joins .title here only on mobile portrait -- see
-     updateReadoutPlacement() and .tracks .readout's own CSS. */
-  header {
-    position: fixed;
-    top: 1.25rem;
-    left: 1rem;
-    right: 1rem;
-    z-index: 10;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    row-gap: 0.3rem;
-  }
-
-  /* touch-action stays default (auto) here so pull-to-refresh still works
-  despite <main>'s own touch-action:none. */
-  .swipe-safe-zone {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 20vh;
-    z-index: 9;
-  }
-  
-  /* visibility:hidden, not display:none -- see CLAUDE.md ("--play-y"). */
-  @media (aspect-ratio > 1) and (max-height: 480px) {
-    header { visibility: hidden; }
-    .swipe-safe-zone { display: none; }
-  }
-
-  .title {
-    font-family: 'Spectral', Georgia, serif;
-    font-size: 1.5rem;
-    letter-spacing: 0.14em;
-    color: var(--ink);
-  }
-
-  #title {
-    font-weight: 600;
-    white-space: nowrap;
-    text-transform: uppercase;
-  }
-
-  #author {
-    font-size: 1.2rem;
-    white-space: nowrap;
-  }
-
-  .readout {
-    background: transparent;
-    margin-left: auto;
-  }
-
-  .phase-table {
-    border-collapse: collapse;
-    border: none;
-    margin-left: auto;
-    table-layout: fixed;
-  }
-
-  .phase-table th, .phase-table td {
-    border: none;
-    padding: 0 0.8rem 0.15em; /* matches tr.values td's own nav-btn gutter */
-    font-weight: normal;
-    white-space: nowrap;
-    user-select: none;
-  }
-
-  .phase-table th { color: var(--ink-faded); }
-  .phase-table td { color: var(--ink); }
-
-  /* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
-  .phase-table col.col-quatrain { width: 6rem; }
-  .phase-table col.col-verse { width: 3.5rem; }
-  .phase-table col.col-bar { width: 5rem; }
-  .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  #quatrainCell, #verseCell, #barCell {
-    font-family: 'Courier New', Courier, monospace;
-  }
-
-  .phase-table tr.values td { position: relative; } /* anchors .nav-btn */
-
-  .nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 0.75rem;
-    height: 0.75rem;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    appearance: none;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--ink-faded);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s ease, color 0.15s ease;
-  }
-  .nav-btn svg { width: 100%; height: 100%; display: block; fill: currentColor; }
-  .nav-btn.prev { left: 0.1rem; }
-  .nav-btn.next { right: 0.1rem; }
-
-  .phase-table tr.values td:hover .nav-btn,
-  .nav-btn:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .nav-btn:disabled { color: color-mix(in srgb, var(--ink-faded) 45%, transparent); cursor: default; }
-
-  @media (hover: none) {
-    .nav-btn { display: none; } /* no hover to reveal them with on touch */
-  }
-
-  .tracks {
-    position: relative; /* anchors .timeline-map/.playhead/frame marks; no z-index
-      of its own -- that would isolate #timelineMap's mix-blend-mode from .bg-image */
-    display: grid;
-    grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
-    grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
-    row-gap: 0.5rem;
-    --wave-frame-color: color-mix(in srgb, var(--ink) 30%, transparent);
-    /* Single source of truth for .balance-thumb/#balanceSlider/
-       .balance-center-dot/.playhead::before's own mask hole -- every one
-       of those reads this (or --balance-center-dot-size) via calc()
-       instead of its own hardcoded half-size, so resizing the periscope
-       never again means hunting down every dependent value by hand. */
-    --balance-thumb-size: 1.5rem;
-    --balance-center-dot-size: 16px;
-  }
-
-  /* The periscope lens on #playhead, riding its horizontal position while
-     tracking balance vertically via --balance-t. */
-  .balance-thumb {
-    position: absolute;
-    left: 50%;
-    width: var(--balance-thumb-size);
-    height: var(--balance-thumb-size);
-    color: var(--ink); /* icon-periscope's own fill="currentColor" */
-    top: calc((1 - var(--balance-t, 0.5)) * 100%); /* see applyBalance() */
-    margin: calc(var(--balance-thumb-size) / -2 + 0.5px) 0 0 calc(var(--balance-thumb-size) / -2); /* centers without transform
-      (a transform rounds independently of .balance-center-dot's own line);
-      +0.5px compensates .balance-center-dot's own 1px-border zero-height box */
-    pointer-events: none; /* #balanceSlider receives the actual drag */
-    z-index: 21; /* above .balance-center-dot (3) when the two coincide */
-  }
-  
-  /* .readout's default home -- see updateReadoutPlacement(). */
-  .tracks .readout {
-    grid-column: 5;
-    grid-row: 1 / -1;
-    align-self: center;
-  }
-
-  /* The real control: invisible (opacity:0) native vertical range input,
-     clip-path restricts where a click can START (not an in-progress drag)
-     to a small circle on .balance-thumb, so #timelineMap's own
-     click-to-seek still works everywhere else along it. */
-  #balanceSlider {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: var(--balance-thumb-size);
-    margin-left: calc(var(--balance-thumb-size) / -2);
-    clip-path: circle(calc(var(--balance-thumb-size) / 2) at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
-    display: block;
-    pointer-events: auto;
-    z-index: 2;
-    -webkit-appearance: slider-vertical;
-    appearance: slider-vertical;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  /* Proxies a visible focus ring onto .balance-thumb -- #balanceSlider's own
-     opacity:0 would otherwise hide any outline drawn directly on it. */
-  #playhead:has(#balanceSlider:focus-visible) .balance-thumb {
-    outline: 1px dotted var(--focus-color);
-    outline-offset: 2px;
-  }
-
-  /* Fixed dead-center marker (not tied to thumb position) -- where the
-     balance "magnet" (BALANCE_SNAP_RANGE) catches the cursor. */
-  .balance-center-dot {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: var(--balance-center-dot-size);
-    height: 0; /* zero-height + border-top sits exactly on the vertical center */
-    margin-left: calc(var(--balance-center-dot-size) / -2);
-    border-top: 1px solid var(--wave-frame-color);
-    z-index: 3;
-    pointer-events: none;
-  }
-
-  .timeline-map {
-    grid-column: 3;
-    grid-row: 1 / -1;
-    z-index: 0;
-    cursor: pointer;
-    touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
-    mix-blend-mode: color; /* same technique as .bg-tint */
-    opacity: var(--tint-opacity);
-  }
-
-  .btn {
-    --bs-btn-color: var(--ink);
-    --bs-btn-hover-bg: var(--parchment-aged);
-  }
-
-  .mute-btn {
-    grid-column: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: start;
-    gap: 0.5rem;
-    appearance: none;
-    --bs-btn-color: var(--ink-faded); /* text color; line-through (see
-      .muted) is the mute signal, not a color change */
-  }
-
-  .mute-btn u {
-    text-decoration: none; /* KeyM/KeyT hint, not a literal underline */
-  }
-
-  /* #muteVocal's mute toggles .muted on #vocalHeaderCell instead, so the
-     reverb button dims with it too. */
-  .mute-btn.muted,
-  #vocalHeaderCell.muted .mute-btn {
-    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
-    text-decoration: line-through;
-  }
-
-  #vocalHeaderCell.muted .reverb-btn {
-    color: var(--ink-faded);
-    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
-  }
-
-  #vocalHeaderCell {
-  }
-
-  #muteInstrumental { grid-row: 1; }
-  #vocalHeaderCell { grid-row: 2; }
-
-  .reverb-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    padding: 0 0.5rem;
-    appearance: none;
-    border-radius: 4px;
-  }
-
-  .reverb-btn.reverb-off {
-    color: var(--ink-faded);
-    border-color: color-mix(in srgb, var(--ink) 18%, transparent);
-  }
-
-  .reverb-btn svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .reverb-dropdown-menu {
-    max-height: 60vh;
-    overflow-y: auto;
-  }
-
-  .reverb-dropdown-menu .dropdown-item {
-    border-bottom: 1px dotted transparent; /* reserved so hover/focus doesn't shift the row */
-  }
-  .reverb-dropdown-menu .dropdown-item:hover,
-  .reverb-dropdown-menu .dropdown-item:focus {
-    background-color: transparent;
-    border-bottom-color: darkgray;
-  }
-
-  .mute-icon {
-    display: inline-flex;
-    width: 15px;
-    height: 15px;
-    flex: 0 0 auto;
-    color: var(--ink); /* always this -- muted state shown by icon shape, not dimming */
-  }
-
-  .mute-icon svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .waveform {
-    grid-column: 3;
-    position: relative;
-    height: 32px; /* fixed regardless of balance -- only the content inside scales */
-    overflow: hidden;
-    border-radius: 2px;
-    pointer-events: none; /* clicks pass through to #timelineMap behind it */
-  }
-
-  /* Shared position/size/mask mechanics for both waveform masks. The
-     background-color FORMULA stays per-element: each reads a different
-     pair of custom properties (--wave-color/--instrumental-gain vs
-     --wave-color/--vocal-gain, see applyBalance()). */
-  .waveform > div {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: var(--wave-height, 100%); /* set per-row in applyBalance() */
-    transform: translateY(-50%);
-    display: block;
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    transition: background-color 0.2s ease;
-  }
-
-  #instrumentalWaveform { grid-row: 1; }
-  #vocalWaveform { grid-row: 2; }
-
-  /* Plain colored silhouette: waveform_instrumental.png is a white shape on
-     transparency, mask-image paints background-color through its alpha. */
-  .waveformMask, #instrumentalWaveformMask {
-    background-color: color-mix(in srgb, var(--wave-color) calc(var(--instrumental-gain, 1) * 100%), var(--wave-color-dim));
-  }
-
-  .waveformMask.muted, #instrumentalWaveformMask.muted {
-    background-color: var(--wave-color-dim);
-  }
-
-  /* Vocal row: mask-image is a canvas-generated PNG (renderVocalWaveforms()),
-     not a static file, since it represents an arbitrary number of tracks. */
-  #vocalWaveformMask {
-    /* background-color: color-mix(in srgb, var(--wave-color) calc(var(--vocal-gain, 1) * 100%), var(--wave-color-dim)); */
-  }
-
-  #vocalWaveformMask.muted {
-    /* background-color: var(--wave-color-dim); */
-  }
-
-  .playhead {
-    position: relative; /* anchors .balance-thumb/.balance-center-dot */
-    z-index: 20;
-    grid-column: 3;
-    grid-row: 1 / -1;
-    justify-self: start;
-    width: 4px;
-    margin-left: calc(var(--pct, 0) * 100%); /* JS-set, see updatePlayhead() */
-    pointer-events: none;
-  }
-
-  /* Diagonal stripe on ::before, not .playhead directly, so the mask
-     doesn't also clip .balance-thumb/.balance-center-dot (its real children). */
-  .playhead::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(
-      45deg,
-      var(--ink) 0px,
-      var(--ink-faded) 2.25px,
-      transparent 2.25px,
-      transparent 3.75px
-    );
-    /* Punches a hole where .balance-thumb sits -- radius uses icon-periscope's
-       own aspect ratio (375.46699/512), since the icon is letterboxed in its
-       square box, not stretched to fill it. */
-    mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(var(--balance-thumb-size) / 2 * 375.46699 / 512), black calc(var(--balance-thumb-size) / 2 * 375.46699 / 512));
-    -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(var(--balance-thumb-size) / 2 * 375.46699 / 512), black calc(var(--balance-thumb-size) / 2 * 375.46699 / 512));
-  }
-
-  /* Decorative bracket frame around both waveform rows. */
-  .wave-frame-corner, .wave-frame-tee {
-    grid-column: 3;
-    grid-row: 1 / -1;
-    width: 8px;
-    height: 8px;
-    pointer-events: none;
-    z-index: 13;
-  }
-
-  .wave-frame-corner--tl { justify-self: start; align-self: start; border-top: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
-  .wave-frame-corner--tr { justify-self: end; align-self: start; border-top: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
-  .wave-frame-corner--bl { justify-self: start; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
-  .wave-frame-corner--br { justify-self: end; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
-
-  .wave-frame-tee {
-    position: relative; /* anchors ::after */
-    align-self: center;
-  }
-  .wave-frame-tee--left { justify-self: start; border-left: 1px solid var(--wave-frame-color); }
-  .wave-frame-tee--right { justify-self: end; border-right: 1px solid var(--wave-frame-color); }
-  .wave-frame-tee::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    width: 8px;
-    height: 0;
-    border-top: 1px solid var(--wave-frame-color);
-  }
-  .wave-frame-tee--left::after { left: 0; }
-  .wave-frame-tee--right::after { right: 0; }
-
-  main {
-    position: relative; /* anchors .play-row */
-    flex: 1;
-    display: grid;
-    place-items: center;
-    padding: 0 1rem;
-    min-height: 0;
-    margin-bottom: calc(-1 * var(--footer-height, 0px)); /* reclaims <footer>'s row -- see CLAUDE.md */
-    perspective: var(--persp, 4200px);
-    touch-action: none; /* vertical swipe scrubs instead of page-scrolling */
-    /* .stage's asymmetric left/right padding (below) shifts .cylinder's
-       own rendered center away from <main>'s -- keeps the 3D vanishing
-       point aimed at wherever that actually is, in any orientation
-       (--stage-offset-x, karaoke.js's updateCylinderGeometry()). */
-    perspective-origin: calc(50% + var(--stage-offset-x, 0px)) calc(50% + var(--stage-offset-y, 0px)); 
-  }
-
-  /* Play button row, lower-left, overlaying <main> above .tracks.
-     bottom: --footer-height, not 0 -- see CLAUDE.md. */
-  .play-row {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: var(--footer-height, 0px);
-    padding: 0 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    background: transparent;
-    pointer-events: none; /* lets clicks reach the stage underneath */
-  }
-
-  /* Shared vertical stack -- #playContainer (record.js's arm/manage/share)
-     and #iconRail (#themeToggleBtn). */
-  .play-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    background: transparent;
-    pointer-events: auto;
-    z-index: 1050; /* above Bootstrap's offcanvas/backdrop (1045/1040) */
-  }
-
-  /* A visible gap toward the text, not just "not literally touching" --
-     karaoke.js's own obstacleFootprint() (chooseObstacleStrategy()) reads
-     this margin (via getComputedStyle) and folds it into the reserved
-     zone, so the drum never grows to close it back up. */
-  #playContainer { margin-right: 1rem; }
-  #iconRail { margin-left: 1rem; }
-
-  .play-overlay {
-    /* --ink's own channel-by-channel inversion (CSS relative color syntax)
-       -- calculated from the theme's own color, not a fixed value. */
-    --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
-    width: var(--play-size);
-    height: var(--play-size);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    appearance: none;
-    transition: transform 0.15s ease;
-  }
-
-  .play-overlay svg {
-    width: var(--play-row-icon-size);
-    height: var(--play-row-icon-size);
-  }
-
-  .play-overlay:active { transform: scale(0.94); }
-
-  /* Shared keyboard-focus ring everywhere (outline, not border-bottom, so it
-     never shifts layout). .dropdown-item excluded: it has its own
-     border-bottom hover-focus mechanism. */
-  :is(button, a, input, select, textarea, [tabindex]):not(.dropdown-item):focus-visible {
-    outline: 1px dotted var(--focus-color);
-    outline-offset: 2px;
-    box-shadow: none !important;
-  }
-
-  /* .stage owns ALL placement for the drum it contains: where it sits
-     within <main>, how much room it gets. box-sizing: border-box so
-     padding eats into the 100%-of-<main> box rather than growing past
-     it. .cylinder/.facet below carry no margin/padding of their own --
-     their internal geometry (font size, facet height/radius) is purely
-     local, read off .cylinder's own rendered (already-placed) box. */
-  .stage {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    /* Independent per side -- karaoke.js's own updateCylinderGeometry()
-       sets each to the max of: the front facet's own intrinsic
-       perspective overflow (a correctness floor, not a preference --
-       equal on both sides) and whichever obstacle lives on that side
-       actually overlapping the text row (#playContainer on the left,
-       #iconRail on the right). No separate "breathing room" margin on
-       top of that -- the rule is maximize font size while avoiding
-       actual overlap, not also leave slack nobody asked for.
-       padding-top/-bottom currently always resolve to 0px: no top/bottom
-       obstacle exists yet (see karaoke/CLAUDE.md's "known gap" note).
-
-       None of the 4 padding properties here carry a transition, on
-       purpose, unlike the font-size/opacity/etc. ones elsewhere in this
-       file: updateCylinderGeometry()'s own solveFontSize() measures
-       .cylinder's resulting width/height in the very same tick it sets
-       these, twice (an explicit two-pass solve, not a single one-shot
-       set) -- an animated padding would mean those measurements read a
-       mid-transition box, undersizing the result and letting legible
-       facets clip past .cylinder's own edges. */
-    padding-left: var(--stage-reserve-left, 0px);
-    padding-right: var(--stage-reserve-right, 0px);
-    padding-top: var(--stage-vertical-reserve, 0px);
-    padding-bottom: var(--stage-vertical-reserve, 0px);
-    transform-style: preserve-3d; /* needed on every ancestor for perspective to reach descendants */
-    /* border: 1px solid red; */
-  }
-
-  .cylinder {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    transform: translateY(var(--stage-offset-y, 0px)); 
-  }
-
-  .facet {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: var(--facet-h);
-    margin-top: calc(var(--facet-h) / -2);
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    backface-visibility: hidden;
-    pointer-events: none; /* rotating facets can overlap the footer */
-    transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
-    will-change: transform, opacity, filter;
-    transform: rotateX(var(--facet-d, 0deg)) translateZ(var(--radius, 0px));
-    /* background-color: #ffffff50; */
-  }
-
-  .facet .text {
-    font-family: 'Bodoni Moda', 'Didot', Georgia, serif;
-    font-optical-sizing: auto;
-    font-weight: 500;
-    color: var(--ink);
-    white-space: nowrap;
-    letter-spacing: 0.01em;
-    font-size: var(--uniform-size, 3rem);
-  }
-
-  .facet.is-front .text { color: var(--ink); }
-
-  /* Deliberately NOT position:fixed, unlike <header> -- breaks
-     #timelineMap's mix-blend-mode. See CLAUDE.md. */
-  footer {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1rem;
-  }
-
-  /* More room below .balance-thumb/#balanceSlider on a touch device --
-     orientation doesn't matter, portrait or landscape: what does is a
-     system gesture area reserved at the very bottom of the screen, which
-     steals the touch before a thumb dragged near the bottom of its travel
-     can be grabbed. (hover: none), not aspect-ratio/max-width, is the
-     actual discriminator -- same convention as .nav-btn's own touch check above. */
-  @media (hover: none) {
-    footer { padding-bottom: 1.5rem; }
-  }
-
-  input[type="range"] {
-    width: 100%;
-    display: none; /* hidden, not removed -- still the accessible scrub fallback */
-  }
-
-  .theme-toggle-btn {
-    appearance: none;
-    background: none;
-    border: none;
-    /* --bs-btn-hover-bg not redeclared here -- .btn's own already applies
-       (these buttons carry both classes, and .btn's rule would win the
-       cascade tie anyway since .theme-toggle-btn's own rule comes later). */
-    --bs-btn-active-bg: transparent;
-    --bs-btn-disabled-bg: transparent;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-  }
-
-  .theme-toggle-btn svg {
-    width: var(--play-row-icon-size);
-    height: var(--play-row-icon-size);
-  }
-
-  /* #bgImageToggleBtn/#bgTintToggleBtn only -- #themeToggleBtn never sets
-     aria-pressed. Dimmed rather than icon-swapped: no sensible alternate
-     drawing for "hidden". */
-  .theme-toggle-btn[aria-pressed="true"] svg {
-    opacity: 0.4;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    body, .facet { transition: none; }
-  }
+html, body {
+  height: 100%; /* dvh fallback for browsers that don't support it */
+  height: 100dvh; /* tracks mobile toolbar show/hide, unlike 100% */
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--bs-body-font-family);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--parchment);
+  transition: background-color 0.7s ease;
+}
+
+.bg-image {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
+  z-index: -2;
+  pointer-events: none;
+}
+
+/* Sits between .bg-image and .bg-tint in the DOM (see karaoke.js) so it
+    paints in between them despite the tied z-index -- see its own
+    --tint-shade-* comment up in :root. Deliberately unclipped (unlike
+    .bg-tint): #timelineMap's own mix-blend-mode:color should see this
+    too, not just .bg-tint's area. */
+.bg-shade {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--tint-shade-color);
+  mix-blend-mode: var(--tint-shade-blend);
+}
+
+.bg-tint {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--parchment); /* JS-set per bar, see render()/phaseToVar() */
+  mix-blend-mode: color; /* takes .bg-image's own luminosity instead of a flat wash */
+  opacity: var(--tint-opacity);
+  transition: background-color 0.7s ease;
+  clip-path: url(#bgTintClip); /* excludes #timelineMap, see updateBgTintClip() */
+}
+
+/* .readout joins .title here only on mobile portrait -- see
+    updateReadoutPlacement() and .tracks .readout's own CSS. */
+header {
+  position: fixed;
+  top: 1.25rem;
+  left: 1rem;
+  right: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  row-gap: 0.3rem;
+}
+
+/* touch-action stays default (auto) here so pull-to-refresh still works
+despite <main>'s own touch-action:none. */
+.swipe-safe-zone {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20vh;
+  z-index: 9;
+}
+
+/* visibility:hidden, not display:none -- see CLAUDE.md ("--play-y"). */
+@media (aspect-ratio > 1) and (max-height: 480px) {
+  header { visibility: hidden; }
+  .swipe-safe-zone { display: none; }
+}
+
+.title {
+  font-family: 'Spectral', Georgia, serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+#title {
+  font-weight: 600;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+#author {
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+.readout {
+  background: transparent;
+  margin-left: auto;
+}
+
+.phase-table {
+  border-collapse: collapse;
+  border: none;
+  margin-left: auto;
+  table-layout: fixed;
+}
+
+.phase-table th, .phase-table td {
+  border: none;
+  padding: 0 0.8rem 0.15em; /* matches tr.values td's own nav-btn gutter */
+  font-weight: normal;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.phase-table th { color: var(--ink-faded); }
+.phase-table td { color: var(--ink); }
+
+/* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
+.phase-table col.col-quatrain { width: 6rem; }
+.phase-table col.col-verse { width: 3.5rem; }
+.phase-table col.col-bar { width: 5rem; }
+.phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#quatrainCell, #verseCell, #barCell {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.phase-table tr.values td { position: relative; } /* anchors .nav-btn */
+
+.nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink-faded);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.nav-btn svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+.nav-btn.prev { left: 0.1rem; }
+.nav-btn.next { right: 0.1rem; }
+
+.phase-table tr.values td:hover .nav-btn,
+.nav-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nav-btn:disabled { color: color-mix(in srgb, var(--ink-faded) 45%, transparent); cursor: default; }
+
+@media (hover: none) {
+  .nav-btn { display: none; } /* no hover to reveal them with on touch */
+}
+
+.tracks {
+  position: relative; /* anchors .timeline-map/.playhead/frame marks; no z-index
+    of its own -- that would isolate #timelineMap's mix-blend-mode from .bg-image */
+  display: grid;
+  grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
+  grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
+  row-gap: 0.5rem;
+  --wave-frame-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  /* Single source of truth for .balance-thumb/#balanceSlider/
+      .balance-center-dot/.playhead::before's own mask hole -- every one
+      of those reads this (or --balance-center-dot-size) via calc()
+      instead of its own hardcoded half-size, so resizing the periscope
+      never again means hunting down every dependent value by hand. */
+  --balance-thumb-size: 1.5rem;
+  --balance-center-dot-size: 16px;
+}
+
+/* The periscope lens on #playhead, riding its horizontal position while
+    tracking balance vertically via --balance-t. */
+.balance-thumb {
+  position: absolute;
+  left: 50%;
+  width: var(--balance-thumb-size);
+  height: var(--balance-thumb-size);
+  color: var(--ink); /* icon-periscope's own fill="currentColor" */
+  top: calc((1 - var(--balance-t, 0.5)) * 100%); /* see applyBalance() */
+  margin: calc(var(--balance-thumb-size) / -2 + 0.5px) 0 0 calc(var(--balance-thumb-size) / -2); /* centers without transform
+    (a transform rounds independently of .balance-center-dot's own line);
+    +0.5px compensates .balance-center-dot's own 1px-border zero-height box */
+  pointer-events: none; /* #balanceSlider receives the actual drag */
+  z-index: 21; /* above .balance-center-dot (3) when the two coincide */
+}
+
+/* .readout's default home -- see updateReadoutPlacement(). */
+.tracks .readout {
+  grid-column: 5;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* The real control: invisible (opacity:0) native vertical range input,
+    clip-path restricts where a click can START (not an in-progress drag)
+    to a small circle on .balance-thumb, so #timelineMap's own
+    click-to-seek still works everywhere else along it. */
+#balanceSlider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--balance-thumb-size);
+  margin-left: calc(var(--balance-thumb-size) / -2);
+  clip-path: circle(calc(var(--balance-thumb-size) / 2) at 50% calc((1 - var(--balance-t, 0.5)) * 100%));
+  display: block;
+  pointer-events: auto;
+  z-index: 2;
+  -webkit-appearance: slider-vertical;
+  appearance: slider-vertical;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Proxies a visible focus ring onto .balance-thumb -- #balanceSlider's own
+    opacity:0 would otherwise hide any outline drawn directly on it. */
+#playhead:has(#balanceSlider:focus-visible) .balance-thumb {
+  outline: 1px dotted var(--focus-color);
+  outline-offset: 2px;
+}
+
+/* Fixed dead-center marker (not tied to thumb position) -- where the
+    balance "magnet" (BALANCE_SNAP_RANGE) catches the cursor. */
+.balance-center-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--balance-center-dot-size);
+  height: 0; /* zero-height + border-top sits exactly on the vertical center */
+  margin-left: calc(var(--balance-center-dot-size) / -2);
+  border-top: 1px solid var(--wave-frame-color);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.timeline-map {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  z-index: 0;
+  cursor: pointer;
+  touch-action: none; /* click/drag-to-seek, not page scroll/zoom */
+  mix-blend-mode: color; /* same technique as .bg-tint */
+  opacity: var(--tint-opacity);
+}
+
+.btn {
+  --bs-btn-color: var(--ink);
+  --bs-btn-hover-bg: var(--parchment-aged);
+}
+
+.mute-btn {
+  grid-column: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: start;
+  gap: 0.5rem;
+  appearance: none;
+  --bs-btn-color: var(--ink-faded); /* text color; line-through (see
+    .muted) is the mute signal, not a color change */
+}
+
+/* #muteVocal's mute toggles .muted on #vocalHeaderCell instead, so the
+    reverb button dims with it too. */
+.mute-btn.muted,
+#vocalHeaderCell.muted .mute-btn {
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  text-decoration: line-through;
+}
+
+#vocalHeaderCell.muted .reverb-btn {
+  color: var(--ink-faded);
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+#muteInstrumental { grid-row: 1; }
+#vocalHeaderCell { grid-row: 2; }
+
+.reverb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 0.5rem;
+  appearance: none;
+  border-radius: 4px;
+}
+
+.reverb-btn.reverb-off {
+  color: var(--ink-faded);
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.reverb-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.reverb-dropdown-menu {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.reverb-dropdown-menu .dropdown-item {
+  border-bottom: 1px dotted transparent; /* reserved so hover/focus doesn't shift the row */
+}
+.reverb-dropdown-menu .dropdown-item:hover,
+.reverb-dropdown-menu .dropdown-item:focus {
+  background-color: transparent;
+  border-bottom-color: darkgray;
+}
+
+.mute-icon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: var(--ink); /* always this -- muted state shown by icon shape, not dimming */
+}
+
+.mute-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveform {
+  grid-column: 3;
+  position: relative;
+  height: 32px; /* fixed regardless of balance -- only the content inside scales */
+  overflow: hidden;
+  border-radius: 2px;
+  pointer-events: none; /* clicks pass through to #timelineMap behind it */
+}
+
+/* Shared position/size/mask mechanics for both waveform masks. The
+    background-color FORMULA stays per-element: each reads a different
+    pair of custom properties (--wave-color/--instrumental-gain vs
+    --wave-color/--vocal-gain, see applyBalance()). */
+.waveform > div {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: var(--wave-height, 100%); /* set per-row in applyBalance() */
+  transform: translateY(-50%);
+  display: block;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: background-color 0.2s ease;
+}
+
+#instrumentalWaveform { grid-row: 1; }
+#vocalWaveform { grid-row: 2; }
+
+/* Plain colored silhouette: waveform_instrumental.png is a white shape on
+    transparency, mask-image paints background-color through its alpha. */
+.waveformMask, #instrumentalWaveformMask {
+  background-color: color-mix(in srgb, var(--wave-color) calc(var(--instrumental-gain, 1) * 100%), var(--wave-color-dim));
+}
+
+.waveformMask.muted, #instrumentalWaveformMask.muted {
+  background-color: var(--wave-color-dim);
+}
+
+.playhead {
+  position: relative; /* anchors .balance-thumb/.balance-center-dot */
+  z-index: 20;
+  grid-column: 3;
+  grid-row: 1 / -1;
+  justify-self: start;
+  width: 4px;
+  margin-left: calc(var(--pct, 0) * 100%); /* JS-set, see updatePlayhead() */
+  pointer-events: none;
+}
+
+/* Diagonal stripe on ::before, not .playhead directly, so the mask
+    doesn't also clip .balance-thumb/.balance-center-dot (its real children). */
+.playhead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--ink) 0px,
+    var(--ink-faded) 2.25px,
+    transparent 2.25px,
+    transparent 3.75px
+  );
+  /* Punches a hole where .balance-thumb sits -- radius uses icon-periscope's
+      own aspect ratio (375.46699/512), since the icon is letterboxed in its
+      square box, not stretched to fill it. */
+  mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(var(--balance-thumb-size) / 2 * 375.46699 / 512), black calc(var(--balance-thumb-size) / 2 * 375.46699 / 512));
+  -webkit-mask-image: radial-gradient(circle at 50% calc((1 - var(--balance-t, 0.5)) * 100%), transparent calc(var(--balance-thumb-size) / 2 * 375.46699 / 512), black calc(var(--balance-thumb-size) / 2 * 375.46699 / 512));
+}
+
+/* Decorative bracket frame around both waveform rows. */
+.wave-frame-corner, .wave-frame-tee {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  z-index: 13;
+}
+
+.wave-frame-corner--tl { justify-self: start; align-self: start; border-top: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
+.wave-frame-corner--tr { justify-self: end; align-self: start; border-top: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
+.wave-frame-corner--bl { justify-self: start; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-left: 1px solid var(--wave-frame-color); }
+.wave-frame-corner--br { justify-self: end; align-self: end; border-bottom: 1px solid var(--wave-frame-color); border-right: 1px solid var(--wave-frame-color); }
+
+.wave-frame-tee {
+  position: relative; /* anchors ::after */
+  align-self: center;
+}
+.wave-frame-tee--left { justify-self: start; border-left: 1px solid var(--wave-frame-color); }
+.wave-frame-tee--right { justify-self: end; border-right: 1px solid var(--wave-frame-color); }
+.wave-frame-tee::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 0;
+  border-top: 1px solid var(--wave-frame-color);
+}
+.wave-frame-tee--left::after { left: 0; }
+.wave-frame-tee--right::after { right: 0; }
+
+main {
+  position: relative; /* anchors .play-row */
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 0 1rem;
+  min-height: 0;
+  margin-bottom: calc(-1 * var(--footer-height, 0px)); /* reclaims <footer>'s row -- see CLAUDE.md */
+  perspective: var(--persp, 4200px);
+  touch-action: none; /* vertical swipe scrubs instead of page-scrolling */
+  /* .stage's asymmetric left/right padding (below) shifts .cylinder's
+      own rendered center away from <main>'s -- keeps the 3D vanishing
+      point aimed at wherever that actually is, in any orientation
+      (--stage-offset-x, karaoke.js's updateCylinderGeometry()). */
+  perspective-origin: calc(50% + var(--stage-offset-x, 0px)) calc(50% + var(--stage-offset-y, 0px)); 
+}
+
+/* Play button row, lower-left, overlaying <main> above .tracks.
+    bottom: --footer-height, not 0 -- see CLAUDE.md. */
+.play-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--footer-height, 0px);
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: transparent;
+  pointer-events: none; /* lets clicks reach the stage underneath */
+}
+
+/* Shared vertical stack -- #playContainer (record.js's arm/manage/share)
+    and #iconRail (#themeToggleBtn). */
+.play-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  background: transparent;
+  pointer-events: auto;
+  z-index: 1050; /* above Bootstrap's offcanvas/backdrop (1045/1040) */
+}
+
+/* A visible gap toward the text, not just "not literally touching" --
+    karaoke.js's own obstacleFootprint() (chooseObstacleStrategy()) reads
+    this margin (via getComputedStyle) and folds it into the reserved
+    zone, so the drum never grows to close it back up. */
+#playContainer { margin-right: 1rem; }
+#iconRail { margin-left: 1rem; }
+
+.play-overlay {
+  /* --ink's own channel-by-channel inversion (CSS relative color syntax)
+      -- calculated from the theme's own color, not a fixed value. */
+  --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
+  width: var(--play-size);
+  height: var(--play-size);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  appearance: none;
+  transition: transform 0.15s ease;
+}
+
+.play-overlay svg {
+  width: var(--play-row-icon-size);
+  height: var(--play-row-icon-size);
+}
+
+.play-overlay:active { transform: scale(0.94); }
+
+/* Shared keyboard-focus ring everywhere (outline, not border-bottom, so it
+    never shifts layout). .dropdown-item excluded: it has its own
+    border-bottom hover-focus mechanism. */
+:is(button, a, input, select, textarea, [tabindex]):not(.dropdown-item):focus-visible {
+  outline: 1px dotted var(--focus-color);
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+/* .stage owns ALL placement for the drum it contains: where it sits
+    within <main>, how much room it gets. box-sizing: border-box so
+    padding eats into the 100%-of-<main> box rather than growing past
+    it. .cylinder/.facet below carry no margin/padding of their own --
+    their internal geometry (font size, facet height/radius) is purely
+    local, read off .cylinder's own rendered (already-placed) box. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  /* Independent per side -- karaoke.js's own updateCylinderGeometry()
+      sets each to the max of: the front facet's own intrinsic
+      perspective overflow (a correctness floor, not a preference --
+      equal on both sides) and whichever obstacle lives on that side
+      actually overlapping the text row (#playContainer on the left,
+      #iconRail on the right). No separate "breathing room" margin on
+      top of that -- the rule is maximize font size while avoiding
+      actual overlap, not also leave slack nobody asked for.
+      padding-top/-bottom currently always resolve to 0px: no top/bottom
+      obstacle exists yet (see karaoke/CLAUDE.md's "known gap" note).
+
+      None of the 4 padding properties here carry a transition, on
+      purpose, unlike the font-size/opacity/etc. ones elsewhere in this
+      file: updateCylinderGeometry()'s own solveFontSize() measures
+      .cylinder's resulting width/height in the very same tick it sets
+      these, twice (an explicit two-pass solve, not a single one-shot
+      set) -- an animated padding would mean those measurements read a
+      mid-transition box, undersizing the result and letting legible
+      facets clip past .cylinder's own edges. */
+  padding-left: var(--stage-reserve-left, 0px);
+  padding-right: var(--stage-reserve-right, 0px);
+  padding-top: var(--stage-vertical-reserve, 0px);
+  padding-bottom: var(--stage-vertical-reserve, 0px);
+  transform-style: preserve-3d; /* needed on every ancestor for perspective to reach descendants */
+  /* border: 1px solid red; */
+}
+
+.cylinder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateY(var(--stage-offset-y, 0px)); 
+}
+
+.facet {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: var(--facet-h);
+  margin-top: calc(var(--facet-h) / -2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  backface-visibility: hidden;
+  pointer-events: none; /* rotating facets can overlap the footer */
+  transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
+  will-change: transform, opacity, filter;
+  transform: rotateX(var(--facet-d, 0deg)) translateZ(var(--radius, 0px));
+  /* background-color: #ffffff50; */
+}
+
+.facet .text {
+  font-family: 'Bodoni Moda', 'Didot', Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  font-size: var(--uniform-size, 3rem);
+}
+
+.facet.is-front .text { color: var(--ink); }
+
+/* Deliberately NOT position:fixed, unlike <header> -- breaks
+    #timelineMap's mix-blend-mode. See CLAUDE.md. */
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+/* More room below .balance-thumb/#balanceSlider on a touch device --
+    orientation doesn't matter, portrait or landscape: what does is a
+    system gesture area reserved at the very bottom of the screen, which
+    steals the touch before a thumb dragged near the bottom of its travel
+    can be grabbed. (hover: none), not aspect-ratio/max-width, is the
+    actual discriminator -- same convention as .nav-btn's own touch check above. */
+@media (hover: none) {
+  footer { padding-bottom: 1.5rem; }
+}
+
+input[type="range"] {
+  width: 100%;
+  display: none; /* hidden, not removed -- still the accessible scrub fallback */
+}
+
+.theme-toggle-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  /* --bs-btn-hover-bg not redeclared here -- .btn's own already applies
+      (these buttons carry both classes, and .btn's rule would win the
+      cascade tie anyway since .theme-toggle-btn's own rule comes later). */
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.theme-toggle-btn svg {
+  width: var(--play-row-icon-size);
+  height: var(--play-row-icon-size);
+}
+
+/* #bgImageToggleBtn/#bgTintToggleBtn only -- #themeToggleBtn never sets
+    aria-pressed. Dimmed rather than icon-swapped: no sensible alternate
+    drawing for "hidden". */
+.theme-toggle-btn[aria-pressed="true"] svg {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, .facet { transition: none; }
+}
