@@ -239,9 +239,6 @@ retargetIconSprite();
   const K = Math.tan(Math.PI / N); // FACET_H/2 = K * RADIUS
   const RADIUS_PER_SIZE = FACET_H_RATIO / (2 * K); // RADIUS = RADIUS_PER_SIZE * size
 
-  let FACET_H = 150; // placeholder; updateCylinderGeometry() sets the real value
-  let RADIUS = FACET_H / (2 * K);
-
   function radiusForSize(size) { return size * RADIUS_PER_SIZE; }
   function frontScaleForRadius(radius) { return PERSPECTIVE / (PERSPECTIVE - radius); }
 
@@ -445,13 +442,9 @@ retargetIconSprite();
     const intrinsicOverflow = cylinderEl.getBoundingClientRect().width * (frontScaleForRadius(radiusForSize(size)) - 1) / 2;
     applyHorizontalReserve(intrinsicOverflow);
 
-    FACET_H = size * FACET_H_RATIO;
-    RADIUS = radiusForSize(size);
     document.documentElement.style.setProperty('--uniform-size', size + 'px');
-    facets.forEach(f => {
-      f.el.style.height = FACET_H + 'px';
-      f.el.style.marginTop = (-FACET_H / 2) + 'px';
-    });
+    document.documentElement.style.setProperty('--facet-h', (size * FACET_H_RATIO) + 'px');
+    document.documentElement.style.setProperty('--radius', radiusForSize(size) + 'px');
 
     // Keeps the 3D vanishing point aimed at .cylinder's actual center.
     const cylinderRect = cylinderEl.getBoundingClientRect();
@@ -486,7 +479,7 @@ retargetIconSprite();
       const absD = Math.abs(d);
 
       if (wrapped) f.el.style.transition = 'none';
-      f.el.style.transform = `rotateX(${-d * UNIT}deg) translateZ(${RADIUS}px)`;
+      f.el.style.setProperty('--facet-d', `${-d * UNIT}deg`);
       f.el.style.opacity = d === 0 ? 1 : Math.max(0, 1 - (absD / HALF) * 0.92);
       f.el.style.filter = d === 0 ? 'none' : `blur(${Math.min(absD * 1.1, 4.5)}px) brightness(${Math.max(1 - absD * 0.13, 0.3)})`;
       f.el.classList.toggle('is-front', d === 0);
@@ -1035,21 +1028,38 @@ retargetIconSprite();
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // .readout moves into <header> on mobile portrait, back into .tracks' own
-  // grid column otherwise -- same element, never cloned.
-  const MOBILE_PORTRAIT_QUERY = '(aspect-ratio <= 1) and (max-width: 480px)';
+  // .readout moves into <header> whenever there's enough room above the
+  // drum for it (tries the move, then measures -- header's own flex-wrap
+  // behavior isn't worth predicting -- whether header's resulting bottom
+  // still clears the legible arc's topmost rendered edge; reverts if
+  // not). Reads facets' own lastD/rects, so this must run after
+  // render()/updateCylinder() has positioned them for this frame.
+  //
+  // Failing that, it falls back to .tracks' own grid column -- UNLESS
+  // that would squeeze #timelineMap (the waveform) below a third of the
+  // screen's own width, in which case the readout is hidden outright
+  // instead: a cramped 3-column Quatrain/Vers/Mesure table crowding an
+  // already-narrow waveform reads worse than no readout at all.
   function updateReadoutPlacement() {
     const readoutEl = document.querySelector('.readout');
     const headerEl = document.querySelector('header');
     const tracksEl = document.querySelector('.tracks');
-    const inHeader = window.matchMedia(MOBILE_PORTRAIT_QUERY).matches;
-    if (inHeader) {
-      if (readoutEl.parentElement !== headerEl) {
-        headerEl.appendChild(readoutEl);
-      }
-    } else if (readoutEl.parentElement !== tracksEl) {
-      tracksEl.appendChild(readoutEl);
-    }
+    const timelineMapEl = document.getElementById('timelineMap');
+
+    if (readoutEl.parentElement !== headerEl) headerEl.appendChild(readoutEl);
+    readoutEl.style.display = '';
+
+    const legibleTops = facets
+      .filter(f => f.lastD !== null && Math.abs(f.lastD) <= LEGIBLE_D_MAX)
+      .map(f => f.el.getBoundingClientRect().top);
+    const cylinderTop = legibleTops.length ? Math.min(...legibleTops) : Infinity;
+    const fitsInHeader = headerEl.getBoundingClientRect().bottom <= cylinderTop;
+
+    if (fitsInHeader) return;
+
+    tracksEl.appendChild(readoutEl);
+    const timelineMapTooNarrow = timelineMapEl.getBoundingClientRect().width < window.innerWidth / 3;
+    readoutEl.style.display = timelineMapTooNarrow ? 'none' : '';
   }
 
   function layoutTimelineMap() {

@@ -660,6 +660,8 @@ html.bg-image-visible[data-bs-theme="light"] {
     top: 50%;
     left: 0;
     width: 100%;
+    height: var(--facet-h);
+    margin-top: calc(var(--facet-h) / -2);
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -667,6 +669,7 @@ html.bg-image-visible[data-bs-theme="light"] {
     pointer-events: none; /* rotating facets can overlap the footer */
     transition: transform 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
     will-change: transform, opacity, filter;
+    transform: rotateX(var(--facet-d, 0deg)) translateZ(var(--radius, 0px));
     /* background-color: #ffffff50; */
   }
 
