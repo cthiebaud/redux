@@ -118,7 +118,7 @@ window.KaraokeDB = (() => {
     const all = await getAll();
     let row = all.find(r => r.id === VOCALS_ID);
     if (!row) {
-      row = { id: VOCALS_ID, builtin: true, muted: true, offset: VOCALS_OFFSET, createdAt: 0 };
+      row = { id: VOCALS_ID, builtin: true, muted: false, offset: VOCALS_OFFSET, createdAt: 0 };
       await put(row);
     }
     return row;
