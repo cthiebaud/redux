@@ -100,8 +100,6 @@ body {
   clip-path: url(#bgTintClip); /* excludes #timelineMap, see updateBgTintClip() */
 }
 
-/* .readout joins .title here only on mobile portrait -- see
-    updateReadoutPlacement() and .tracks .readout's own CSS. */
 header {
   position: fixed;
   top: 1.25rem;
@@ -158,13 +156,11 @@ despite <main>'s own touch-action:none. */
 .phase-table {
   border-collapse: collapse;
   border: none;
-  margin-left: auto;
-  table-layout: fixed;
 }
 
 .phase-table th, .phase-table td {
   border: none;
-  padding: 0 0.8rem 0.15em; /* matches tr.values td's own nav-btn gutter */
+  padding: 0;
   font-weight: normal;
   white-space: nowrap;
   user-select: none;
@@ -173,28 +169,34 @@ despite <main>'s own touch-action:none. */
 .phase-table th { color: var(--ink-faded); }
 .phase-table td { color: var(--ink); }
 
-/* Fixed widths, 1.3rem wider than needed, for tr.values' own hover nav buttons. */
-.phase-table col.col-quatrain { width: 6rem; }
-.phase-table col.col-verse { width: 3.5rem; }
-.phase-table col.col-bar { width: 5rem; }
 .phase-table .col-quatrain, .phase-table .col-verse, .phase-table .col-bar {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
+/* width = own header word's character count + 1, in ch */
+/* .phase-table th.col-quatrain { width: 9ch; } "Quatrain" = 8 */
+.phase-table th.col-verse { width: 5ch; } /* "Vers" = 4 */
+.phase-table th.col-bar { width: 7ch; } /* "Mesure" = 6 */
+
 #quatrainCell, #verseCell, #barCell {
   font-family: 'Courier New', Courier, monospace;
 }
 
-.phase-table tr.values td { position: relative; } /* anchors .nav-btn */
+/* .nav-wrap, not the <td> itself -- display:flex on a table-cell drops
+   its table-cell behavior entirely (confirmed live: every column
+   collapsed into its own stacked row instead of sitting side by side). */
+.nav-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
 
 .nav-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
   width: 0.75rem;
-  height: 0.75rem;
+  height: 1rem;
   padding: 0;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -208,10 +210,8 @@ despite <main>'s own touch-action:none. */
   transition: opacity 0.15s ease, color 0.15s ease;
 }
 .nav-btn svg { width: 100%; height: 100%; display: block; fill: currentColor; }
-.nav-btn.prev { left: 0.1rem; }
-.nav-btn.next { right: 0.1rem; }
 
-.phase-table tr.values td:hover .nav-btn,
+.phase-table tr.values:hover .nav-btn,
 .nav-btn:focus-visible {
   opacity: 1;
   pointer-events: auto;
@@ -227,7 +227,7 @@ despite <main>'s own touch-action:none. */
   position: relative; /* anchors .timeline-map/.playhead/frame marks; no z-index
     of its own -- that would isolate #timelineMap's mix-blend-mode from .bg-image */
   display: grid;
-  grid-template-columns: auto 1rem 1fr 0 auto; /* header | gap | waveform | 0 | readout */
+  grid-template-columns: auto 1rem 1fr 1rem auto; /* header | gap | waveform | 0 | readout */
   grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
   row-gap: 0.5rem;
   --wave-frame-color: color-mix(in srgb, var(--ink) 30%, transparent);
@@ -256,11 +256,11 @@ despite <main>'s own touch-action:none. */
   z-index: 21; /* above .balance-center-dot (3) when the two coincide */
 }
 
-/* .readout's default home -- see updateReadoutPlacement(). */
+/* .readout's default home */
 .tracks .readout {
   grid-column: 5;
   grid-row: 1 / -1;
-  align-self: center;
+  align-self: end;
 }
 
 /* The real control: invisible (opacity:0) native vertical range input,
@@ -594,15 +594,17 @@ main {
   height: 100%;
   box-sizing: border-box;
   /* Independent per side -- karaoke.js's own updateCylinderGeometry()
-      sets each to the max of: the front facet's own intrinsic
+      sets each to the SUM of: the front facet's own intrinsic
       perspective overflow (a correctness floor, not a preference --
       equal on both sides) and whichever obstacle lives on that side
       actually overlapping the text row (#playContainer on the left,
       #iconRail on the right). No separate "breathing room" margin on
       top of that -- the rule is maximize font size while avoiding
       actual overlap, not also leave slack nobody asked for.
-      padding-top/-bottom currently always resolve to 0px: no top/bottom
-      obstacle exists yet (see karaoke/CLAUDE.md's "known gap" note).
+      padding-top/-bottom currently always resolve to 0px: a smaller
+      font size already keeps the legible arc clear of any top/bottom
+      obstacle, deliberately, see karaoke/CLAUDE.md's
+      "--stage-vertical-reserve" paragraph.
 
       None of the 4 padding properties here carry a transition, on
       purpose, unlike the font-size/opacity/etc. ones elsewhere in this

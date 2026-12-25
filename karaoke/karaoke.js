@@ -268,8 +268,9 @@ retargetIconSprite();
 
   // .title's own box -- NOT <header>'s overall one, which may be taller
   // while .readout shares it (class .title, not #title: the wrapper
-  // around #title/#author). height feeds the golden-ratio --play-y
-  // formula; bottom is the hard top boundary nothing may cross. Zeroed
+  // around #title/#author). height feeds the golden-ratio target-Y
+  // formula (see updateCylinderGeometry()); bottom is the hard top
+  // boundary nothing may cross. Zeroed
   // out while hidden (visibility:hidden counts as hidden, not just
   // display:none -- see the header-hide breakpoint in CLAUDE.md).
   function titleMetrics() {
@@ -286,7 +287,7 @@ retargetIconSprite();
   // best. height is the FULL topBoundary-to-bottom span -- not required
   // to be symmetric around any particular center; updateCylinderGeometry()
   // decides separately, after sizing, whether the result stays centered
-  // on --play-y or must be top-aligned instead.
+  // on the target Y or must be top-aligned instead.
   function chooseObstacleStrategy(widestLineAt100px, mainContentWidth, topBoundary) {
     const playContainerEl = document.getElementById('playContainer');
     const iconRailEl = document.getElementById('iconRail');
@@ -359,7 +360,7 @@ retargetIconSprite();
   // Inverse of maxRadiusForVerticalFit() -- given RADIUS, the legible
   // arc's own largest required half-height (same per-edge trig, solved
   // forward instead of backward). Used after sizing to decide whether
-  // the arc can stay centered on --play-y or must be top-aligned instead.
+  // the arc can stay centered on the target Y or must be top-aligned instead.
   function requiredHalfHeightForRadius(radius) {
     let maxH = 0;
     for (const d of [LEGIBLE_D_MAX, -LEGIBLE_D_MAX]) {
@@ -455,9 +456,10 @@ retargetIconSprite();
 
   // Pass 1 solves against chooseObstacleStrategy()'s own width/height;
   // pass 2 adds intrinsicOverflow as padding but does NOT re-solve against
-  // the shrunk width -- see CLAUDE.md ("Pass 1 solves"). --play-y itself
-  // is only decided at the end, once RADIUS is known -- see CLAUDE.md
-  // ("--play-y").
+  // the shrunk width -- see CLAUDE.md ("Pass 1 solves"). The target Y
+  // itself is only decided at the end, once RADIUS is known, and feeds
+  // --stage-offset-y below (not a --play-y CSS var -- that setProperty
+  // call is dead code, kept commented out; nothing reads it).
   function updateCylinderGeometry() {
     const widestLineAt100px = computeWidestLineAt100px();
 
@@ -1076,38 +1078,19 @@ retargetIconSprite();
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // .readout moves into <header> whenever there's enough room above the
-  // drum for it (tries the move, then measures -- header's own flex-wrap
-  // behavior isn't worth predicting -- whether header's resulting bottom
-  // still clears the legible arc's topmost rendered edge; reverts if
-  // not). Reads facets' own lastD/rects, so this must run after
-  // render()/updateCylinder() has positioned them for this frame.
-  //
-  // Failing that, it falls back to .tracks' own grid column -- UNLESS
-  // that would squeeze #timelineMap (the waveform) below a third of the
-  // screen's own width, in which case the readout is hidden outright
-  // instead: a cramped 3-column Quatrain/Vers/Mesure table crowding an
-  // already-narrow waveform reads worse than no readout at all.
-  function updateReadoutPlacement() {
+  // .readout lives permanently in .tracks (grid column 5) -- hides
+  // outright whenever showing it would squeeze #timelineMap (the
+  // waveform) below a third of the screen's own width, so a hidden
+  // readout's "auto" column shrinks to 0 and #timelineMap's own 1fr
+  // column reclaims the space. Shows first, then measures -- #timelineMap
+  // reflects "if readout were shown" before this decides.
+  function updateReadoutVisibility() {
     const readoutEl = document.querySelector('.readout');
-    const headerEl = document.querySelector('header');
-    const tracksEl = document.querySelector('.tracks');
     const timelineMapEl = document.getElementById('timelineMap');
 
-    if (readoutEl.parentElement !== headerEl) headerEl.appendChild(readoutEl);
     readoutEl.style.display = '';
-
-    const legibleTops = facets
-      .filter(f => f.lastD !== null && Math.abs(f.lastD) <= LEGIBLE_D_MAX)
-      .map(f => f.el.getBoundingClientRect().top);
-    const cylinderTop = legibleTops.length ? Math.min(...legibleTops) : Infinity;
-    const fitsInHeader = headerEl.getBoundingClientRect().bottom <= cylinderTop;
-
-    if (fitsInHeader) return;
-
-    tracksEl.appendChild(readoutEl);
-    const timelineMapTooNarrow = timelineMapEl.getBoundingClientRect().width < window.innerWidth / 3;
-    readoutEl.style.display = timelineMapTooNarrow ? 'none' : '';
+    const tooNarrow = timelineMapEl.getBoundingClientRect().width < window.innerWidth / 3;
+    readoutEl.style.display = tooNarrow ? 'none' : '';
   }
 
   function layoutTimelineMap() {
@@ -1371,8 +1354,8 @@ retargetIconSprite();
   }
 
   // Read by record.js's manage-offcanvas reveal tab, to sit above <footer>.
-  // --play-y/--stage-offset-y are set in updateCylinderGeometry() instead
-  // (needs RADIUS, decided there) -- see CLAUDE.md ("--play-y").
+  // --stage-offset-y is set in updateCylinderGeometry() instead (needs
+  // RADIUS, decided there).
   function updateFooterHeight() {
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
   }
@@ -1381,7 +1364,7 @@ retargetIconSprite();
     updateFooterHeight();
     updateCylinderGeometry();
     render(currentBar);
-    updateReadoutPlacement();
+    updateReadoutVisibility();
     layoutTimelineMap();
     updatePlayhead();
     updateBgTintClip();
@@ -1394,7 +1377,7 @@ retargetIconSprite();
   updateFooterHeight();
   updateCylinderGeometry();
   render(0);
-  updateReadoutPlacement();
+  updateReadoutVisibility();
   renderVocalWaveforms();
   layoutTimelineMap();
   updateBarRange();

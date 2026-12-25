@@ -95,29 +95,6 @@
   <span id="title">Le Bateau ivre</span>
   <span id="author">— Arthur Rimbaud, 1871</span>
 </div>
-<div class="readout">
-  <table class="phase-table" id="phaseTable">
-    <colgroup><col class="col-quatrain"><col class="col-verse"><col class="col-bar"></colgroup>
-    <tr><th class="col-quatrain">Quatrain</th><th class="col-verse">Vers</th><th class="col-bar">Mesure</th></tr>
-    <tr class="values">
-      <td class="col-quatrain">
-        <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
-        <span id="quatrainCell">—</span>
-        <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
-      </td>
-      <td class="col-verse">
-        <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
-        <span id="verseCell">—</span>
-        <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
-      </td>
-      <td class="col-bar">
-        <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
-        <span id="barCell">—</span>
-        <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
-      </td>
-    </tr>
-  </table>
-</div>
 </header>
 
 <div class="swipe-safe-zone" aria-hidden="true"></div>
@@ -154,10 +131,10 @@
 <footer>
   <div class="tracks">
     <div class="timeline-map" id="timelineMap"></div>
-    <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span><u>M</u>usique</span></button>
+    <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span>Musique</span></button>
     <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
     <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
-      <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span><u>T</u>exte</span></button>
+      <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span>Texte</span></button>
       <div class="btn-group dropup" role="group">
         <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
           <svg><use href="/karaoke/svg/icons.svg#icon-reverb"></use></svg>
@@ -177,6 +154,42 @@
     <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
     <span class="wave-frame-corner wave-frame-corner--bl" aria-hidden="true"></span>
     <span class="wave-frame-corner wave-frame-corner--br" aria-hidden="true"></span>
+    <div class="readout">
+      <table class="phase-table" id="phaseTable">
+        <colgroup><col class="col-quatrain"><col class="col-sep"><col class="col-verse"><col class="col-sep"><col class="col-bar"><col class="col-sep"></colgroup>
+        <tr><th class="col-quatrain">Quatrain</th><th class="col-sep"></th><th class="col-verse">Vers</th><th class="col-sep"></th><th class="col-bar">Mesure</th><th class="col-sep"></th></tr>
+        <tr class="values">
+          <td class="col-quatrain">
+            <span class="nav-wrap">
+              <button class="nav-btn prev" data-col="quatrain" data-dir="-1" aria-label="Quatrain précédent"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
+              <span id="quatrainCell">—</span>
+            </span>
+          </td>
+          <td class="col-sep">
+            <button class="nav-btn next" data-col="quatrain" data-dir="1" aria-label="Quatrain suivant"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
+          </td>
+          <td class="col-verse">
+            <span class="nav-wrap">
+              <button class="nav-btn prev" data-col="verse" data-dir="-1" aria-label="Vers précédent"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
+              <span id="verseCell">—</span>
+            </span>
+          </td>
+          <td class="col-sep">
+            <button class="nav-btn next" data-col="verse" data-dir="1" aria-label="Vers suivant"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
+          </td>
+          <td class="col-bar">
+            <span class="nav-wrap">
+              <button class="nav-btn prev" data-col="bar" data-dir="-1" aria-label="Mesure précédente"><svg><use href="/karaoke/svg/icons.svg#chevron-left"></use></svg></button>
+              <span id="barCell">—</span>
+            </span>
+          </td>
+          <td class="col-sep">
+            <button class="nav-btn next" data-col="bar" data-dir="1" aria-label="Mesure suivante"><svg><use href="/karaoke/svg/icons.svg#chevron-right"></use></svg></button>
+          </td>
+        </tr>
+      </table>
+    </div>
+
   </div>
   <input type="range" id="scrub" min="0" max="112" value="0" />
 </footer>
