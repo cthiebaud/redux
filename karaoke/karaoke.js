@@ -719,7 +719,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   const bgTintToggle = wireReactiveVisibility('bgTintVisible',
     () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
     () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
-    false); // unlike bgImage, hidden by default
+    true);
 
   // ---- reverb bus, shared by every sung track including the original ----
   const vocalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1438,33 +1438,57 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   }
 
   const BALANCE_KEY_STEP = 5; // must clear BALANCE_SNAP_RANGE in one press
-  function nudgeBalance(delta) {
-    const next = Math.max(0, Math.min(100, Number(balanceSlider.value) + delta));
-    balanceSlider.value = next;
+  function setBalance(value) {
+    balanceSlider.value = Math.max(0, Math.min(100, value));
     balanceSlider.dispatchEvent(new Event('input'));
   }
+  function nudgeBalance(delta) {
+    setBalance(Number(balanceSlider.value) + delta);
+  }
+
+  // Exact modifier match, not just "at least" -- e.g. Cmd+A (select all)
+  // must not also trigger the plain KeyA shortcut below.
+  const noMods = e => !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+  const onlyMeta = e => e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+  const onlyAlt = e => e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+
+  // NumLock-independent (unlike e.key): the physical numpad nav keys read as
+  // their standard NumLock-off equivalent everywhere below, modifiers and all.
+  const NUMPAD_ARROWS = {
+    Numpad8: 'ArrowUp', Numpad2: 'ArrowDown', Numpad4: 'ArrowLeft', Numpad6: 'ArrowRight',
+    Numpad7: 'Home', Numpad1: 'End', Numpad9: 'PageUp', Numpad3: 'PageDown',
+  };
 
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space') { e.preventDefault(); playBtn.click(); return; }
-    if (e.code === 'KeyC') { window.KaraokeTheme.toggle(); return; }
-    if (e.code === 'KeyM') { muteInstrumentalBtn.click(); return; }
-    if (e.code === 'KeyT') { muteVocalBtn.click(); return; }
-    if (e.code === 'KeyB') { bgImageToggle.toggle(); return; }
-    if (e.code === 'KeyI') { bgTintToggle.toggle(); return; }
-    if (e.code === 'KeyA') { settingsBtn.click(); return; }
+    const code = NUMPAD_ARROWS[e.code] || e.code;
+    // Always prevented regardless of modifiers: a focused <button> (playBtn
+    // itself, most often) natively activates on Space otherwise, even with
+    // Alt/Ctrl/Cmd held, since the browser doesn't know those should cancel it.
+    if (code === 'Space') { e.preventDefault(); if (noMods(e)) playBtn.click(); return; }
+    if (noMods(e)) {
+      if (code === 'KeyC') { window.KaraokeTheme.toggle(); return; }
+      if (code === 'KeyM') { muteInstrumentalBtn.click(); return; }
+      if (code === 'KeyT') { muteVocalBtn.click(); return; }
+      if (code === 'KeyB') { bgImageToggle.toggle(); return; }
+      if (code === 'KeyI') { bgTintToggle.toggle(); return; }
+      if (code === 'KeyA') { settingsBtn.click(); return; }
+    }
     if (reverbPickerActive()) return;
-    if (e.shiftKey) return; // suppresses every directional shortcut below
-    if (e.metaKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }
-    if (e.metaKey && e.code === 'ArrowLeft') { e.preventDefault(); navTo('section', -1); return; }
-    if (e.altKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('quatrain', 1); return; }
-    if (e.altKey && e.code === 'ArrowLeft') { e.preventDefault(); navTo('quatrain', -1); return; }
-    switch (e.code) {
+    if (onlyMeta(e) && code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }
+    if (onlyMeta(e) && code === 'ArrowLeft') { e.preventDefault(); navTo('section', -1); return; }
+    if (onlyAlt(e) && code === 'ArrowRight') { e.preventDefault(); navTo('quatrain', 1); return; }
+    if (onlyAlt(e) && code === 'ArrowLeft') { e.preventDefault(); navTo('quatrain', -1); return; }
+    if (!noMods(e)) return;
+    switch (code) {
       case 'ArrowRight': e.preventDefault(); navTo('bar', 1); break;
       case 'ArrowLeft': e.preventDefault(); navTo('bar', -1); break;
       case 'ArrowUp': e.preventDefault(); nudgeBalance(BALANCE_KEY_STEP); break;
       case 'ArrowDown': e.preventDefault(); nudgeBalance(-BALANCE_KEY_STEP); break;
+      case 'Numpad5': e.preventDefault(); setBalance(50); break;
       case 'Home': e.preventDefault(); jumpTo(NAV_MIN); break;
       case 'End': e.preventDefault(); jumpTo(NAV_MAX); break;
+      case 'PageUp': e.preventDefault(); navTo('section', -1); break;
+      case 'PageDown': e.preventDefault(); navTo('section', 1); break;
     }
   });
 

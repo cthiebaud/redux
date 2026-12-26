@@ -849,6 +849,7 @@
   // shortcut lives in karaoke.js instead, since that button is always
   // present regardless of this file).
   document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return; // e.g. Cmd+R/Cmd+S must stay reload/save
     switch (e.code) {
       case 'KeyR': if (armBtn.isConnected) armBtn.click(); break;
       case 'KeyS': beginShareFlow(); break;

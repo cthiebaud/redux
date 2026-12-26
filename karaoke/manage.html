@@ -396,7 +396,7 @@
     return () => apply(readStoredBool(prefKey, defaultVisible)); // re-sync on 'storage', below
   }
   const resyncBgImage = wireDisplayToggle('bgImageToggleBtn', 'bgImageVisible', 'Masquer l’image de fond', 'Afficher l’image de fond', true);
-  const resyncBgTint = wireDisplayToggle('bgTintToggleBtn', 'bgTintVisible', 'Masquer la teinte', 'Afficher la teinte', false);
+  const resyncBgTint = wireDisplayToggle('bgTintToggleBtn', 'bgTintVisible', 'Masquer la teinte', 'Afficher la teinte', true);
 
   window.addEventListener('storage', e => {
     if (e.key === THEME_KEY) { applyTheme(); updateThemeIcon(); }
