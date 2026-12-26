@@ -33,11 +33,14 @@ Usage:
     python3 generate_og_image.py --quatrain 10
     python3 generate_og_image.py --seek-seconds 37 --zoom 1.1
     python3 generate_og_image.py --mute-vocal --bg-tint --balance 70
+    python3 generate_og_image.py --show-command  # how was og-image.jpg made?
 """
 import argparse
 import http.client
 import http.server
+import shlex
 import socketserver
+import sys
 import threading
 from pathlib import Path
 
@@ -287,7 +290,18 @@ def main():
     )
     p.add_argument("--quality", type=int, default=88, help="JPEG quality")
     p.add_argument("-o", "--output", default=str(HERE / "og-image.jpg"))
+    p.add_argument(
+        "--show-command", action="store_true",
+        help="print the exact command line --output's own JPEG was generated "
+             "with (embedded in its JPEG comment, see below), then exit -- "
+             "no browser launched, no image written",
+    )
     args = p.parse_args()
+
+    if args.show_command:
+        with Image.open(args.output) as im:
+            print(im.info.get("comment", b"").decode() or "(no embedded command found)")
+        return
 
     raw_png = HERE / "_og-image-raw.png"
     httpd = None
@@ -326,7 +340,11 @@ def main():
         )
 
         im = Image.open(raw_png).convert("RGB")
-        im.save(args.output, quality=args.quality)
+        # Embedded as a plain JPEG comment (not EXIF -- no extra dependency,
+        # and Pillow round-trips it natively, see --show-command above), so
+        # the exact invocation survives alongside the file itself instead of
+        # living only in a chat log or a shell's own history.
+        im.save(args.output, quality=args.quality, comment=shlex.join(sys.argv).encode())
         print(f"Wrote {args.output} ({im.size[0]}x{im.size[1]})")
     finally:
         if httpd is not None:
