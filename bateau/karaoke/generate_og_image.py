@@ -122,7 +122,7 @@ _TIME_FOR_BAR_JS = """(bar) => {
 }"""
 
 
-def shoot(url, *, width, height, zoom, theme, record, rail,
+def shoot(url, *, width, height, zoom, theme, record,
           mute_instrumental, mute_vocal, bg_image, bg_tint, balance,
           quatrain, vers, mesure, seek_seconds, wait_seconds,
           use_seek, raw_png):
@@ -140,17 +140,15 @@ def shoot(url, *, width, height, zoom, theme, record, rail,
     eff_width = round(width / zoom)
     eff_height = round(height / zoom)
 
-    # record/rail/reset are query-string-gated features (record.js's own
-    # ?record=, karaoke.js's own ?rail=/?reset=) checked before those
-    # scripts do anything else -- set here, in the URL, rather than via
-    # click/keypress after load. reset=1 is always on (see module
-    # docstring): this run's browser profile is already brand new, this
-    # just makes the *page's own* state just as fresh.
+    # record/reset are query-string-gated features (record.js's own
+    # ?record=, karaoke.js's own ?reset=) checked before those scripts do
+    # anything else -- set here, in the URL, rather than via click/keypress
+    # after load. reset=1 is always on (see module docstring): this run's
+    # browser profile is already brand new, this just makes the *page's
+    # own* state just as fresh.
     query = ["reset=1"]
     if record:
         query.append("record=1")
-    if rail:
-        query.append("rail=1")
     url = f"{url}?{'&'.join(query)}"
 
     with sync_playwright() as pw:
@@ -248,9 +246,6 @@ def main():
     p.add_argument("--record", action="store_true",
                     help="?record=1 -- opt into the whole 'record yourself' feature "
                          "(off by default, same as the live page)")
-    p.add_argument("--rail", action="store_true",
-                    help="?rail=1 -- show #iconRail's theme/background-tint icons "
-                         "(hidden by default, same as the live page)")
 
     p.add_argument("--mute-instrumental", action=argparse.BooleanOptionalAction, default=False,
                     help="KeyM (default: unmuted, same as the live page)")
@@ -316,7 +311,6 @@ def main():
             zoom=args.zoom,
             theme=args.theme,
             record=args.record,
-            rail=args.rail,
             mute_instrumental=args.mute_instrumental,
             mute_vocal=args.mute_vocal,
             bg_image=args.bg_image,
