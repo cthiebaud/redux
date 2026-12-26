@@ -292,7 +292,7 @@ despite <main>'s own touch-action:none. */
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  min-width: calc(var(--settings-chevron-width) + var(--settings-glyph-size) + 1rem); /* see CLAUDE.md */
+  min-width: calc(var(--settings-chevron-width) + var(--settings-glyph-size)); /* see CLAUDE.md */
 }
 
 /* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
