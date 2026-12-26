@@ -92,15 +92,19 @@ settingsBtn.setAttribute('data-bs-target', '#settingsOffcanvas');
 settingsBtn.innerHTML = `
   <span class="settings-icon-viewport">
     <span class="settings-icon-group">
-      <svg class="settings-chevron settings-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
-        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
-      </svg>
+      <span class="settings-chevron-crop">
+        <svg class="settings-chevron settings-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
+          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
+        </svg>
+      </span>
       <svg class="settings-icon" aria-hidden="true" viewBox="0 0 16 16">
         <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-gear"></use>
       </svg>
-      <svg class="settings-chevron settings-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
-        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
-      </svg>
+      <span class="settings-chevron-crop">
+        <svg class="settings-chevron settings-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
+          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
+        </svg>
+      </span>
     </span>
   </span>
 `;

@@ -19,6 +19,7 @@
   /* #playContainer's icons only -- NOT #settingsBtn's any more, see CLAUDE.md. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
   --settings-glyph-size: 1.55rem; /* see CLAUDE.md */
+  --settings-chevron-width: calc(var(--settings-glyph-size) * 0.54); /* measured ink ratio; also the slide distance, icons touch with no gap -- see CLAUDE.md */
   --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
@@ -288,7 +289,7 @@ despite <main>'s own touch-action:none. */
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  min-width: calc(var(--settings-glyph-size) * 2 + 0.75rem); /* see CLAUDE.md */
+  min-width: calc(var(--settings-chevron-width) + var(--settings-glyph-size) + 1rem); /* see CLAUDE.md */
 }
 
 /* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
@@ -303,47 +304,63 @@ despite <main>'s own touch-action:none. */
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
   margin-right: -0.5rem; /* see CLAUDE.md */
-  padding: 0 0.5rem 0 0;
+  padding: 0 0.5rem;
   display: flex;
   align-items: center;
   cursor: pointer;
-}
-
-#settingsBtn.is-open {
-  padding: 0 0.25rem; /* see CLAUDE.md */
 }
 
 .readout-col.readout-hidden #settingsBtn {
   top: 50%;
 }
 
-/* The button's own box is exactly this wide (2 glyphs) -- no custom
-   :focus-visible needed, this file's own shared rule (below) already
-   outlines whatever box that is. */
+/* The button's own box is exactly this wide -- no custom :focus-visible
+   needed, this file's own shared rule (below) already outlines whatever
+   box that is. See CLAUDE.md re: chevron/gear widths differing. */
 .settings-icon-viewport {
   display: block;
-  width: calc(var(--settings-glyph-size) * 2);
+  width: calc(var(--settings-chevron-width) + var(--settings-glyph-size));
   height: var(--settings-glyph-size);
   overflow: hidden;
 }
 
-/* The actual 3-glyph strip (chevron-left/gear/chevron-right) -- wider
-   than its own viewport above, sliding by exactly one glyph-width to
-   swap which adjacent pair shows: "‹⚙" at rest, "⚙›" once open. */
+/* The actual 3-icon strip -- wider than its own viewport above, sliding
+   to swap which adjacent pair shows: "‹⚙" at rest, "⚙›" once open.
+   width: max-content, not a hand-summed calc() -- it's just "as wide as
+   its 3 children", which the browser already knows. */
 .settings-icon-group {
   display: flex;
   align-items: center;
-  width: calc(var(--settings-glyph-size) * 3);
+  width: max-content;
   transition: transform 0.2s ease;
   transform: translateX(0);
 }
 
 #settingsBtn.is-open .settings-icon-group {
-  transform: translateX(calc(-1 * var(--settings-glyph-size)));
+  transform: translateX(calc(-1 * var(--settings-chevron-width)));
 }
 
-.settings-icon,
+/* Crops each chevron to its own ink's width (narrower than square) while
+   keeping it full height -- see CLAUDE.md. */
+.settings-chevron-crop {
+  flex: 0 0 var(--settings-chevron-width);
+  width: var(--settings-chevron-width);
+  height: var(--settings-glyph-size);
+  overflow: hidden;
+  position: relative;
+}
+
 .settings-chevron {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--settings-glyph-size);
+  height: var(--settings-glyph-size);
+  transform: translateX(-50%);
+  fill: currentColor;
+}
+
+.settings-icon {
   display: block;
   flex: 0 0 var(--settings-glyph-size);
   width: var(--settings-glyph-size);
