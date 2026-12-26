@@ -156,6 +156,7 @@ despite <main>'s own touch-action:none. */
 .phase-table {
   border-collapse: collapse;
   border: none;
+  margin-right: -12px;
 }
 
 .phase-table th, .phase-table td {
@@ -256,11 +257,16 @@ despite <main>'s own touch-action:none. */
   z-index: 21; /* above .balance-center-dot (3) when the two coincide */
 }
 
-/* .readout's default home */
-.tracks .readout {
+/* .readout's default home, plus record.js's own #recManageBtn (if the
+   record feature is enabled) -- top-aligned within this column's full
+   2-row height, both right-aligned, button flush just above the table. */
+.tracks .readout-col {
   grid-column: 5;
   grid-row: 1 / -1;
-  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
 }
 
 /* The real control: invisible (opacity:0) native vertical range input,
@@ -667,6 +673,7 @@ footer {
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
+  padding-right: 1.5rem;
 }
 
 /* More room below .balance-thumb/#balanceSlider on a touch device --

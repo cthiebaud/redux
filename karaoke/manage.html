@@ -44,6 +44,29 @@
     /* Fallback until the script below measures .manage-footer's actual
        height for this song's own credit count. */
     padding-bottom: 4.5rem;
+    /* flex column, not just normal block flow -- lets .timeline-scroll
+       (flex:1 below) grow to fill the viewport even when there's little
+       content, which .original-pinned (also below) needs: margin-top:auto
+       only pushes something to the BOTTOM of a box that's actually at
+       least viewport-tall, not just "last in source order" (which, with
+       little content, left a large empty gap above it instead). */
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .timeline-scroll {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The Original row -- pinned to the bottom of .timeline-scroll's own
+     box (see body's own comment above), just above <footer>, regardless
+     of how little/much other content (personal tracks, the disabled
+     hint) sits above it. */
+  .original-pinned {
+    margin-top: auto;
   }
 
   header h1 {
@@ -121,7 +144,8 @@
     flex: 0 0 auto;
   }
 
-  /* Acts on selected *takes* only, never the Original row above it.
+  /* Acts on selected *takes* only, never the Original row (pinned to the
+     bottom of the list, outside #personalTracks -- see the JS below).
      Only exists at all when there's more than one take to act on. */
   .bulk-row {
     gap: 0.75rem;
@@ -214,12 +238,22 @@
   </header>
   <!-- Deliberately outside <header>: that element is hidden entirely when
        embedded (redundant with the offcanvas's own title bar, see the
-       script below), which would've hidden this button too. -->
-  <div class="d-flex justify-content-end px-4 pt-2">
-    <!-- Hidden until there's at least one personal track (see
-         refreshShareButton() below); enabled/title state mirrors
-         window.parent.KaraokeRecord.refreshShareState() -- the mixdown
-         itself still happens in record.js, this just triggers it. -->
+       script below), which would've hidden this row too. -->
+  <div class="d-flex align-items-center justify-content-between px-4 pt-2">
+    <!-- Persisted (localStorage, see RECORD_PREF_KEY below), not tied to
+         index.html's own ?record= -- this is the user-facing on/off
+         switch for the whole personal-recording feature. Unrelated to
+         whether record.js itself happened to load with ?record=1: that
+         still gates the main page's own arm button/mic capture. -->
+    <div class="form-check d-flex align-items-center gap-2 m-0">
+      <input type="checkbox" class="form-check-input m-0" id="recordToggle" role="switch">
+      <label class="form-check-label" for="recordToggle">Activer l’enregistrement</label>
+    </div>
+    <!-- Hidden unless recording is enabled AND there's at least one
+         personal track (see refreshShareButton() below); enabled/title
+         state mirrors window.parent.KaraokeRecord.refreshShareState() --
+         the mixdown itself still happens in record.js, this just
+         triggers it. -->
     <button type="button" id="shareBtn" class="btn btn-outline-secondary btn-sm icon-btn d-none d-flex align-items-center gap-2" disabled>
       <svg aria-hidden="true"><use href="svg/icons.svg#icon-share"></use></svg>
       <span>Partager</span>
@@ -228,6 +262,10 @@
   <!-- overflow-x-hidden only -- vertical scrolling is the page's own (see body's padding-bottom). -->
   <div class="timeline-scroll overflow-x-hidden">
     <div id="tracks" style="margin-left: .5rem;"></div>
+    <!-- Shown instead of #personalTracks (see JS below) while recording
+         is disabled -- the Original row, moved below this (JS), is
+         unaffected either way, since it isn't a personal recording. -->
+    <p id="recordingDisabledHint" class="empty p-4" hidden>Active l’enregistrement ci-dessus pour voir et gérer tes prises personnelles.</p>
   </div>
 
   <footer class="manage-footer fixed-bottom d-flex flex-column py-3 px-4">
@@ -287,6 +325,16 @@
     const NOMINAL_WIDTH = 1200;
     const tracksEl = document.getElementById('tracks');
 
+    // Persisted on/off switch for the personal-recording feature,
+    // independent of index.html's own ?record= (see the markup's own
+    // comment). Read/written here, not karaoke.js/record.js -- this page
+    // is the one place it's ever shown or changed.
+    const RECORD_PREF_KEY = 'recordingEnabled';
+    const recordToggle = document.getElementById('recordToggle');
+    const recordingDisabledHint = document.getElementById('recordingDisabledHint');
+    function isRecordingEnabled() { return localStorage.getItem(RECORD_PREF_KEY) === '1'; }
+    recordToggle.checked = isRecordingEnabled();
+
     // Visible only once there's at least one personal track to share;
     // enabled/title mirror record.js's own shareable logic (unmuted take(s)
     // present AND the Original row muted), recomputed from the same
@@ -295,7 +343,7 @@
     const KaraokeRecord = (window.KaraokeRecord ? window : window.parent).KaraokeRecord;
     async function refreshShareButton() {
       if (!KaraokeRecord) return; // ?record=0 or recording unsupported -- no feature to drive
-      const hasPersonalTracks = (await KaraokeDB.getAll()).some(r => r.id !== KaraokeDB.VOCALS_ID);
+      const hasPersonalTracks = isRecordingEnabled() && (await KaraokeDB.getAll()).some(r => r.id !== KaraokeDB.VOCALS_ID);
       shareBtn.classList.toggle('d-none', !hasPersonalTracks);
       if (!hasPersonalTracks) return;
       const { disabled, title } = await KaraokeRecord.refreshShareState();
@@ -500,13 +548,39 @@
       .filter(r => r.id !== KaraokeDB.VOCALS_ID)
       .sort((a, b) => a.createdAt - b.createdAt);
 
-    await renderRow(vocalsRow, totalDuration);
+    const vocalsRef = await renderRow(vocalsRow, totalDuration);
+
+    // Everything below (take rows, bulk controls, the empty-message) is
+    // "personal tracks" -- hidden together, as one unit, whenever
+    // recording is disabled (recordingDisabledHint shown instead). A
+    // plain wrapper <div>, not a Bootstrap-utility-classed one, so toggling
+    // it via the plain [hidden] attribute needs no !important fight (see
+    // CLAUDE.md's own note on that, re: this exact .bulk-row pitfall).
+    const personalWrap = document.createElement('div');
+    personalWrap.id = 'personalTracks';
+    tracksEl.after(personalWrap); // after the (soon to be relocated) Original row, not before #tracks
+    // The Original row itself moves to the very end of the list, just
+    // above <footer> -- personal tracks (or recordingDisabledHint, in
+    // front of it in the DOM already) come first instead.
+    vocalsRef.rowEl.classList.add('original-pinned');
+    recordingDisabledHint.after(vocalsRef.rowEl);
+
+    function applyRecordingVisibility() {
+      const enabled = isRecordingEnabled();
+      personalWrap.hidden = !enabled;
+      recordingDisabledHint.hidden = enabled;
+      refreshShareButton();
+    }
+    recordToggle.addEventListener('change', () => {
+      localStorage.setItem(RECORD_PREF_KEY, recordToggle.checked ? '1' : '0');
+      applyRecordingVisibility();
+    });
 
     if (!takeRows.length) {
       const empty = document.createElement('p');
       empty.className = 'empty p-4';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
-      tracksEl.after(empty); // after the Original row, not before #tracks
+      personalWrap.appendChild(empty);
     }
 
     const takeRefs = [];
@@ -529,7 +603,7 @@
         bulkRowEl.replaceWith(empty);
         bulkRowEl = null;
       } else {
-        tracksEl.after(empty);
+        personalWrap.appendChild(empty);
       }
     }
 
@@ -559,7 +633,7 @@
       bulkRow.appendChild(selectAllLabel);
       bulkRow.appendChild(bulkMuteBtn);
       bulkRow.appendChild(bulkDeleteBtn);
-      tracksEl.appendChild(bulkRow);
+      personalWrap.appendChild(bulkRow);
 
       const selected = () => live().filter(r => r.selectInput && r.selectInput.checked);
 
@@ -624,12 +698,14 @@
     }
 
     for (const row of takeRows) {
-      takeRefs.push(await renderRow(row, totalDuration, () => {
+      const ref = await renderRow(row, totalDuration, () => {
         checkEmpty();
         onTakeChange && onTakeChange();
-      }, takeRows.length > 1));
+      }, takeRows.length > 1);
+      personalWrap.appendChild(ref.rowEl); // moves it out of #tracks (renderRow's own append target) into personalWrap
+      takeRefs.push(ref);
     }
     if (onTakeChange) onTakeChange();
-    refreshShareButton();
+    applyRecordingVisibility();
   })();
 </script>

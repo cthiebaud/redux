@@ -49,54 +49,68 @@
 
 .rec-manage-btn {
   --rec-manage-glyph: var(--play-row-icon-size);
-  position: relative; /* anchors the :focus-visible overlay below */
+  z-index: 1050; /* above Bootstrap's own offcanvas/backdrop (1045/1040) --
+    now that this lives in <footer>, not #playContainer's own stacking
+    context, it needs this itself to stay clickable (closing) while open. */
   appearance: none;
   border: none;
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
-  padding-left: 0;
-  padding-right: 0;
+  /* Top/left/bottom 0 (Bootstrap's own .btn default -- 0.375rem 0.75rem
+     -- would otherwise leave 6px top+bottom, taller than the icon
+     content itself). This button is the flex item .readout-col
+     right-aligns (karaoke.css) -- but that grid cell's own auto width
+     tracks th.col-bar's ("Mesure") right edge, NOT the table's true
+     rightmost edge (one column further right: col-sep's own
+     0.75rem-wide trailing nav-btn column, overflowing .readout-col's
+     own box by exactly 0.75rem, confirmed live). margin-right:-0.75rem
+     pushes this button's own box out that same extra 0.75rem, reaching
+     that trailing column's edge too; padding-right:0.75rem then insets
+     the VISIBLE content (icon-viewport) back in by the same amount --
+     the two cancel out exactly, leaving the gear's own right edge
+     exactly on Mesure's, while the hover/active background (this
+     button's own box) extends 0.75rem past it, deliberately
+     overlapping that trailing strip instead of touching the gear. */
+  margin-right: -0.75rem;
+  padding: 0 0.75rem 0 0;
   display: flex;
   align-items: center;
   cursor: pointer;
 }
 
-/* Excluded from karaoke.css's own shared :focus-visible rule -- that rule
-   would outline the full 3-glyph .rec-manage-icon-wrap, reserved-but-
-   invisible chevron slot included. This ::after instead is sized to just
-   the 2 glyphs actually visible, anchored to whichever side the visible
-   chevron is on. */
-.rec-manage-btn:focus-visible {
-  box-shadow: none !important;
+/* Open: the two visible glyphs (gear+chevron-right) are centered in
+   this same box instead -- total padding stays 0.75rem (so the box's
+   own width/right edge don't shift), just split evenly rather than
+   piled on the right. The translateX that swaps which 2 glyphs show
+   (below) doesn't need to change for this: it's relative to
+   .rec-manage-icon-viewport's own box, not to this padding. */
+.rec-manage-btn--open {
+  padding: 0 0.375rem;
 }
 
-.rec-manage-btn:focus-visible::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
+/* The button's own box is exactly this wide (2 glyphs) -- no custom
+   :focus-visible needed, karaoke.css's shared rule already outlines
+   whatever box that is. */
+.rec-manage-icon-viewport {
+  display: block;
   width: calc(var(--rec-manage-glyph) * 2);
-  height: 100%;
-  outline: 1px dotted var(--focus-color);
-  outline-offset: 2px;
-  pointer-events: none;
+  height: var(--rec-manage-glyph);
+  overflow: hidden;
 }
 
-.rec-manage-btn--open:focus-visible::after {
-  right: auto;
-  left: 0;
-}
-
-/* Three equal flex slots -- chevron-left/gear/chevron-right -- always
-   reserved regardless of which chevron is visible, so the gear stays dead
-   center (same centerline as .rec-arm-square) and the
-   button's own box spans whichever chevron shows, reaching its own
-   :focus-visible/hit-testing too. */
-.rec-manage-icon-wrap {
+/* The actual 3-glyph strip (chevron-left/gear/chevron-right) -- wider
+   than its own viewport above, sliding by exactly one glyph-width to
+   swap which adjacent pair shows: "‹⚙" at rest, "⚙›" once open. */
+.rec-manage-icon-group {
   display: flex;
   align-items: center;
   width: calc(var(--rec-manage-glyph) * 3);
-  height: var(--rec-manage-glyph);
+  transition: transform 0.2s ease;
+  transform: translateX(0);
+}
+
+.rec-manage-btn--open .rec-manage-icon-group {
+  transform: translateX(calc(-1 * var(--rec-manage-glyph)));
 }
 
 .rec-manage-icon,
@@ -108,25 +122,9 @@
   fill: currentColor;
 }
 
-.rec-manage-chevron {
-  opacity: 0;
-  transition: opacity 0.2s ease; /* fades in place, no sliding needed */
-}
-
-.rec-manage-chevron--right {
-  opacity: 1; /* shown at rest: clicking opens, sliding in from the left */
-}
-
-.rec-manage-btn--open .rec-manage-chevron--right {
-  opacity: 0;
-}
-.rec-manage-btn--open .rec-manage-chevron--left {
-  opacity: 1;
-}
-
-/* Opens manage.html inside a Bootstrap offcanvas, sliding in from the left
-   (same edge #recManageBtn lives on). Widened past Bootstrap's own
-   400px default. */
+/* Opens manage.html inside a Bootstrap offcanvas, sliding in from the right
+   (same edge #recManageBtn lives on, in <footer>). Widened past
+   Bootstrap's own 400px default. */
 .rec-manage-offcanvas {
   --bs-offcanvas-width: min(100vw, 480px);
 }
