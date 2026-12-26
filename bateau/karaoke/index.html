@@ -126,30 +126,34 @@
 <audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
 <footer>
   <div class="tracks">
-    <div class="timeline-map" id="timelineMap"></div>
-    <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span>Musique</span></button>
-    <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
-    <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
-      <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span>Texte</span></button>
-      <div class="btn-group dropup" role="group">
-        <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
-          <svg><use href="/karaoke/svg/icons.svg#icon-reverb"></use></svg>
-        </button>
-        <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
+    <div class="mix-controls">
+      <button class="mute-btn btn btn-outline-secondary" id="muteInstrumental" aria-pressed="false" title="Couper la musique"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-audible"></use></svg></span><span>Musique</span></button>
+      <div id="vocalHeaderCell" class="btn-group" role="group" aria-label="Basic example">
+        <button type="button" class="mute-btn btn btn-outline-secondary" id="muteVocal" aria-pressed="true" title="Couper le texte"><span class="mute-icon"><svg><use href="/karaoke/svg/icons.svg#icon-muted"></use></svg></span><span>Texte</span></button>
+        <div class="btn-group dropup" role="group">
+          <button type="button" id="reverbBtn" class="btn btn-outline-secondary dropdown-toggle reverb-btn" data-bs-toggle="dropdown" aria-expanded="false">
+            <svg><use href="/karaoke/svg/icons.svg#icon-reverb"></use></svg>
+          </button>
+          <ul class="dropdown-menu reverb-dropdown-menu" id="reverbMenu" aria-label="Type de réverbération"></ul>
+        </div>
       </div>
     </div>
-    <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
-    <div class="playhead" id="playhead">
-      <svg class="balance-thumb" id="balanceThumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
-      <div class="balance-center-dot" id="balanceCenterDot" aria-hidden="true"></div>
-      <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
+    <div class="waveform-panel">
+      <div class="timeline-map" id="timelineMap"></div>
+      <div class="waveform" id="instrumentalWaveform"><div id="instrumentalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
+      <div class="waveform" id="vocalWaveform"><div id="vocalWaveformMask" class="waveformMask" aria-hidden="true"></div></div>
+      <div class="playhead" id="playhead">
+        <svg class="balance-thumb" id="balanceThumb" aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-periscope"></use></svg>
+        <div class="balance-center-dot" id="balanceCenterDot" aria-hidden="true"></div>
+        <input type="range" id="balanceSlider" orient="vertical" min="0" max="100" value="50" aria-label="Équilibre musique / voix" aria-orientation="vertical" title="Équilibre musique / voix">
+      </div>
+      <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
+      <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>
+      <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
+      <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
+      <span class="wave-frame-corner wave-frame-corner--bl" aria-hidden="true"></span>
+      <span class="wave-frame-corner wave-frame-corner--br" aria-hidden="true"></span>
     </div>
-    <span class="wave-frame-tee wave-frame-tee--left" aria-hidden="true"></span>
-    <span class="wave-frame-tee wave-frame-tee--right" aria-hidden="true"></span>
-    <span class="wave-frame-corner wave-frame-corner--tl" aria-hidden="true"></span>
-    <span class="wave-frame-corner wave-frame-corner--tr" aria-hidden="true"></span>
-    <span class="wave-frame-corner wave-frame-corner--bl" aria-hidden="true"></span>
-    <span class="wave-frame-corner wave-frame-corner--br" aria-hidden="true"></span>
     <div class="readout-col">
     <div class="readout">
       <table class="phase-table" id="phaseTable">

@@ -40,16 +40,7 @@ function retargetIconSprite(root = document) {
 }
 retargetIconSprite();
 
-// ---- Settings button + offcanvas -- opens manage.html (personal
-// recordings, "Activer l'enregistrement", theme/background toggles).
-// Lives here, not record.js: none of what manage.html does is actually
-// recording-specific any more, so this button must exist regardless of
-// whether record.js/db.js are even loaded. Lazily loads manage.html into
-// an iframe on first open, same as before. record.js hooks into its
-// close event (window.Karaoke.on('settingsClosed', ...), below) and its
-// own reload-trigger (window.Karaoke.refreshSettingsPanel()) for the
-// recording-specific bits it still needs to keep in sync -- it has no
-// direct reference to any of this any more. ----
+// ---- Settings button + offcanvas (opens manage.html) -- see CLAUDE.md ----
 const settingsOffcanvasEl = document.createElement('div');
 settingsOffcanvasEl.className = 'offcanvas offcanvas-end settings-offcanvas';
 settingsOffcanvasEl.id = 'settingsOffcanvas';
@@ -69,9 +60,6 @@ settingsOffcanvasEl.innerHTML = `
 `;
 document.body.appendChild(settingsOffcanvasEl);
 const settingsIframe = settingsOffcanvasEl.querySelector('.settings-iframe');
-// Loaded lazily on first open, stays loaded across repeated opens.
-// settingsNeedsReload forces a reload only when something changed while
-// it wasn't open (new take recorded, etc.) -- see refreshSettingsPanel().
 let settingsNeedsReload = false;
 settingsOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
   if (!settingsIframe.src) {
@@ -81,17 +69,10 @@ settingsOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
   }
   settingsNeedsReload = false;
 });
-// audio is this file's own generic event bus (see window.Karaoke's own
-// on()/off(), much further down) -- record.js subscribes to this exact
-// event to re-sync mute/delete state once the panel closes.
 settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   audio.dispatchEvent(new Event('settingsClosed'));
 });
 
-// Forces a reload right away if the panel's already open (its content
-// may be showing something now-stale, e.g. just muted the Original row
-// from outside it), or defers to next open otherwise (no point reloading
-// something invisible). Exposed as window.Karaoke.refreshSettingsPanel().
 function refreshSettingsPanel() {
   if (settingsOffcanvasEl.classList.contains('show') && settingsIframe.src) {
     settingsIframe.contentWindow.location.reload();
@@ -123,10 +104,6 @@ settingsBtn.innerHTML = `
     </span>
   </span>
 `;
-// .readout-col (karaoke.css) is the phase-table readout's own grid cell,
-// in <footer> -- inserted FIRST so it renders above the table (that
-// column's own flex-direction:column + justify-content:flex-start packs
-// them together, both right-aligned -- see karaoke.css).
 document.querySelector('.readout-col').insertBefore(settingsBtn, document.querySelector('.readout-col').firstChild);
 settingsOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
   settingsBtn.classList.add('is-open');
@@ -1131,12 +1108,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     return `linear-gradient(to right, ${stops.join(', ')})`;
   }
 
-  // .readout lives permanently in .tracks (grid column 5) -- hides
-  // outright whenever showing it would squeeze #timelineMap (the
-  // waveform) below a third of the screen's own width, so a hidden
-  // readout's "auto" column shrinks to 0 and #timelineMap's own 1fr
-  // column reclaims the space. Shows first, then measures -- #timelineMap
-  // reflects "if readout were shown" before this decides.
+  // See CLAUDE.md.
   function updateReadoutVisibility() {
     const readoutEl = document.querySelector('.readout');
     const timelineMapEl = document.getElementById('timelineMap');
@@ -1144,9 +1116,6 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     readoutEl.style.display = '';
     const tooNarrow = timelineMapEl.getBoundingClientRect().width < window.innerWidth / 3;
     readoutEl.style.display = tooNarrow ? 'none' : '';
-    // #settingsBtn centers in .readout-col's own full height instead of
-    // staying pinned to row 1's top while .readout is hidden -- see
-    // karaoke.css's own .readout-col.readout-hidden rule.
     document.querySelector('.readout-col').classList.toggle('readout-hidden', tooNarrow);
   }
 
@@ -1417,16 +1386,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
   }
 
-  // .readout's own CSS transform needs this to land the phase-table's
-  // HEADER row's own center exactly on .tracks' vertical middle -- not a
-  // fixed value, since the row's own height tracks whatever font-size
-  // cascades down to it (and isn't necessarily equal to the values row's
-  // own height below it, so half the table's own height wouldn't do). A
-  // plain px value computed here, not a CSS calc() mixing percentages
-  // with this -- transform's own % always resolves against the
-  // TRANSFORMED element's (.readout's) own height, not .readout-col's
-  // (which is what's actually needed, since .readout-col -- not .readout
-  // -- spans .tracks' own full height).
+  // Feeds .readout's own transform -- see CLAUDE.md.
   function updatePhaseTableHeaderOffset() {
     const tracksEl = document.querySelector('.tracks');
     const headerRow = document.querySelector('#phaseTable tr:not(.values)');

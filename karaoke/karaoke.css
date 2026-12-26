@@ -16,23 +16,9 @@
      from the page's own resting background instead of landing on it. */
   --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
-  /* Every icon inside .play-row (#playContainer) reads this one token --
-     play/pause and record.js's own arm glyph end up the same size. NOT
-     #settingsBtn's own gear/chevrons any more -- see --settings-glyph-size
-     below for why. */
+  /* #playContainer's icons only -- NOT #settingsBtn's any more, see CLAUDE.md. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
-  /* #settingsBtn's own glyph size -- fixed, not a vmin-based clamp like
-     --play-row-icon-size above, since that button's own vertical anchor
-     is independent of viewport-driven reflow in a way #playContainer's
-     icons aren't, and the readout-hidden/visible states happen to
-     correlate with different viewport sizes -- so the glyph was visibly
-     changing size (~20px to ~24px) depending on that, which read as a
-     bug, not a responsive feature. Pinned at --play-row-icon-size's own
-     former upper bound so it reads the same size it always could, just
-     without the variability. Also read by .readout-col's own min-width
-     so that reservation matches the button's actual rendered width
-     exactly. */
-  --settings-glyph-size: 1.55rem;
+  --settings-glyph-size: 1.55rem; /* see CLAUDE.md */
   --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
@@ -161,18 +147,8 @@ despite <main>'s own touch-action:none. */
   white-space: nowrap;
 }
 
-/* Stays an in-flow flex child of .readout-col (so its own content still
-   drives that grid column's width, see .readout-col's own comment) --
-   only its PAINTED position moves, via transform, not its box model.
-   translateY shifts it down from its natural flex-start position (0,
-   the top of .readout-col's own box -- which spans .tracks' full
-   height) to wherever the table's HEADER row's own center lands exactly
-   on .tracks' own vertical middle. --phase-table-offset-y
-   (karaoke.js's own updatePhaseTableHeaderOffset()) is a plain px value,
-   not a % -- transform's own % resolves against THIS element's (.readout's)
-   own height, not .readout-col's (which is what the math actually needs,
-   since .readout-col -- not .readout -- is the one spanning .tracks'
-   full height). */
+/* In-flow flex child of .readout-col (drives its grid-column width);
+   only its painted position moves, via transform -- see CLAUDE.md. */
 .readout {
   background: transparent;
   margin-left: auto;
@@ -250,12 +226,13 @@ despite <main>'s own touch-action:none. */
   .nav-btn { display: none; } /* no hover to reveal them with on touch */
 }
 
+/* 3 groups: .mix-controls (1), .waveform-panel (2), .readout-col (3) -- see CLAUDE.md. */
 .tracks {
-  position: relative; /* anchors .timeline-map/.playhead/frame marks; no z-index
-    of its own -- that would isolate #timelineMap's mix-blend-mode from .bg-image */
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1rem 1fr 1rem auto; /* header | gap | waveform | 0 | readout */
-  grid-template-rows: auto auto; /* one per .mute-btn/.waveform pair */
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 1rem;
   row-gap: 0.5rem;
   --wave-frame-color: color-mix(in srgb, var(--ink) 30%, transparent);
   /* Single source of truth for .balance-thumb/#balanceSlider/
@@ -265,6 +242,25 @@ despite <main>'s own touch-action:none. */
       never again means hunting down every dependent value by hand. */
   --balance-thumb-size: 1.5rem;
   --balance-center-dot-size: 16px;
+}
+
+/* Musique/Texte mute toggles + reverb picker -- see CLAUDE.md. */
+.mix-controls {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: subgrid;
+}
+
+/* Timeline/waveforms/playhead/decorative frame -- see CLAUDE.md. */
+.waveform-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr; /* see CLAUDE.md re: children's own explicit grid-column */
+  grid-template-rows: subgrid;
 }
 
 /* The periscope lens on #playhead, riding its horizontal position while
@@ -283,93 +279,40 @@ despite <main>'s own touch-action:none. */
   z-index: 21; /* above .balance-center-dot (3) when the two coincide */
 }
 
-/* .readout's own grid cell -- spans .tracks' full 2-row height (grid
-   items stretch to their own area by default), which is what lets
-   .readout's own transform (above) and #settingsBtn's own position
-   (below) resolve their vertical math against .tracks' real height,
-   not some other box. position:relative anchors #settingsBtn, a child
-   kept here (karaoke.js) despite having its own entirely independent
-   vertical anchor -- the right edge (align-items:flex-end) still comes
-   from THIS flex container, unchanged, same reference #settingsBtn's
-   own position resolves right:0 against below. */
+/* .readout's own grid cell -- see CLAUDE.md. */
 .tracks .readout-col {
-  grid-column: 5;
+  grid-column: 3;
   grid-row: 1 / -1;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  /* Column 5 ("auto") is normally sized by .readout's own in-flow
-     content -- but while .readout is hidden (updateReadoutVisibility()),
-     NEITHER child is in-flow any more (#settingsBtn is position:absolute,
-     always), so this column would otherwise collapse to 0 width, letting
-     #timelineMap's own column (3, "1fr") expand to fill the gap and
-     render underneath #settingsBtn. Matches that button's own rendered
-     width exactly (icon-viewport's 2 glyphs + its own padding-right) so
-     it's never actually a wider reservation than necessary. */
-  min-width: calc(var(--settings-glyph-size) * 2 + 0.75rem);
+  min-width: calc(var(--settings-glyph-size) * 2 + 0.75rem); /* see CLAUDE.md */
 }
 
-/* Independent of wherever .readout ends up while visible -- #settingsBtn's
-   own vertical center must land on row 1's own top edge (=
-   #instrumentalWaveform's top), not wherever .readout-col's flex flow
-   would otherwise put it. Taking it out of that flow (position:absolute)
-   is what makes that independence possible; .readout stays a normal flex
-   child precisely so IT still drives .readout-col's own grid-column width
-   (an out-of-flow child couldn't). right:0 resolves against .readout-col's
-   own box, same reference .readout's own right-alignment already uses --
-   margin-right/padding-right below still do the rest (flush overflow past
-   the table's own trailing separator column, aligned with "Mesure"). */
+/* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
 #settingsBtn {
   position: absolute;
   top: 0;
   right: 0;
   transform: translateY(-50%);
-  z-index: 1050; /* above Bootstrap's own offcanvas/backdrop (1045/1040) --
-    this lives in <footer>, not inside that stacking context, so it needs
-    this itself to stay clickable (closing) while open. */
+  z-index: 1050; /* above Bootstrap's own offcanvas/backdrop (1045/1040) */
   appearance: none;
   border: none;
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
-  /* Top/left/bottom 0 (Bootstrap's own .btn default -- 0.375rem 0.75rem --
-     would otherwise leave 6px top+bottom, taller than the icon content
-     itself). margin-right:-0.5rem pushes this button's own box out past
-     .readout-col's own right edge by that amount; padding-right:0.5rem
-     then insets the VISIBLE content (icon-viewport) back in -- the two
-     cancel out exactly, leaving the gear's own right edge exactly on
-     "Mesure"'s (th.col-bar), while the hover/active background (this
-     button's own box) extends past it, deliberately overlapping the
-     table's own trailing separator column instead of touching the gear. */
-  margin-right: -0.5rem;
+  margin-right: -0.5rem; /* see CLAUDE.md */
   padding: 0 0.5rem 0 0;
   display: flex;
   align-items: center;
   cursor: pointer;
 }
 
-/* Open: the two visible glyphs (gear+chevron-right) are centered in this
-   same box instead -- SAME total padding as closed (0.5rem), just split
-   evenly (0.25rem each side) rather than piled on the right, so the
-   button's own box stays exactly the same width/position in both states
-   (no right: override needed here -- the base rule's right:0 already
-   keeps the box's own right edge fixed, as long as the width doesn't
-   change). The translateX that swaps which 2 glyphs show (below) doesn't
-   need to change for this: it's relative to .settings-icon-viewport's
-   own box, not to this padding. */
 #settingsBtn.is-open {
-  padding: 0 0.25rem;
+  padding: 0 0.25rem; /* see CLAUDE.md */
 }
 
-/* .readout hidden entirely (updateReadoutVisibility(), karaoke.js) --
-   #settingsBtn centers in .readout-col's own full height (== .tracks'
-   own height, see .readout-col's own comment) instead, since there's no
-   longer a readout below it to sit flush above. top:50% (not a
-   transform %) resolves against .readout-col's OWN height precisely
-   because it's the CONTAINING BLOCK for this absolutely positioned
-   element, not the element's own box (the opposite of how transform's
-   own % behaves, see .readout's own comment). */
 .readout-col.readout-hidden #settingsBtn {
   top: 50%;
 }
@@ -465,7 +408,7 @@ despite <main>'s own touch-action:none. */
 }
 
 .timeline-map {
-  grid-column: 3;
+  grid-column: 1; /* explicit, not auto-placement -- see CLAUDE.md */
   grid-row: 1 / -1;
   z-index: 0;
   cursor: pointer;
@@ -480,7 +423,6 @@ despite <main>'s own touch-action:none. */
 }
 
 .mute-btn {
-  grid-column: 1;
   display: inline-flex;
   align-items: center;
   justify-content: start;
@@ -555,7 +497,7 @@ despite <main>'s own touch-action:none. */
 }
 
 .waveform {
-  grid-column: 3;
+  grid-column: 1; /* explicit, not auto-placement -- see CLAUDE.md */
   position: relative;
   height: 32px; /* fixed regardless of balance -- only the content inside scales */
   overflow: hidden;
@@ -598,7 +540,7 @@ despite <main>'s own touch-action:none. */
 .playhead {
   position: relative; /* anchors .balance-thumb/.balance-center-dot */
   z-index: 20;
-  grid-column: 3;
+  grid-column: 1; /* explicit, not auto-placement -- see CLAUDE.md */
   grid-row: 1 / -1;
   justify-self: start;
   width: 4px;
@@ -628,7 +570,7 @@ despite <main>'s own touch-action:none. */
 
 /* Decorative bracket frame around both waveform rows. */
 .wave-frame-corner, .wave-frame-tee {
-  grid-column: 3;
+  grid-column: 1; /* explicit, not auto-placement -- see CLAUDE.md */
   grid-row: 1 / -1;
   width: 8px;
   height: 8px;
@@ -826,7 +768,6 @@ footer {
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
-  padding-right: 1.5rem;
 }
 
 /* More room below .balance-thumb/#balanceSlider on a touch device --
