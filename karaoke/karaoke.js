@@ -688,14 +688,17 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     window.addEventListener('storage', e => {
       if (e.key === PREF_PREFIX + prefKey) apply(readStoredBool(prefKey, defaultVisible));
     });
-    // Exposed for the KeyB/KeyI shortcuts below -- toggles AND persists,
-    // same as clicking the equivalent manage.html button would.
+    // Exposed for the KeyB/KeyI shortcuts below, and set() for
+    // generate_og_image.py -- toggles/sets AND persists, same as clicking
+    // the equivalent manage.html button would (that button no longer lives
+    // on this page's own document, hence a direct API instead of a selector).
     return {
       toggle() {
         const next = !readStoredBool(prefKey, defaultVisible);
         writeStoredBool(prefKey, next);
         apply(next);
       },
+      set(next) { writeStoredBool(prefKey, next); apply(next); },
     };
   }
   // .bg-shade (karaoke.css) is a flat multiply/screen darken-or-lighten
@@ -1510,6 +1513,11 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     // --quatrain/--vers/--mesure, so it can land on an exact bar without
     // going through a seek-then-re-derive round trip at all.
     jumpToBar: jumpTo,
+    // #bgImageToggleBtn/#bgTintToggleBtn live in manage.html's own iframe
+    // now, not this document -- exposed here instead, for
+    // generate_og_image.py's --bg-image/--bg-tint.
+    setBgImageVisible: v => bgImageToggle.set(v),
+    setBgTintVisible: v => bgTintToggle.set(v),
     getCurrentTime: () => audio.currentTime,
     getDuration: () => audio.duration,
     isPlaying: () => playing,

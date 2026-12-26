@@ -189,11 +189,11 @@ def shoot(url, *, width, height, zoom, theme, record, rail,
 
         set_pressed("#muteInstrumental", mute_instrumental)
         set_pressed("#muteVocal", mute_vocal)
-        # aria-pressed means HIDDEN for these two (karaoke.js's own
-        # wireVisibilityToggle: pressed = !visible) -- CLI flags are
-        # phrased as visibility instead, so invert here, once.
-        set_pressed("#bgImageToggleBtn", not bg_image)
-        set_pressed("#bgTintToggleBtn", not bg_tint)
+        # #bgImageToggleBtn/#bgTintToggleBtn live in manage.html's own
+        # iframe (lazy-loaded on first offcanvas open), not this document --
+        # window.Karaoke exposes a direct setter instead of a selector.
+        page.evaluate(f"window.Karaoke.setBgImageVisible({str(bg_image).lower()})")
+        page.evaluate(f"window.Karaoke.setBgTintVisible({str(bg_tint).lower()})")
 
         # #balanceSlider has no absolute-set keyboard shortcut (only
         # ArrowUp/Down nudge it live) -- set directly instead of pressing
