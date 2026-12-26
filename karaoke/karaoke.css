@@ -297,6 +297,7 @@ despite <main>'s own touch-action:none. */
 
 /* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
 #settingsBtn {
+  --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
   position: absolute;
   top: 0;
   right: 0;
@@ -307,7 +308,7 @@ despite <main>'s own touch-action:none. */
   --bs-btn-active-bg: transparent;
   --bs-btn-disabled-bg: transparent;
   margin-right: -0.5rem; /* see CLAUDE.md */
-  padding: 0 0.5rem;
+  padding: 0.5rem;
   display: flex;
   align-items: center;
   cursor: pointer;
