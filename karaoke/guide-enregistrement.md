@@ -26,13 +26,13 @@
 
 ## Raccourcis clavier
 
-Tout ce qui précède marche aussi au clavier, depuis n'importe où sur la page — inutile de cliquer d'abord sur le bon bouton. Le micro doit avoir été activé une première fois dans **Réglages** pour que <kbd>R</kbd> fasse quelque chose. Sur le pavé numérique, <kbd>8</kbd>/<kbd>2</kbd>/<kbd>4</kbd>/<kbd>6</kbd> font exactement comme <kbd>↑</kbd>/<kbd>↓</kbd>/<kbd>←</kbd>/<kbd>→</kbd> (raccourcis combinés compris), <kbd>7</kbd>/<kbd>1</kbd> comme <kbd>Home</kbd>/<kbd>End</kbd>, et <kbd>9</kbd>/<kbd>3</kbd> comme <kbd>Page préc.</kbd>/<kbd>Page suiv.</kbd>.
+Tout ce qui précède marche aussi au clavier, depuis n'importe où sur la page — inutile de cliquer d'abord sur le bon bouton. Le micro doit avoir été activé une première fois dans **Réglages** pour que <kbd>R</kbd> fasse quelque chose. Sur le pavé numérique, <kbd>8</kbd>/<kbd>2</kbd>/<kbd>4</kbd>/<kbd>6</kbd> font exactement comme <kbd>↑</kbd>/<kbd>↓</kbd>/<kbd>←</kbd>/<kbd>→</kbd> (raccourcis combinés compris), <kbd>7</kbd>/<kbd>1</kbd> comme <kbd>Home</kbd>/<kbd>End</kbd>, et <kbd>9</kbd>/<kbd>3</kbd> comme <kbd>Page préc.</kbd>/<kbd>suiv.</kbd>.
 
 | Touche | Action |
 |---|---|
 | <kbd>Espace</kbd> | Lecture / Pause — déclenche aussi l'enregistrement si le micro est armé |
 | <kbd>←</kbd> / <kbd>→</kbd> | Mesure précédente / suivante |
-| <kbd>⌘</kbd>+<kbd>←</kbd> / <kbd>⌘</kbd>+<kbd>→</kbd> / <kbd>Page préc.</kbd> / <kbd>Page suiv.</kbd> | Section précédente / suivante |
+| <kbd>⌘</kbd>+<kbd>←</kbd> / <kbd>⌘</kbd>+<kbd>→</kbd><br><br><kbd>Page préc.</kbd> / <kbd>suiv.</kbd> | Section précédente / suivante |
 | <kbd>⌥</kbd>+<kbd>←</kbd> / <kbd>⌥</kbd>+<kbd>→</kbd> | Quatrain précédent / suivant |
 | <kbd>Home</kbd> / <kbd>End</kbd> | Retour au tout début / Aller à la toute fin |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Mix musique / voix |
