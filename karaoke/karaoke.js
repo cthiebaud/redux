@@ -40,40 +40,8 @@ function retargetIconSprite(root = document) {
 }
 retargetIconSprite();
 
-// ?rail=1/on/true/<non-zero number> shows #iconRail (theme/background
-// toggles); default (param absent, or 0/off/false) is hidden -- these are
-// a power-user affordance, not meant to clutter the page for every
-// visitor. Visibility only: the buttons stay fully wired either way, so
-// their own keyboard shortcuts (KeyC/KeyB/KeyI, below) keep working.
-(() => {
-  const iconRail = document.getElementById('iconRail');
-  if (!iconRail) return;
-  const railParam = new URLSearchParams(location.search).get('rail');
-  const railVisible = railParam !== null
-    && !['0', 'off', 'false'].includes(railParam)
-    && Number(railParam) !== 0;
-  if (!railVisible) iconRail.style.display = 'none';
-})();
-
   // Preload the cylinder's font before bar 9 needs its first real glyph.
   document.fonts.load("500 48px 'Bodoni Moda'");
-
-  // #themeToggleBtn -- window.KaraokeTheme (current/toggle) is defined in
-  // <head>, before this button exists. Icon shown is always the TARGET of
-  // a click (sun while dark, moon while light).
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
-  function updateThemeToggleIcon() {
-    const dark = window.KaraokeTheme.current() === 'dark';
-    const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
-    themeToggleBtn.querySelector('use').setAttribute('href', `${ENGINE_BASE}svg/${ICON_SPRITE}#icon-${dark ? 'sun' : 'moon'}`);
-    themeToggleBtn.title = label;
-    themeToggleBtn.setAttribute('aria-label', label);
-  }
-  updateThemeToggleIcon();
-  themeToggleBtn.addEventListener('click', () => {
-    window.KaraokeTheme.toggle();
-    updateThemeToggleIcon();
-  });
 
   const LINES = KARAOKE_CONFIG.lines || [];
 
@@ -243,8 +211,8 @@ retargetIconSprite();
   function radiusForSize(size) { return size * RADIUS_PER_SIZE; }
   function frontScaleForRadius(radius) { return PERSPECTIVE / (PERSPECTIVE - radius); }
 
-  // #playContainer (bottom-left) / #iconRail (bottom-right, null while
-  // hidden) -- fed by chooseObstacleStrategy(), below. See CLAUDE.md.
+  // #playContainer (bottom-left, null while hidden/zero-size) -- fed by
+  // chooseObstacleStrategy(), below. See CLAUDE.md.
   let leftObstacleReserve = 0;
   let rightObstacleReserve = 0;
 
@@ -258,9 +226,9 @@ retargetIconSprite();
 
   // The reserved footprint is the element's own CSS margin (its real
   // declared gap toward the text -- #playContainer's margin-right,
-  // #iconRail's margin-left, karaoke.css) PLUS its border-box width, not
-  // just the width: margin isn't part of getBoundingClientRect() at all,
-  // so without this the drum would grow right back to touching it again.
+  // karaoke.css) PLUS its border-box width, not just the width: margin
+  // isn't part of getBoundingClientRect() at all, so without this the
+  // drum would grow right back to touching it again.
   function obstacleFootprint(el) {
     const style = getComputedStyle(el);
     return el.getBoundingClientRect().width + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
@@ -281,40 +249,29 @@ retargetIconSprite();
     return { height: rect.height, bottom: rect.bottom };
   }
 
-  // Dodge vs. cap-height trade-off per obstacle -- see CLAUDE.md
-  // ("Which obstacle(s) to dodge"). Scores 4 candidates with the same
-  // widthDrivenSize/heightDrivenSize used everywhere else and keeps the
-  // best. height is the FULL topBoundary-to-bottom span -- not required
-  // to be symmetric around any particular center; updateCylinderGeometry()
-  // decides separately, after sizing, whether the result stays centered
-  // on the target Y or must be top-aligned instead.
+  // Dodge vs. cap-height trade-off for #playContainer (the only remaining
+  // bottom obstacle -- #iconRail used to be the other one, see CLAUDE.md)
+  // -- see CLAUDE.md ("Which obstacle(s) to dodge"). Scores both candidates
+  // with the same widthDrivenSize/heightDrivenSize used everywhere else and
+  // keeps the best. height is the FULL topBoundary-to-bottom span -- not
+  // required to be symmetric around any particular center;
+  // updateCylinderGeometry() decides separately, after sizing, whether the
+  // result stays centered on the target Y or must be top-aligned instead.
   function chooseObstacleStrategy(widestLineAt100px, mainContentWidth, topBoundary) {
     const playContainerEl = document.getElementById('playContainer');
-    const iconRailEl = document.getElementById('iconRail');
     const pcTop = obstacleTop(playContainerEl);
-    const irTop = obstacleTop(iconRailEl);
     const pcFootprint = pcTop === null ? 0 : obstacleFootprint(playContainerEl);
-    const irFootprint = irTop === null ? 0 : obstacleFootprint(iconRailEl);
-    const earliestTop = Math.min(pcTop ?? Infinity, irTop ?? Infinity);
     const windowBottom = window.innerHeight;
     const span = bottom => Math.max(0, bottom - topBoundary);
 
     const candidates = [
-      { // full width; height capped above whichever obstacle starts first
+      { // full width; height capped above #playContainer, if present
         leftReserve: 0, rightReserve: 0,
-        height: span(Number.isFinite(earliestTop) ? earliestTop : windowBottom),
-      },
-      { // dodge both (present) obstacles horizontally; full height
-        leftReserve: pcFootprint, rightReserve: irFootprint,
-        height: span(windowBottom),
-      },
-      { // dodge the left obstacle only; height capped above the right one
-        leftReserve: pcFootprint, rightReserve: 0,
-        height: span(irTop ?? windowBottom),
-      },
-      { // dodge the right obstacle only; height capped above the left one
-        leftReserve: 0, rightReserve: irFootprint,
         height: span(pcTop ?? windowBottom),
+      },
+      { // dodge #playContainer horizontally instead; full height
+        leftReserve: pcFootprint, rightReserve: 0,
+        height: span(windowBottom),
       },
     ];
 
@@ -641,26 +598,29 @@ retargetIconSprite();
     }
   }
 
-  // #bgImageToggleBtn/#bgTintToggleBtn: show/hide .bg-image and the tint
-  // system independently. Icons are fixed (no swap on click); aria-pressed
-  // is the only on/off signal.
-  function wireVisibilityToggle(btnId, prefKey, hide, show, labelToHide, labelToShow, defaultVisible = true) {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    function apply(visible) {
-      (visible ? show : hide)();
-      btn.setAttribute('aria-pressed', String(!visible));
-      const label = visible ? labelToHide : labelToShow;
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
-    }
-    let visible = readStoredBool(prefKey, defaultVisible);
-    apply(visible);
-    btn.addEventListener('click', () => {
-      visible = !visible;
-      writeStoredBool(prefKey, visible);
-      apply(visible);
+  // Show/hide .bg-image and the tint system independently. No button here
+  // any more -- bg-image/bg-tint toggles live in manage.html instead
+  // (same-origin iframe), so this just applies the persisted state on
+  // load and reacts live to its own storage key changing (the native
+  // 'storage' event fires on this window automatically whenever that
+  // OTHER same-origin document writes it -- never in the document that
+  // made the write itself, which is exactly the iframe/parent split here,
+  // same technique record.js's own recordingEnabled preference uses).
+  function wireReactiveVisibility(prefKey, hide, show, defaultVisible = true) {
+    function apply(visible) { (visible ? show : hide)(); }
+    apply(readStoredBool(prefKey, defaultVisible));
+    window.addEventListener('storage', e => {
+      if (e.key === PREF_PREFIX + prefKey) apply(readStoredBool(prefKey, defaultVisible));
     });
+    // Exposed for the KeyB/KeyI shortcuts below -- toggles AND persists,
+    // same as clicking the equivalent manage.html button would.
+    return {
+      toggle() {
+        const next = !readStoredBool(prefKey, defaultVisible);
+        writeStoredBool(prefKey, next);
+        apply(next);
+      },
+    };
   }
   // .bg-shade (karaoke.css) is a flat multiply/screen darken-or-lighten
   // layer, not a hue wash -- inserted between .bg-image and .bg-tint so
@@ -673,18 +633,16 @@ retargetIconSprite();
   bgShadeEl.className = 'bg-shade';
   bgImageEl.insertAdjacentElement('afterend', bgShadeEl);
 
-  wireVisibilityToggle('bgImageToggleBtn', 'bgImageVisible',
+  const bgImageToggle = wireReactiveVisibility('bgImageVisible',
     () => { bgImageEl.style.display = 'none'; document.documentElement.classList.remove('bg-image-visible'); },
-    () => { bgImageEl.style.display = ''; document.documentElement.classList.add('bg-image-visible'); },
-    'Masquer l’image de fond', 'Afficher l’image de fond');
+    () => { bgImageEl.style.display = ''; document.documentElement.classList.add('bg-image-visible'); });
 
   // #timelineMap shares the same tint system as #bgTint -- opacity:0, not
   // display:none, since it must stay the click/drag-to-seek control.
   const bgTintEl = document.getElementById('bgTint');
-  wireVisibilityToggle('bgTintToggleBtn', 'bgTintVisible',
+  const bgTintToggle = wireReactiveVisibility('bgTintVisible',
     () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
     () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
-    'Masquer la teinte', 'Afficher la teinte',
     false); // unlike bgImage, hidden by default
 
   // ---- reverb bus, shared by every sung track including the original ----
@@ -1405,11 +1363,11 @@ retargetIconSprite();
 
   document.addEventListener('keydown', e => {
     if (e.code === 'Space') { e.preventDefault(); playBtn.click(); return; }
-    if (e.code === 'KeyC') { themeToggleBtn.click(); return; }
+    if (e.code === 'KeyC') { window.KaraokeTheme.toggle(); return; }
     if (e.code === 'KeyM') { muteInstrumentalBtn.click(); return; }
     if (e.code === 'KeyT') { muteVocalBtn.click(); return; }
-    if (e.code === 'KeyB') { document.getElementById('bgImageToggleBtn').click(); return; }
-    if (e.code === 'KeyI') { document.getElementById('bgTintToggleBtn').click(); return; }
+    if (e.code === 'KeyB') { bgImageToggle.toggle(); return; }
+    if (e.code === 'KeyI') { bgTintToggle.toggle(); return; }
     if (reverbPickerActive()) return;
     if (e.shiftKey) return; // suppresses every directional shortcut below
     if (e.metaKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }

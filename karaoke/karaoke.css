@@ -16,9 +16,8 @@
      from the page's own resting background instead of landing on it. */
   --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
-  /* Every icon inside .play-row (both #playContainer and #iconRail) reads
-     this one token -- play/pause, record.js's arm/share/manage glyphs,
-     and the theme/bg-image/bg-tint toggles all end up the same size. */
+  /* Every icon inside .play-row (#playContainer) reads this one token --
+     play/pause and record.js's arm/manage glyphs all end up the same size. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
   --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
@@ -538,8 +537,8 @@ main {
   pointer-events: none; /* lets clicks reach the stage underneath */
 }
 
-/* Shared vertical stack -- #playContainer (record.js's arm/manage/share)
-    and #iconRail (#themeToggleBtn). */
+/* Vertical stack for #playContainer (play button + record.js's own arm
+    button). */
 .play-container {
   display: flex;
   flex-direction: column;
@@ -555,7 +554,6 @@ main {
     this margin (via getComputedStyle) and folds it into the reserved
     zone, so the drum never grows to close it back up. */
 #playContainer { margin-right: 1rem; }
-#iconRail { margin-left: 1rem; }
 
 .play-overlay {
   /* --ink's own channel-by-channel inversion (CSS relative color syntax)
@@ -602,11 +600,12 @@ main {
   /* Independent per side -- karaoke.js's own updateCylinderGeometry()
       sets each to the SUM of: the front facet's own intrinsic
       perspective overflow (a correctness floor, not a preference --
-      equal on both sides) and whichever obstacle lives on that side
-      actually overlapping the text row (#playContainer on the left,
-      #iconRail on the right). No separate "breathing room" margin on
-      top of that -- the rule is maximize font size while avoiding
-      actual overlap, not also leave slack nobody asked for.
+      equal on both sides) and #playContainer's own footprint, if it
+      actually overlaps the text row (left side only now -- #iconRail,
+      a second, right-side obstacle, was removed; see CLAUDE.md). No
+      separate "breathing room" margin on top of that -- the rule is
+      maximize font size while avoiding actual overlap, not also leave
+      slack nobody asked for.
       padding-top/-bottom currently always resolve to 0px: a smaller
       font size already keeps the legible arc clear of any top/bottom
       obstacle, deliberately, see karaoke/CLAUDE.md's
@@ -689,32 +688,6 @@ footer {
 input[type="range"] {
   width: 100%;
   display: none; /* hidden, not removed -- still the accessible scrub fallback */
-}
-
-.theme-toggle-btn {
-  appearance: none;
-  background: none;
-  border: none;
-  /* --bs-btn-hover-bg not redeclared here -- .btn's own already applies
-      (these buttons carry both classes, and .btn's rule would win the
-      cascade tie anyway since .theme-toggle-btn's own rule comes later). */
-  --bs-btn-active-bg: transparent;
-  --bs-btn-disabled-bg: transparent;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.theme-toggle-btn svg {
-  width: var(--play-row-icon-size);
-  height: var(--play-row-icon-size);
-}
-
-/* #bgImageToggleBtn/#bgTintToggleBtn only -- #themeToggleBtn never sets
-    aria-pressed. Dimmed rather than icon-swapped: no sensible alternate
-    drawing for "hidden". */
-.theme-toggle-btn[aria-pressed="true"] svg {
-  opacity: 0.4;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -64,13 +64,13 @@
   manageOffcanvasEl.setAttribute('aria-labelledby', 'recManageOffcanvasLabel');
   manageOffcanvasEl.innerHTML = `
     <div class="offcanvas-header">
-      <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Gérer mes enregistrements
+      <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Réglages
         <a type="button" class="btn btn-outline-secondary float-end me-2" href="${ENGINE_BASE}guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
       </h5>
       <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
     </div>
     <div class="offcanvas-body p-0">
-      <iframe class="rec-manage-iframe" title="Gérer mes enregistrements"></iframe>
+      <iframe class="rec-manage-iframe" title="Réglages"></iframe>
     </div>
   `;
   document.body.appendChild(manageOffcanvasEl);
@@ -92,8 +92,8 @@
   manageBtn.id = 'recManageBtn';
   manageBtn.type = 'button';
   manageBtn.className = 'btn rec-manage-btn';
-  manageBtn.title = 'Gérer mes enregistrements';
-  manageBtn.setAttribute('aria-label', 'Gérer mes enregistrements');
+  manageBtn.title = 'Réglages';
+  manageBtn.setAttribute('aria-label', 'Réglages');
   manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
   manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
   manageBtn.innerHTML = `
@@ -679,7 +679,7 @@
 
   // The mixdown never includes the original vocal stem, so sharing stays
   // disabled until the Original row is muted too (via the same mute toggle
-  // in "Gérer mes enregistrements"), so the shared file always matches what's
+  // in "Réglages"), so the shared file always matches what's
   // actually being heard.
   async function refreshShareButtonState() {
     const rows = await KaraokeDB.getAll();
@@ -689,7 +689,7 @@
     shareState = {
       disabled: !hasShareable || originalAudible,
       title: originalAudible
-        ? 'Coupe d’abord la voix originale dans « Gérer mes enregistrements » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
+        ? 'Coupe d’abord la voix originale dans « Réglages » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
         : !hasShareable
           ? 'Enregistre au moins une prise pour pouvoir partager'
           : 'Partager mon karaoké par WhatsApp',

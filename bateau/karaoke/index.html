@@ -6,8 +6,13 @@
      system readout. Set here, before any stylesheet loads. Duplicated
      verbatim in manage.html/guide-enregistrement.html -- must run before
      first paint, which an externally-loaded script can't guarantee.
-     #themeToggleBtn (karaoke.js) can override via localStorage;
-     window.KaraokeTheme exposes current()/toggle(). -->
+     manage.html's own theme button (a same-origin iframe) is what can
+     override this now, via localStorage; window.KaraokeTheme exposes
+     current()/toggle() for karaoke.js's own KeyC shortcut, and the
+     'storage' listener below applies a change made over there live,
+     with no reload -- that event only ever fires in a DIFFERENT
+     same-origin document than the one that wrote the key, which is
+     exactly this/iframe split. -->
 <script>
   (function () {
     var KEY = 'forcedTheme';
@@ -15,6 +20,9 @@
     function current() { return localStorage.getItem(KEY) || DEFAULT_THEME; }
     function apply() { document.documentElement.setAttribute('data-bs-theme', current()); }
     apply();
+    window.addEventListener('storage', function (e) {
+      if (e.key === KEY) apply();
+    });
     window.KaraokeTheme = {
       current: current,
       toggle: function () {
@@ -104,24 +112,12 @@
     <div class="cylinder" id="cylinder"></div>
   </div>
   <div class="play-row">
+    <!-- record.js's own arm/manage buttons append into #playContainer/
+         <footer>'s own .readout-col -- theme/background toggles live in
+         manage.html instead now (its own buttons, same-origin iframe),
+         not here. -->
     <div class="play-container" id="playContainer">
       <button class="play-overlay btn" id="playBtn" aria-label="Lecture"><svg><use href="/karaoke/svg/icons.svg#icon-play"></use></svg></button>
-    </div>
-    <!-- record.js's own arm/manage/share buttons append into #playContainer,
-         not here -- this column (#themeToggleBtn + tint toggles) is this
-         page's own, nothing record.js adds to. -->
-    <div class="play-container" id="iconRail">
-      <button type="button" class="theme-toggle-btn btn" id="themeToggleBtn">
-        <svg aria-hidden="true"><use></use></svg>
-      </button>
-      <!-- Light mode only for now. Fixed icons (no swap on click like
-           #themeToggleBtn's sun/moon) -- aria-pressed is the only on/off signal. -->
-      <button type="button" class="theme-toggle-btn btn" id="bgImageToggleBtn">
-        <svg aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-image"></use></svg>
-      </button>
-      <button type="button" class="theme-toggle-btn btn" id="bgTintToggleBtn">
-        <svg aria-hidden="true"><use href="/karaoke/svg/icons.svg#icon-rainbow"></use></svg>
-      </button>
     </div>
   </div>
 </main>

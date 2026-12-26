@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gérer les enregistrements</title>
+<title>Réglages</title>
 
 <style>
   /* --parchment/--parchment-aged/--ink/--ink-faded match karaoke.css's own :root.
@@ -140,6 +140,17 @@
     vertical-align: middle;
   }
 
+  /* Theme/background-image/tint toggles -- moved here from index.html's
+     own #iconRail (removed). Dimmed rather than icon-swapped when
+     "pressed" (hidden): no sensible alternate drawing for that state.
+     Scoped to its own class, not the generic .icon-btn, since muteBtn
+     (also .icon-btn, also aria-pressed) dims its waveform clip instead
+     (.track-row.is-muted .track-clip, above) -- a different visual cue
+     for a different kind of "off". */
+  .display-toggle-btn[aria-pressed="true"] svg {
+    opacity: 0.4;
+  }
+
   .mute-toggle-btn {
     flex: 0 0 auto;
   }
@@ -232,10 +243,27 @@
 
 <body>
   <header class="d-flex align-items-baseline gap-4 py-3 px-4">
-    <h1 class="m-0 fw-semibold">Gérer mes enregistrements
+    <h1 class="m-0 fw-semibold">Réglages
     </h1>
     <a class="help-link d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none fw-semibold" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
   </header>
+  <!-- Theme/background-image/tint toggles -- moved here from index.html's
+       own #iconRail (removed, along with the ?rail= query param that
+       used to gate its visibility there). Horizontal, not the vertical
+       stack #iconRail used -- see the JS below for how clicking one of
+       these takes immediate effect on index.html too, live. Deliberately
+       outside <header>: see its own comment on the row below. -->
+  <div class="d-flex justify-content-around align-items-center gap-2 px-4 p-2 m-2 border-bottom">
+    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="themeToggleBtn">
+      <svg aria-hidden="true"><use></use></svg>
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgImageToggleBtn">
+      <svg aria-hidden="true"><use href="svg/icons.svg#icon-image"></use></svg>
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgTintToggleBtn">
+      <svg aria-hidden="true"><use href="svg/icons.svg#icon-rainbow"></use></svg>
+    </button>
+  </div>
   <!-- Deliberately outside <header>: that element is hidden entirely when
        embedded (redundant with the offcanvas's own title bar, see the
        script below), which would've hidden this row too. -->
@@ -302,6 +330,77 @@
       useEl.setAttribute('href', useEl.getAttribute('href').replace('icons.svg', ICON_SPRITE));
     });
   }
+
+  // Theme/background toggles. Reimplemented here (not called via
+  // window.parent) rather than shared: this page works standalone too
+  // (same dual window.KARAOKE_CONFIG-or-window.parent pattern as
+  // songConfig/ICON_SPRITE above), and the logic is only a few lines --
+  // same reasoning record.js's own renderMixdown() duplicates karaoke.js's
+  // balance-curve math rather than reaching into its closure. Same
+  // localStorage keys/string conventions karaoke.js's own
+  // window.KaraokeTheme/wireReactiveVisibility use, so this page and
+  // index.html agree on what's stored -- clicking a button here takes
+  // effect on index.html live via the native 'storage' event (fires
+  // there automatically whenever THIS document writes the key, never in
+  // the document that wrote it) -- and the 'storage' listener at the
+  // bottom of this block keeps this page's OWN buttons in sync the same
+  // way, if changed via index.html's own KeyC/KeyB/KeyI shortcuts while
+  // this offcanvas happens to be open.
+  const THEME_KEY = 'forcedTheme';
+  const THEME_DEFAULT = 'dark';
+  function currentTheme() { return localStorage.getItem(THEME_KEY) || THEME_DEFAULT; }
+  function applyTheme() { document.documentElement.setAttribute('data-bs-theme', currentTheme()); }
+
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  function updateThemeIcon() {
+    const dark = currentTheme() === 'dark';
+    const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+    themeToggleBtn.querySelector('use').setAttribute('href', `svg/${ICON_SPRITE}#icon-${dark ? 'sun' : 'moon'}`);
+    themeToggleBtn.title = label;
+    themeToggleBtn.setAttribute('aria-label', label);
+  }
+  updateThemeIcon();
+  themeToggleBtn.addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    if (next === THEME_DEFAULT) localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+    updateThemeIcon();
+  });
+
+  // Same PREF_PREFIX/true-or-false-string convention as karaoke.js's own
+  // readStoredBool/writeStoredBool -- per-song, not global like THEME_KEY.
+  const DISPLAY_PREF_PREFIX = `karaoke-${songConfig.id || 'default'}:`;
+  function readStoredBool(key, fallback) {
+    const v = localStorage.getItem(DISPLAY_PREF_PREFIX + key);
+    return v === null ? fallback : v === 'true';
+  }
+  function writeStoredBool(key, value) { localStorage.setItem(DISPLAY_PREF_PREFIX + key, String(value)); }
+
+  function wireDisplayToggle(btnId, prefKey, labelToHide, labelToShow, defaultVisible) {
+    const btn = document.getElementById(btnId);
+    function apply(visible) {
+      btn.setAttribute('aria-pressed', String(!visible));
+      const label = visible ? labelToHide : labelToShow;
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+    apply(readStoredBool(prefKey, defaultVisible));
+    btn.addEventListener('click', () => {
+      const next = !readStoredBool(prefKey, defaultVisible);
+      writeStoredBool(prefKey, next);
+      apply(next);
+    });
+    return () => apply(readStoredBool(prefKey, defaultVisible)); // re-sync on 'storage', below
+  }
+  const resyncBgImage = wireDisplayToggle('bgImageToggleBtn', 'bgImageVisible', 'Masquer l’image de fond', 'Afficher l’image de fond', true);
+  const resyncBgTint = wireDisplayToggle('bgTintToggleBtn', 'bgTintVisible', 'Masquer la teinte', 'Afficher la teinte', false);
+
+  window.addEventListener('storage', e => {
+    if (e.key === THEME_KEY) { applyTheme(); updateThemeIcon(); }
+    else if (e.key === DISPLAY_PREF_PREFIX + 'bgImageVisible') resyncBgImage();
+    else if (e.key === DISPLAY_PREF_PREFIX + 'bgTintVisible') resyncBgTint();
+  });
 
   // credit.label is raw HTML (may contain <i>/<b>), same trust level as
   // the rest of this page's markup -- authored by the song's own index.html, not user input.
