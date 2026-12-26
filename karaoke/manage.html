@@ -67,6 +67,10 @@
      hint) sits above it. */
   .original-pinned {
     margin-top: auto;
+    /* px-3, not padding-left here -- same utility class #personalTracks
+       itself carries (JS), added alongside this class (see the JS below):
+       Original lives outside that container, so it needs its own copy to
+       land at the same x. */
   }
 
   header h1 {
@@ -77,10 +81,14 @@
     font-size: 0.85rem;
   }
 
+  .display-settings-label {
+    font-size: 0.85rem;
+  }
+
   .help-link {
     position: fixed;
     top: 0.75rem;
-    right: 1rem;
+    right: 1rem; /* px-3's own 1rem -- matches the parent offcanvas-header's own 1rem padding, where #settingsOffcanvasLabel sits */
     z-index: 5;
     width: 1.5rem;
     height: 1.5rem;
@@ -90,28 +98,40 @@
   }
   .help-link:hover { border-color: var(--ink); }
 
-  /* Column 1 of the 3-column row grid: just the selection checkbox (or
-     nothing, for the Original row). Sticky at the grid's own left edge;
-     .track-label's own sticky offset below tiles against this column's
-     width. */
+  /* The selection checkbox (or nothing, for the Original row) -- last in
+     DOM/last in the row, sticky at the grid's own RIGHT edge instead of
+     the left, so it stays reachable during horizontal scroll same as
+     before, just on the other side now (per request: label/controls flush
+     with the rest of the page's own 1rem/px-3 left inset, checkbox a
+     right-aligned bookend). */
   .track-select {
     position: sticky;
-    left: 0;
+    right: 0;
     z-index: 2;
-    flex: 0 0 1.5rem;
-    width: 1.5rem;
+    flex: 0 0 1rem;
+    width: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
+  /* Sticky at the grid's own left edge now (nothing precedes it -- see
+     .track-select, above) -- lands .track-title flush with every other
+     row's own 1rem/px-3 inset on this page (and the parent
+     offcanvas-header's own padding, this page always being embedded in
+     practice -- see CLAUDE.md). */
   .track-label {
     position: sticky;
-    left: 1.5rem;
+    left: 0;
     z-index: 2;
     flex: 0 0 120px;
     width: 120px;
-    padding: 0.6rem 0.75rem;
+    /* padding-left:0 -- .track-select used to provide the whole 1rem/px-3
+       inset for free (its own width, sitting on the left); now that it's
+       moved to the row's right edge (see its own CSS comment), the row's
+       own container (#personalTracks, or .original-pinned for the one row
+       outside it) carries a literal px-3 instead, so nothing's needed here. */
+    padding: 0.6rem 0.75rem 0.6rem 0rem;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -155,20 +175,15 @@
     flex: 0 0 auto;
   }
 
-  /* Acts on selected *takes* only, never the Original row (pinned to the
-     bottom of the list, outside #personalTracks -- see the JS below).
-     Only exists at all when there's more than one take to act on. */
   .bulk-row {
     gap: 0.75rem;
-    /* No left padding: the "select all" checkbox must align with every
-       row's own .track-select column. */
-    padding: 0.5rem 0.75rem 0.5rem 0;
   }
 
   .bulk-select-all {
     gap: 0.3rem;
     font-size: 0.75rem;
     cursor: pointer;
+    margin-left: auto; /* pushes it to .bulk-row's own right edge, past bulkMuteBtn/bulkDeleteBtn */
   }
 
   .bulk-select-all input[type="checkbox"],
@@ -238,11 +253,19 @@
     height: 13px;
   }
   .manage-footer-line .credit-link svg { width: 100%; height: 100%; }
+
+  /* Sets the reset button apart from the credits below it -- same muted
+     line .manage-footer itself uses against the page above. */
+  .reset-data-line {
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  }
 </style>
 
 
 <body>
-  <header class="d-flex align-items-baseline gap-4 py-3 px-4">
+  <header class="d-flex align-items-baseline gap-4 py-3 px-3">
     <h1 class="m-0 fw-semibold">Réglages
     </h1>
     <a class="help-link d-inline-flex align-items-center justify-content-center rounded-circle text-decoration-none fw-semibold" href="guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
@@ -252,28 +275,41 @@
        used to gate its visibility there). Horizontal, not the vertical
        stack #iconRail used -- see the JS below for how clicking one of
        these takes immediate effect on index.html too, live. Deliberately
-       outside <header>: see its own comment on the row below. -->
-  <div class="d-flex justify-content-around align-items-center gap-2 px-4 p-2 m-2 border-bottom">
-    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="themeToggleBtn">
-      <svg aria-hidden="true"><use></use></svg>
-    </button>
-    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgImageToggleBtn">
-      <svg aria-hidden="true"><use href="svg/icons.svg#icon-image"></use></svg>
-    </button>
-    <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgTintToggleBtn">
-      <svg aria-hidden="true"><use href="svg/icons.svg#icon-rainbow"></use></svg>
-    </button>
+       outside <header>: see its own comment on the row below. px-3 only
+       (no extra margin) -- same 1rem inset as every other row on this
+       page AND the parent offcanvas-header's own padding (this page is
+       always embedded in practice -- see CLAUDE.md), so whatever's
+       pushed to either edge actually lines up
+       down the page instead of each row picking its own. -->
+  <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+    <span class="display-settings-label text-secondary">Affichage</span>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="themeToggleBtn">
+        <svg aria-hidden="true"><use></use></svg>
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgImageToggleBtn">
+        <svg aria-hidden="true"><use href="svg/icons.svg#icon-image"></use></svg>
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="bgTintToggleBtn">
+        <svg aria-hidden="true"><use href="svg/icons.svg#icon-rainbow"></use></svg>
+      </button>
+    </div>
   </div>
   <!-- Deliberately outside <header>: that element is hidden entirely when
        embedded (redundant with the offcanvas's own title bar, see the
        script below), which would've hidden this row too. -->
-  <div class="d-flex align-items-center justify-content-between px-4 pt-2">
+  <div class="d-flex align-items-center justify-content-between px-3 pt-2">
     <!-- Persisted (localStorage, see RECORD_PREF_KEY below), not tied to
          index.html's own ?record= -- this is the user-facing on/off
          switch for the whole personal-recording feature. Unrelated to
          whether record.js itself happened to load with ?record=1: that
          still gates the main page's own arm button/mic capture. -->
-    <div class="form-check d-flex align-items-center gap-2 m-0">
+    <!-- ps-0: Bootstrap's own .form-check reserves padding-left:1.5em for
+         an absolutely-positioned checkbox even in a flex layout like this
+         one, where the checkbox is just a normal first flex child instead
+         -- neutralized so #recordToggle itself starts flush with the
+         row's own edge, same as everything else on this page. -->
+    <div class="form-check d-flex align-items-center gap-2 m-0 ps-0">
       <input type="checkbox" class="form-check-input m-0" id="recordToggle" role="switch">
       <label class="form-check-label" for="recordToggle">Activer l’enregistrement</label>
     </div>
@@ -295,16 +331,45 @@
     <!-- Shown instead of #personalTracks (see JS below) while recording
          is disabled -- the Original row, moved below this (JS), is
          unaffected either way, since it isn't a personal recording. -->
-    <p id="recordingDisabledHint" class="empty p-4" hidden>Active l’enregistrement ci-dessus pour voir et gérer tes prises personnelles.</p>
+    <p id="recordingDisabledHint" class="empty p-3" hidden>Active l’enregistrement ci-dessus pour voir et gérer tes prises personnelles.</p>
   </div>
 
-  <footer class="manage-footer fixed-bottom d-flex flex-column py-3 px-4">
+  <footer class="manage-footer fixed-bottom d-flex flex-column py-3 px-3">
+    <!-- Rare/destructive, hence tucked in the footer rather than up with
+         the actual feature toggles, and set off from the credits below by
+         its own border -- see resetDataModal below. Unscoped: wipes every
+         song's own data, not just this one (localStorage.clear() + every
+         IndexedDB database this origin has, not just this song's own). -->
+    <div class="manage-footer-line reset-data-line d-flex align-items-center justify-content-start text-nowrap">
+      <button type="button" class="btn btn-outline-danger btn-sm icon-btn d-flex align-items-center gap-2" id="resetDataBtn" data-bs-toggle="modal" data-bs-target="#resetDataModal">
+        <svg aria-hidden="true"><use href="svg/icons.svg#icon-trash"></use></svg>
+        <span>Tout réinitialiser</span>
+      </button>
+    </div>
     <!-- Song-specific credits filled in from KARAOKE_CONFIG.credits below. -->
     <div id="songCredits"></div>
     <div class="manage-footer-line d-flex align-items-center justify-content-end text-nowrap"><b>Réverbérations</b> — réponses impulsionnelles Voxengo<a class="credit-link d-inline-flex" href="https://www.voxengo.com/impulses" target="_blank" rel="noopener" title="Voxengo" aria-label="Voxengo"><svg><use href="svg/icons.svg#icon-link"></use></svg></a></div>
   </footer>
+
+  <div class="modal" id="resetDataModal" tabindex="-1" aria-hidden="true" aria-labelledby="resetDataModalTitle">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="resetDataModalTitle">Tout réinitialiser ?</h5>
+        </div>
+        <div class="modal-body">
+          <p>Supprime définitivement <b>toutes</b> tes données locales pour <b>toutes les chansons</b> : réglages (mixage, réverbération, image de fond, teinte...), thème, activation de l'enregistrement, et absolument toutes les prises personnelles jamais enregistrées ici. Rien n'est épargné. Dieu reconnaîtra les siens. Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button type="button" class="btn btn-danger" id="resetDataConfirmBtn">Tout réinitialiser</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
   <script src="db.js"></script>
 <script>
   // Embedded in index.html's own offcanvas (record.js) -- that offcanvas
@@ -402,6 +467,38 @@
     if (e.key === THEME_KEY) { applyTheme(); updateThemeIcon(); }
     else if (e.key === DISPLAY_PREF_PREFIX + 'bgImageVisible') resyncBgImage();
     else if (e.key === DISPLAY_PREF_PREFIX + 'bgTintVisible') resyncBgTint();
+  });
+
+  // Unscoped, unlike index.html's own ?reset=1 (karaoke.js, this song
+  // only) -- every key, every song's own IndexedDB database, no
+  // exceptions. KaraokeDB.deleteDatabase() first: it closes THIS song's
+  // own open connection before deleting it (an open connection blocks
+  // deleteDatabase() from ever firing), which a blind indexedDB.databases()
+  // sweep alone wouldn't. Reloads the actual karaoke page (not just this
+  // iframe) when embedded, so every bit of in-memory state (vocal tracks,
+  // mute buttons...) is rebuilt from the now-empty storage rather than left stale.
+  document.getElementById('resetDataConfirmBtn').addEventListener('click', async () => {
+    // index.html (the parent page, a separate document) loads this same
+    // db.js and holds its OWN open connection to this song's own database
+    // -- confirmed live: without closing THAT one too, the delete below
+    // stays blocked by it forever (reload() doesn't synchronously
+    // guarantee that connection closes before the already-queued delete
+    // would otherwise run, and the iframe calling this very code gets
+    // torn down by that same reload moments later regardless) -- a
+    // recording made before reset was still there after it, confirmed live.
+    await Promise.all([
+      KaraokeDB.deleteDatabase(),
+      window.parent.KaraokeDB?.deleteDatabase?.(),
+    ]);
+    localStorage.clear();
+    if (indexedDB.databases) {
+      const dbs = await indexedDB.databases();
+      await Promise.all(dbs.map(({ name }) => name && new Promise(resolve => {
+        const req = indexedDB.deleteDatabase(name);
+        req.onsuccess = req.onerror = req.onblocked = () => resolve();
+      })));
+    }
+    (window.self !== window.top ? window.parent : window).location.reload();
   });
 
   // credit.label is raw HTML (may contain <i>/<b>), same trust level as
@@ -533,7 +630,6 @@
         selectInput.addEventListener('change', () => onSelectChange && onSelectChange());
         selectCol.appendChild(selectInput);
       }
-      rowEl.appendChild(selectCol);
 
       const label = document.createElement('div');
       label.className = 'track-label d-flex flex-column';
@@ -638,6 +734,7 @@
 
       lane.appendChild(clip);
       rowEl.appendChild(lane);
+      rowEl.appendChild(selectCol); // right edge, not left -- see .track-select's own CSS comment
       tracksEl.appendChild(rowEl);
 
       return { row, rowEl, applyMuted, selectInput };
@@ -659,11 +756,12 @@
     // CLAUDE.md's own note on that, re: this exact .bulk-row pitfall).
     const personalWrap = document.createElement('div');
     personalWrap.id = 'personalTracks';
+    personalWrap.classList.add("px-3");
     tracksEl.after(personalWrap); // after the (soon to be relocated) Original row, not before #tracks
     // The Original row itself moves to the very end of the list, just
     // above <footer> -- personal tracks (or recordingDisabledHint, in
     // front of it in the DOM already) come first instead.
-    vocalsRef.rowEl.classList.add('original-pinned');
+    vocalsRef.rowEl.classList.add('original-pinned', 'px-3'); // px-3 matches #personalTracks's own (Original lives outside it)
     recordingDisabledHint.after(vocalsRef.rowEl);
 
     function applyRecordingVisibility() {
@@ -679,7 +777,7 @@
 
     if (!takeRows.length) {
       const empty = document.createElement('p');
-      empty.className = 'empty p-4';
+      empty.className = 'empty p-3';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
       personalWrap.appendChild(empty);
     }
@@ -698,7 +796,7 @@
     function checkEmpty() {
       if (live().length) return;
       const empty = document.createElement('p');
-      empty.className = 'empty p-4';
+      empty.className = 'empty p-3';
       empty.textContent = 'Aucun enregistrement personnel pour l’instant.';
       if (bulkRowEl) {
         bulkRowEl.replaceWith(empty);
@@ -731,9 +829,9 @@
       bulkDeleteBtn.title = 'Supprimer la sélection';
       bulkDeleteBtn.innerHTML = `<svg aria-hidden="true"><use href="svg/${ICON_SPRITE}#icon-trash"></use></svg>`;
 
-      bulkRow.appendChild(selectAllLabel);
       bulkRow.appendChild(bulkMuteBtn);
       bulkRow.appendChild(bulkDeleteBtn);
+      bulkRow.appendChild(selectAllLabel); // right edge, not left -- see .track-select's own CSS comment
       personalWrap.appendChild(bulkRow);
 
       const selected = () => live().filter(r => r.selectInput && r.selectInput.checked);

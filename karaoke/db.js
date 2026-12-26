@@ -88,6 +88,28 @@ window.KaraokeDB = (() => {
     return dbPromise;
   }
 
+  // manage.html's own reset button -- closes this page's own connection
+  // first (an open connection blocks deleteDatabase() from ever firing)
+  // and clears dbPromise so a later open() reopens a fresh, empty database
+  // instead of returning the now-deleted one. Resolving on onblocked too,
+  // not just onsuccess: index.html (the parent page, a separate document)
+  // loads this same db.js and holds its OWN open connection manage.html
+  // has no way to reach/close -- without this, the delete request just
+  // sits blocked forever and the await above it never returns (confirmed
+  // live: every call after it silently never ran). The reload that follows
+  // this call closes that connection, letting the already-queued deletion
+  // actually finish moments later -- we just don't wait around for it.
+  async function deleteDatabase() {
+    if (dbPromise) (await dbPromise).close();
+    dbPromise = null;
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve();
+      req.onblocked = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  }
+
   async function store(mode) {
     const db = await open();
     return db.transaction(STORE, mode).objectStore(STORE);
@@ -124,5 +146,5 @@ window.KaraokeDB = (() => {
     return row;
   }
 
-  return { SONG_BASE, VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, INSTRUMENTAL_URL, getAll, put, remove, getTotalDuration, ensureVocalsRow };
+  return { SONG_BASE, VOCALS_ID, VOCALS_URL, VOCALS_OFFSET, INSTRUMENTAL_URL, getAll, put, remove, getTotalDuration, ensureVocalsRow, deleteDatabase };
 })();
