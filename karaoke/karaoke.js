@@ -596,6 +596,10 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   const audio = document.getElementById('audio');
   let playing = false;
   let followHandle = null;
+  // Set by record.js (setPlayheadLocked, below) while a take is actively
+  // recording -- every playhead-moving entry point (stepTo/beginScrub)
+  // no-ops instead, so a seek can't silently cut mid-word audio.
+  let playheadLocked = false;
 
   // ---- vocal tracks: one Map holds every sung layer -- the original stem
   // (seeded below) plus any takes added via window.Karaoke.addVocalTrack().
@@ -1133,6 +1137,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   }
 
   function stepTo(bar, { instant = false } = {}) {
+    if (playheadLocked) return;
     bar = Math.max(NAV_MIN, Math.min(NAV_MAX, bar));
     audio.currentTime = timeForBar(bar);
     render(bar, { instant });
@@ -1183,6 +1188,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   let resumeAfterScrub = false;
   let isScrubbing = false;
   function beginScrub() {
+    if (playheadLocked) return;
     isScrubbing = true;
     if (playing) resumeAfterScrub = true;
     audio.dispatchEvent(new Event('scrubStart'));
@@ -1518,6 +1524,8 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     // generate_og_image.py's --bg-image/--bg-tint.
     setBgImageVisible: v => bgImageToggle.set(v),
     setBgTintVisible: v => bgTintToggle.set(v),
+    // record.js calls this around a take's own start/stop -- see playheadLocked, above.
+    setPlayheadLocked: v => { playheadLocked = v; },
     getCurrentTime: () => audio.currentTime,
     getDuration: () => audio.duration,
     isPlaying: () => playing,

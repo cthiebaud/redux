@@ -787,8 +787,28 @@
   // scrub can flip `scrubbing` back to false before recorder.stop()'s own
   // async 'stop' event fires.
   let stoppedForScrub = false;
+  // Same idea, for the arm button itself cutting a take short mid-recording
+  // (see its own click handler, below) -- stays armed afterward, ready for
+  // another take, instead of the usual one-take-per-arm-cycle auto-disarm.
+  let stoppedByArmClick = false;
 
-  armBtn.addEventListener('click', () => { armed ? disarm() : arm(); });
+  // While playing: recording -> cuts this take short, stays armed; not yet
+  // recording -> starts one immediately (arming first if needed) -- no
+  // 'play' event is coming to trigger it, playback's already underway.
+  // While paused: the original arm/disarm toggle.
+  armBtn.addEventListener('click', async () => {
+    if (recording) {
+      stoppedByArmClick = true;
+      stopCapture();
+      return;
+    }
+    if (window.Karaoke.isPlaying()) {
+      if (!armed) await arm();
+      if (armed) startCapture();
+      return;
+    }
+    armed ? disarm() : arm();
+  });
 
   function startCapture() {
     const mimeType = pickMimeType();
@@ -801,11 +821,13 @@
     recorder.start();
     recording = true;
     armBtn.classList.add('rec-recording');
+    window.Karaoke.setPlayheadLocked(true);
   }
 
   function stopCapture() {
     recording = false;
     armBtn.classList.remove('rec-recording');
+    window.Karaoke.setPlayheadLocked(false);
     if (recorder && recorder.state !== 'inactive') recorder.stop();
   }
 
@@ -837,11 +859,13 @@
       window.Karaoke.refreshSettingsPanel();
       refreshShareButtonState();
     }
-    // One take per arm cycle, except when this stop was just a scrub --
-    // playback resuming right after is the same singing attempt, not a
-    // later, separate one.
-    if (!stoppedForScrub) disarm();
+    // One take per arm cycle, except when this stop was just a scrub (the
+    // same singing attempt, playback resuming right after) or the arm
+    // button itself cutting this take short (stays armed on purpose, see
+    // its own click handler, above).
+    if (!stoppedForScrub && !stoppedByArmClick) disarm();
     stoppedForScrub = false;
+    stoppedByArmClick = false;
   }
 
   // Kept here, not in karaoke.js's global keyboard manager: these buttons

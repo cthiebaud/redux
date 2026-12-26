@@ -85,7 +85,19 @@ Static PNG waveform shapes (`waveform_instrumental.png`, `waveform_vocal.png`) a
 
 ## Keyboard shortcuts
 
-Global `keydown` handler lives in `karaoke.js`; record-feature-only shortcuts (`R`/`S`/`A`) live in `record.js` since those buttons only exist when it's loaded. Directional shortcuts (arrows, Home/End) are suppressed while `e.shiftKey` is held; character shortcuts stay active regardless.
+Global `keydown` handler lives in `karaoke.js` (this includes `A`, settings — not record-feature-only, despite living right next to `R`/`S` in the guide's own table); record-feature-only shortcuts (`R`/`S`) live in `record.js` since those buttons only exist when it's loaded, with their own, simpler "no modifier held at all" guard. Every shortcut in `karaoke.js` requires an EXACT modifier match, not just "at least" — `noMods`/`onlyMeta`/`onlyAlt` helpers, checked per shortcut — so e.g. Cmd+A (select all) doesn't also open Réglages, and Cmd+Alt+Right doesn't also fire the plain Cmd+Right section-nav shortcut. `Space` is the one exception needing its own unconditional `preventDefault()` regardless of modifiers held: a focused `<button>` (`playBtn` itself, most often) natively activates on Space no matter what, a side-channel the modifier check alone can't suppress.
+
+The physical numpad nav keys (read via `e.code`, so NumLock state doesn't matter) are remapped to their standard NumLock-off equivalents right at the top of the handler (`NUMPAD_ARROWS`), then flow through the exact same modifier-aware logic as the real keys they stand in for — `Numpad8/2/4/6` → arrows, `Numpad7/1` → Home/End, `Numpad9/3` → Page Up/Down (itself mapped to the same section-nav action as Cmd+Left/Right).
+
+## The arm button's three stop paths, and why only one of them disarms
+
+`record.js`'s arm button (`#recArmBtn`) has three distinct ways a take can stop, and only ONE of them should also disarm the mic (release `mediaStream`, reset to the fully-idle button state) — the other two are deliberately "stop this take, stay armed":
+
+- **Pause** (`window.Karaoke.on('pause', ...)`) — a real pause disarms (one take per arm cycle); a scrub-pause doesn't (`stoppedForScrub`, captured from the `scrubStart`/`scrubEnd`-driven `scrubbing` flag at the moment `stopCapture()` runs, not re-read later — a quick scrub can flip `scrubbing` back to `false` before the recorder's own async `'stop'` event fires).
+- **The arm button itself, clicked while a take is recording** — cuts the take short (saves it) but stays armed, red, no longer pulsing: same `stoppedByArmClick` flag/pattern as `stoppedForScrub`, both checked in `onRecorderStopped()`'s single `if (!stoppedForScrub && !stoppedByArmClick) disarm();`. The button's own click handler is itself three-way branched: recording → cut the take short; not recording but already playing → start one immediately (arming first if needed) since no `'play'` event is coming to trigger it the usual way (playback's already underway); otherwise → the original arm/disarm toggle.
+- **`'ended'`** (song reaches its end) — always disarms; nothing left to play, so there's no "stay armed for next take" case here at all.
+
+`karaoke.js`'s own `playheadLocked` (a plain closure variable, exposed one-way via `window.Karaoke.setPlayheadLocked()`) is set in lockstep with `recording` inside `record.js`'s own `startCapture()`/`stopCapture()`. Every playhead-moving entry point (keyboard nav, the phase-table's nav buttons, the timeline click/drag, the wheel/swipe gesture stepping, the scrub slider) ultimately funnels through just two primitives, `stepTo()` and `beginScrub()` — gating those two is enough to cover all of them, rather than needing a guard at every click/key handler above them. `karaoke.js` knows nothing about microphones or recording as a concept — it just blocks seeking when told to, same decoupling as the rest of the `window.Karaoke` surface.
 
 ## localStorage preference keys
 
