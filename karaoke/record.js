@@ -600,10 +600,75 @@
   document.body.appendChild(shareModalEl);
   const shareModal = new bootstrap.Modal(shareModalEl);
 
+  // Gate in front of startShareMixdown() (below) -- shown only when the
+  // Original row is still audible, since the mixdown never includes it
+  // (see refreshShareButtonState()'s own comment): without this, what
+  // gets shared could silently mismatch what the user's currently
+  // actually hearing. "Continuer sans le texte original" mutes it for
+  // REAL (KaraokeDB + window.Karaoke.setVocalTrackMuted, the exact same
+  // persistence manage.html's own mute toggle uses) -- not just for this
+  // one shared file -- which is why it's offered as the primary action,
+  // not a quiet default. Every string here is phrased to sidestep
+  // tu/vous entirely (no second-person verb at all), not just to avoid
+  // picking one.
+  const shareConfirmModalEl = document.createElement('div');
+  shareConfirmModalEl.className = 'modal rec-share-confirm-modal';
+  shareConfirmModalEl.id = 'recShareConfirmModal';
+  shareConfirmModalEl.tabIndex = -1;
+  shareConfirmModalEl.setAttribute('aria-hidden', 'true');
+  shareConfirmModalEl.setAttribute('aria-labelledby', 'recShareConfirmModalTitle');
+  shareConfirmModalEl.innerHTML = `
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recShareConfirmModalTitle">Texte original dans le mix</h5>
+        </div>
+        <div class="modal-body">
+          <p>Le mix contient le texte original. Est-ce intentionnel ?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+          <button type="button" class="btn btn-outline-secondary" id="recShareConfirmContinue" data-bs-dismiss="modal">Continuer avec le texte original</button>
+          <button type="button" class="btn btn-primary" id="recShareConfirmMuteAndContinue" data-bs-dismiss="modal">Continuer sans le texte original</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(shareConfirmModalEl);
+  const shareConfirmModal = new bootstrap.Modal(shareConfirmModalEl);
+  document.getElementById('recShareConfirmContinue').addEventListener('click', startShareMixdown);
+  document.getElementById('recShareConfirmMuteAndContinue').addEventListener('click', async () => {
+    const rows = await KaraokeDB.getAll();
+    const vocalsRow = rows.find(r => r.id === KaraokeDB.VOCALS_ID);
+    if (vocalsRow) {
+      vocalsRow.muted = true;
+      await KaraokeDB.put(vocalsRow);
+      window.Karaoke.setVocalTrackMuted(vocalsRow.id, true);
+      // manage.html's own mute toggle for this row (if the offcanvas
+      // happens to be open right now) would otherwise show stale
+      // (unmuted) state until its next fresh load.
+      if (manageIframe.src) manageIframe.contentWindow.location.reload();
+    }
+    startShareMixdown();
+  });
+
+  // The actual entry point (exposed via window.KaraokeRecord, below, and
+  // the KeyS shortcut) -- gates on the Original row's mute state before
+  // handing off to startShareMixdown().
+  async function beginShareFlow() {
+    const rows = await KaraokeDB.getAll();
+    const vocalsRow = rows.find(r => r.id === KaraokeDB.VOCALS_ID);
+    if (vocalsRow && !vocalsRow.muted) {
+      shareConfirmModal.show();
+      return;
+    }
+    startShareMixdown();
+  }
+
   // Cancel (close button/backdrop/Escape, all funneling through
   // 'hidden.bs.modal') actually stops the encode via isCancelled, not just
   // hides the dialog over still-running work.
-  async function beginShareFlow() {
+  async function startShareMixdown() {
     const hint = document.getElementById('recShareModalHint');
     const progressWrap = document.getElementById('recShareModalProgressWrap');
     const audioEl = document.getElementById('recShareModalAudio');
@@ -673,26 +738,20 @@
 
   // manage.html owns the actual share button now (it's only shown there,
   // and only when there's at least one personal track) -- this is just the
-  // shared disabled/title state it reads via window.KaraokeRecord, computed
+  // shared title/enabled state it reads via window.KaraokeRecord, computed
   // the same way whether or not manage.html happens to be open right now.
-  let shareState = { disabled: true, title: 'Enregistre au moins une prise pour pouvoir partager' };
+  // Always enabled -- the Original-row-still-audible case is a confirm
+  // dialog now (beginShareFlow(), above), not a disabled button; the
+  // "nothing to share" case is handled by startShareMixdown() itself
+  // (its own "Plus rien à partager" message), not by disabling here.
+  let shareState = { disabled: false, title: 'Partager mon karaoké par WhatsApp' };
 
-  // The mixdown never includes the original vocal stem, so sharing stays
-  // disabled until the Original row is muted too (via the same mute toggle
-  // in "Réglages"), so the shared file always matches what's
-  // actually being heard.
   async function refreshShareButtonState() {
     const rows = await KaraokeDB.getAll();
-    const vocalsRow = rows.find(r => r.id === KaraokeDB.VOCALS_ID);
     const hasShareable = rows.some(r => r.id !== KaraokeDB.VOCALS_ID && r.blob && !r.muted);
-    const originalAudible = vocalsRow ? !vocalsRow.muted : false;
     shareState = {
-      disabled: !hasShareable || originalAudible,
-      title: originalAudible
-        ? 'Coupe d’abord la voix originale dans « Réglages » : le fichier partagé ne la contient jamais, pour correspondre exactement à ce que tu entends'
-        : !hasShareable
-          ? 'Enregistre au moins une prise pour pouvoir partager'
-          : 'Partager mon karaoké par WhatsApp',
+      disabled: false,
+      title: hasShareable ? 'Partager mon karaoké par WhatsApp' : 'Enregistre au moins une prise pour pouvoir partager',
     };
     return shareState;
   }
@@ -870,7 +929,7 @@
   document.addEventListener('keydown', e => {
     switch (e.code) {
       case 'KeyR': if (armBtn.isConnected) armBtn.click(); break;
-      case 'KeyS': if (!shareState.disabled) beginShareFlow(); break;
+      case 'KeyS': beginShareFlow(); break;
     }
   });
 })();

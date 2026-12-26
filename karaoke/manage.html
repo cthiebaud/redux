@@ -278,11 +278,13 @@
       <label class="form-check-label" for="recordToggle">Activer l’enregistrement</label>
     </div>
     <!-- Hidden unless recording is enabled AND there's at least one
-         personal track (see refreshShareButton() below); enabled/title
-         state mirrors window.parent.KaraokeRecord.refreshShareState() --
-         the mixdown itself still happens in record.js, this just
-         triggers it. -->
-    <button type="button" id="shareBtn" class="btn btn-outline-secondary btn-sm icon-btn d-none d-flex align-items-center gap-2" disabled>
+         personal track (see refreshShareButton() below); always enabled
+         -- an audible Original row is now a confirm dialog
+         (beginShareFlow(), record.js), not a disabled button. .invisible
+         (visibility:hidden), not .d-none (display:none): stays in the
+         flex row's layout either way, so toggling it doesn't
+         reflow/shift the row (no flicker). -->
+    <button type="button" id="shareBtn" class="btn btn-outline-secondary btn-sm icon-btn invisible d-flex align-items-center gap-2">
       <svg aria-hidden="true"><use href="svg/icons.svg#icon-share"></use></svg>
       <span>Partager</span>
     </button>
@@ -443,7 +445,7 @@
     async function refreshShareButton() {
       if (!KaraokeRecord) return; // ?record=0 or recording unsupported -- no feature to drive
       const hasPersonalTracks = isRecordingEnabled() && (await KaraokeDB.getAll()).some(r => r.id !== KaraokeDB.VOCALS_ID);
-      shareBtn.classList.toggle('d-none', !hasPersonalTracks);
+      shareBtn.classList.toggle('invisible', !hasPersonalTracks);
       if (!hasPersonalTracks) return;
       const { disabled, title } = await KaraokeRecord.refreshShareState();
       shareBtn.disabled = disabled;
