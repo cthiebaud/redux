@@ -225,6 +225,9 @@ despite <main>'s own touch-action:none. */
 
 @media (hover: none) {
   .nav-btn { display: none; } /* no hover to reveal them with on touch */
+  /* .phase-table's own -12px (below) compensates for .nav-btn's reserved
+     space -- none to compensate for once .nav-btn is display:none. */
+  .phase-table { margin-right: 0; }
 }
 
 /* 3 groups: .mix-controls (1), .waveform-panel (2), .readout-col (3) -- see CLAUDE.md. */
