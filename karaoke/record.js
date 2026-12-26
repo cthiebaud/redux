@@ -1,16 +1,21 @@
 // "Record yourself" feature. Talks to the page only through window.Karaoke
 // and window.KaraokeDB (db.js), plus #playContainer (where it drops its own
-// arm button, gated below) and .readout-col in <footer> (where its manage
-// button lives, always, just above the phase-table readout) -- the share
-// button lives in manage.html instead, driven through window.KaraokeRecord
-// (same-origin iframe, like window.parent.Karaoke). Dropping this file,
-// db.js, record.css, manage.html and their tags removes the whole
-// capability (manage button included) -- but as long as this file IS
-// loaded, the manage button/offcanvas (viewing/managing ALREADY recorded
-// takes) is always present; only the recording-specific half below
-// (arm/capture/share, needing live mic access) is gated behind the
-// RECORD_PREF_KEY preference (manage.html's own "Activer l'enregistrement"
-// checkbox) -- see its own comment just below.
+// arm button, gated below). The settings button/offcanvas (opening
+// manage.html) live in karaoke.js now, not here -- none of what
+// manage.html does (viewing/managing recordings, theme/background
+// toggles) is actually recording-specific, so that button must exist
+// regardless of whether this file is even loaded. This file only hooks
+// into it via window.Karaoke's own on('settingsClosed', ...) and
+// refreshSettingsPanel() (both karaoke.js), for the recording-specific
+// bits it still needs to keep in sync (mute/delete live-sync, forcing a
+// reload after a new take). The share button lives in manage.html
+// instead, driven through window.KaraokeRecord (same-origin iframe, like
+// window.parent.Karaoke). Dropping this file, db.js, record.css and their
+// tags removes the recording capability (arm/capture/share) but leaves
+// the settings button/manage.html access intact -- only the
+// recording-specific half below (arm/capture/share, needing live mic
+// access) is gated behind the RECORD_PREF_KEY preference (manage.html's
+// own "Activer l'enregistrement" checkbox) -- see its own comment below.
 //
 // This file does NOT draw anything -- index.html's renderVocalWaveforms()
 // is the one place any vocal track's waveform gets drawn; this only hands
@@ -47,90 +52,6 @@
   const SONG = window.KARAOKE_CONFIG || {};
   const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song page's
   const ICON_SPRITE = window.KARAOKE_ICON_SPRITE || 'icons.svg'; // single switch point lives in karaoke.js
-
-  // ---- Manage button + offcanvas: ALWAYS present, independent of
-  // ?record= -- viewing/deleting/muting already-recorded takes needs no
-  // live mic access, so it isn't gated behind the same param as the
-  // recording-specific half further below. ----
-
-  // Bootstrap offcanvas + iframe, not window.open/named tabs: no tab
-  // identity to track, and manage.html's own "Retour au karaoké" link
-  // keeps working for anyone who opens it directly too.
-  const manageOffcanvasEl = document.createElement('div');
-  manageOffcanvasEl.className = 'offcanvas offcanvas-end rec-manage-offcanvas';
-  manageOffcanvasEl.id = 'recManageOffcanvas';
-  manageOffcanvasEl.tabIndex = -1;
-  manageOffcanvasEl.setAttribute('aria-hidden', 'true');
-  manageOffcanvasEl.setAttribute('aria-labelledby', 'recManageOffcanvasLabel');
-  manageOffcanvasEl.innerHTML = `
-    <div class="offcanvas-header">
-      <h5 class="offcanvas-title w-100" id="recManageOffcanvasLabel">Réglages
-        <a type="button" class="btn btn-outline-secondary float-end me-2" href="${ENGINE_BASE}guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
-      </h5>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
-    </div>
-    <div class="offcanvas-body p-0">
-      <iframe class="rec-manage-iframe" title="Réglages"></iframe>
-    </div>
-  `;
-  document.body.appendChild(manageOffcanvasEl);
-  const manageIframe = manageOffcanvasEl.querySelector('.rec-manage-iframe');
-  // Loaded lazily on first open, stays loaded across repeated opens.
-  // manageNeedsReload (set in onRecorderStopped) forces a reload only when
-  // a new take was saved since the last load.
-  let manageNeedsReload = false;
-  manageOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
-    if (!manageIframe.src) {
-      manageIframe.src = `${ENGINE_BASE}manage.html`;
-    } else if (manageNeedsReload) {
-      manageIframe.contentWindow.location.reload();
-    }
-    manageNeedsReload = false;
-  });
-
-  const manageBtn = document.createElement('button');
-  manageBtn.id = 'recManageBtn';
-  manageBtn.type = 'button';
-  manageBtn.className = 'btn rec-manage-btn';
-  manageBtn.title = 'Réglages';
-  manageBtn.setAttribute('aria-label', 'Réglages');
-  manageBtn.setAttribute('data-bs-toggle', 'offcanvas');
-  manageBtn.setAttribute('data-bs-target', '#recManageOffcanvas');
-  manageBtn.innerHTML = `
-    <span class="rec-manage-icon-viewport">
-      <span class="rec-manage-icon-group">
-        <svg class="rec-manage-chevron rec-manage-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
-          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
-        </svg>
-        <svg class="rec-manage-icon" aria-hidden="true" viewBox="0 0 16 16">
-          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-gear"></use>
-        </svg>
-        <svg class="rec-manage-chevron rec-manage-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
-          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
-        </svg>
-      </span>
-    </span>
-  `;
-
-  // Lives in <footer>'s .readout-col, not #playContainer -- inserted as
-  // the FIRST child so it renders just above the phase-table readout
-  // (that column's own flex-direction:column + justify-content:flex-end
-  // packs the two together, both right-aligned -- see karaoke.css).
-  const readoutCol = document.querySelector('.readout-col');
-  readoutCol.insertBefore(manageBtn, readoutCol.firstChild);
-  manageOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
-    manageBtn.classList.add('rec-manage-btn--open');
-  });
-  manageOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
-    manageBtn.classList.remove('rec-manage-btn--open');
-  });
-
-  // Kept here, not in karaoke.js's global keyboard manager: this button
-  // only exists when record.js is loaded at all. Always wired, regardless
-  // of ?record=, matching the manage button's own always-present status.
-  document.addEventListener('keydown', e => {
-    if (e.code === 'KeyA') manageBtn.click();
-  });
 
   // ---- Everything below this point is the recording-specific half of
   // the feature (arm/capture/share). Unlike the manage button/offcanvas
@@ -644,10 +565,10 @@
       vocalsRow.muted = true;
       await KaraokeDB.put(vocalsRow);
       window.Karaoke.setVocalTrackMuted(vocalsRow.id, true);
-      // manage.html's own mute toggle for this row (if the offcanvas
-      // happens to be open right now) would otherwise show stale
-      // (unmuted) state until its next fresh load.
-      if (manageIframe.src) manageIframe.contentWindow.location.reload();
+      // manage.html's own mute toggle for this row (if the panel happens
+      // to be open right now) would otherwise show stale (unmuted) state
+      // until its next fresh load.
+      window.Karaoke.refreshSettingsPanel();
     }
     startShareMixdown();
   });
@@ -803,7 +724,7 @@
   }
 
   syncTracksFromStorage();
-  manageOffcanvasEl.addEventListener('hidden.bs.offcanvas', syncTracksFromStorage);
+  window.Karaoke.on('settingsClosed', syncTracksFromStorage);
 
   let armed = false;
   let recording = false;
@@ -913,7 +834,7 @@
       decodedTakeIds.add(id);
       window.Karaoke.addVocalTrack(id, { url: URL.createObjectURL(blob), offset, muted: false, rms });
       decodeAndSupplyWaveform(id, blob);
-      manageNeedsReload = true;
+      window.Karaoke.refreshSettingsPanel();
       refreshShareButtonState();
     }
     // One take per arm cycle, except when this stop was just a scrub --
@@ -924,8 +845,9 @@
   }
 
   // Kept here, not in karaoke.js's global keyboard manager: these buttons
-  // only exist when ?record= is enabled (KeyA/manageBtn's own shortcut is
-  // registered separately, above, since that button is always present).
+  // only exist when RECORD_PREF_KEY is enabled (KeyA/#settingsBtn's own
+  // shortcut lives in karaoke.js instead, since that button is always
+  // present regardless of this file).
   document.addEventListener('keydown', e => {
     switch (e.code) {
       case 'KeyR': if (armBtn.isConnected) armBtn.click(); break;

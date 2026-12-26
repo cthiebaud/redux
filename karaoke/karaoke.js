@@ -40,6 +40,101 @@ function retargetIconSprite(root = document) {
 }
 retargetIconSprite();
 
+// ---- Settings button + offcanvas -- opens manage.html (personal
+// recordings, "Activer l'enregistrement", theme/background toggles).
+// Lives here, not record.js: none of what manage.html does is actually
+// recording-specific any more, so this button must exist regardless of
+// whether record.js/db.js are even loaded. Lazily loads manage.html into
+// an iframe on first open, same as before. record.js hooks into its
+// close event (window.Karaoke.on('settingsClosed', ...), below) and its
+// own reload-trigger (window.Karaoke.refreshSettingsPanel()) for the
+// recording-specific bits it still needs to keep in sync -- it has no
+// direct reference to any of this any more. ----
+const settingsOffcanvasEl = document.createElement('div');
+settingsOffcanvasEl.className = 'offcanvas offcanvas-end settings-offcanvas';
+settingsOffcanvasEl.id = 'settingsOffcanvas';
+settingsOffcanvasEl.tabIndex = -1;
+settingsOffcanvasEl.setAttribute('aria-hidden', 'true');
+settingsOffcanvasEl.setAttribute('aria-labelledby', 'settingsOffcanvasLabel');
+settingsOffcanvasEl.innerHTML = `
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title w-100" id="settingsOffcanvasLabel">Réglages
+      <a type="button" class="btn btn-outline-secondary float-end me-2" href="${ENGINE_BASE}guide-enregistrement.html" target="guide-enregistrement" title="Guide : s'enregistrer" aria-label="Guide : s'enregistrer">?</a>
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <iframe class="settings-iframe" title="Réglages"></iframe>
+  </div>
+`;
+document.body.appendChild(settingsOffcanvasEl);
+const settingsIframe = settingsOffcanvasEl.querySelector('.settings-iframe');
+// Loaded lazily on first open, stays loaded across repeated opens.
+// settingsNeedsReload forces a reload only when something changed while
+// it wasn't open (new take recorded, etc.) -- see refreshSettingsPanel().
+let settingsNeedsReload = false;
+settingsOffcanvasEl.addEventListener('show.bs.offcanvas', () => {
+  if (!settingsIframe.src) {
+    settingsIframe.src = `${ENGINE_BASE}manage.html`;
+  } else if (settingsNeedsReload) {
+    settingsIframe.contentWindow.location.reload();
+  }
+  settingsNeedsReload = false;
+});
+// audio is this file's own generic event bus (see window.Karaoke's own
+// on()/off(), much further down) -- record.js subscribes to this exact
+// event to re-sync mute/delete state once the panel closes.
+settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
+  audio.dispatchEvent(new Event('settingsClosed'));
+});
+
+// Forces a reload right away if the panel's already open (its content
+// may be showing something now-stale, e.g. just muted the Original row
+// from outside it), or defers to next open otherwise (no point reloading
+// something invisible). Exposed as window.Karaoke.refreshSettingsPanel().
+function refreshSettingsPanel() {
+  if (settingsOffcanvasEl.classList.contains('show') && settingsIframe.src) {
+    settingsIframe.contentWindow.location.reload();
+  } else {
+    settingsNeedsReload = true;
+  }
+}
+
+const settingsBtn = document.createElement('button');
+settingsBtn.id = 'settingsBtn';
+settingsBtn.type = 'button';
+settingsBtn.className = 'btn';
+settingsBtn.title = 'Réglages';
+settingsBtn.setAttribute('aria-label', 'Réglages');
+settingsBtn.setAttribute('data-bs-toggle', 'offcanvas');
+settingsBtn.setAttribute('data-bs-target', '#settingsOffcanvas');
+settingsBtn.innerHTML = `
+  <span class="settings-icon-viewport">
+    <span class="settings-icon-group">
+      <svg class="settings-chevron settings-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
+      </svg>
+      <svg class="settings-icon" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-gear"></use>
+      </svg>
+      <svg class="settings-chevron settings-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
+        <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
+      </svg>
+    </span>
+  </span>
+`;
+// .readout-col (karaoke.css) is the phase-table readout's own grid cell,
+// in <footer> -- inserted FIRST so it renders above the table (that
+// column's own flex-direction:column + justify-content:flex-start packs
+// them together, both right-aligned -- see karaoke.css).
+document.querySelector('.readout-col').insertBefore(settingsBtn, document.querySelector('.readout-col').firstChild);
+settingsOffcanvasEl.addEventListener('shown.bs.offcanvas', () => {
+  settingsBtn.classList.add('is-open');
+});
+settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
+  settingsBtn.classList.remove('is-open');
+});
+
   // Preload the cylinder's font before bar 9 needs its first real glyph.
   document.fonts.load("500 48px 'Bodoni Moda'");
 
@@ -1049,6 +1144,10 @@ retargetIconSprite();
     readoutEl.style.display = '';
     const tooNarrow = timelineMapEl.getBoundingClientRect().width < window.innerWidth / 3;
     readoutEl.style.display = tooNarrow ? 'none' : '';
+    // #settingsBtn centers in .readout-col's own full height instead of
+    // staying pinned to row 1's top while .readout is hidden -- see
+    // karaoke.css's own .readout-col.readout-hidden rule.
+    document.querySelector('.readout-col').classList.toggle('readout-hidden', tooNarrow);
   }
 
   function layoutTimelineMap() {
@@ -1318,8 +1417,27 @@ retargetIconSprite();
     document.documentElement.style.setProperty('--footer-height', `${document.querySelector('footer').getBoundingClientRect().height}px`);
   }
 
+  // .readout's own CSS transform needs this to land the phase-table's
+  // HEADER row's own center exactly on .tracks' vertical middle -- not a
+  // fixed value, since the row's own height tracks whatever font-size
+  // cascades down to it (and isn't necessarily equal to the values row's
+  // own height below it, so half the table's own height wouldn't do). A
+  // plain px value computed here, not a CSS calc() mixing percentages
+  // with this -- transform's own % always resolves against the
+  // TRANSFORMED element's (.readout's) own height, not .readout-col's
+  // (which is what's actually needed, since .readout-col -- not .readout
+  // -- spans .tracks' own full height).
+  function updatePhaseTableHeaderOffset() {
+    const tracksEl = document.querySelector('.tracks');
+    const headerRow = document.querySelector('#phaseTable tr:not(.values)');
+    if (!tracksEl || !headerRow) return;
+    const offset = tracksEl.getBoundingClientRect().height / 2 - headerRow.getBoundingClientRect().height / 2;
+    document.documentElement.style.setProperty('--phase-table-offset-y', `${offset}px`);
+  }
+
   function handleResize() {
     updateFooterHeight();
+    updatePhaseTableHeaderOffset();
     updateCylinderGeometry();
     render(currentBar);
     updateReadoutVisibility();
@@ -1333,6 +1451,7 @@ retargetIconSprite();
   }
 
   updateFooterHeight();
+  updatePhaseTableHeaderOffset();
   updateCylinderGeometry();
   render(0);
   updateReadoutVisibility();
@@ -1368,6 +1487,7 @@ retargetIconSprite();
     if (e.code === 'KeyT') { muteVocalBtn.click(); return; }
     if (e.code === 'KeyB') { bgImageToggle.toggle(); return; }
     if (e.code === 'KeyI') { bgTintToggle.toggle(); return; }
+    if (e.code === 'KeyA') { settingsBtn.click(); return; }
     if (reverbPickerActive()) return;
     if (e.shiftKey) return; // suppresses every directional shortcut below
     if (e.metaKey && e.code === 'ArrowRight') { e.preventDefault(); navTo('section', 1); return; }
@@ -1387,6 +1507,7 @@ retargetIconSprite();
   // ---- public API for record.js to drive playback / add vocal tracks ----
   window.Karaoke = Object.freeze({
     play, pause,
+    refreshSettingsPanel,
     togglePlay() { playing ? pause() : play(); },
     seekTo(seconds) {
       audio.currentTime = Math.max(0, Math.min(audio.duration || seconds, seconds));

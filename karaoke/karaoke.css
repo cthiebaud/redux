@@ -17,8 +17,22 @@
   --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* Every icon inside .play-row (#playContainer) reads this one token --
-     play/pause and record.js's arm/manage glyphs all end up the same size. */
+     play/pause and record.js's own arm glyph end up the same size. NOT
+     #settingsBtn's own gear/chevrons any more -- see --settings-glyph-size
+     below for why. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
+  /* #settingsBtn's own glyph size -- fixed, not a vmin-based clamp like
+     --play-row-icon-size above, since that button's own vertical anchor
+     is independent of viewport-driven reflow in a way #playContainer's
+     icons aren't, and the readout-hidden/visible states happen to
+     correlate with different viewport sizes -- so the glyph was visibly
+     changing size (~20px to ~24px) depending on that, which read as a
+     bug, not a responsive feature. Pinned at --play-row-icon-size's own
+     former upper bound so it reads the same size it always could, just
+     without the variability. Also read by .readout-col's own min-width
+     so that reservation matches the button's actual rendered width
+     exactly. */
+  --settings-glyph-size: 1.55rem;
   --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
@@ -147,9 +161,22 @@ despite <main>'s own touch-action:none. */
   white-space: nowrap;
 }
 
+/* Stays an in-flow flex child of .readout-col (so its own content still
+   drives that grid column's width, see .readout-col's own comment) --
+   only its PAINTED position moves, via transform, not its box model.
+   translateY shifts it down from its natural flex-start position (0,
+   the top of .readout-col's own box -- which spans .tracks' full
+   height) to wherever the table's HEADER row's own center lands exactly
+   on .tracks' own vertical middle. --phase-table-offset-y
+   (karaoke.js's own updatePhaseTableHeaderOffset()) is a plain px value,
+   not a % -- transform's own % resolves against THIS element's (.readout's)
+   own height, not .readout-col's (which is what the math actually needs,
+   since .readout-col -- not .readout -- is the one spanning .tracks'
+   full height). */
 .readout {
   background: transparent;
   margin-left: auto;
+  transform: translateY(var(--phase-table-offset-y, 0px));
 }
 
 .phase-table {
@@ -256,16 +283,143 @@ despite <main>'s own touch-action:none. */
   z-index: 21; /* above .balance-center-dot (3) when the two coincide */
 }
 
-/* .readout's default home, plus record.js's own #recManageBtn (if the
-   record feature is enabled) -- top-aligned within this column's full
-   2-row height, both right-aligned, button flush just above the table. */
+/* .readout's own grid cell -- spans .tracks' full 2-row height (grid
+   items stretch to their own area by default), which is what lets
+   .readout's own transform (above) and #settingsBtn's own position
+   (below) resolve their vertical math against .tracks' real height,
+   not some other box. position:relative anchors #settingsBtn, a child
+   kept here (karaoke.js) despite having its own entirely independent
+   vertical anchor -- the right edge (align-items:flex-end) still comes
+   from THIS flex container, unchanged, same reference #settingsBtn's
+   own position resolves right:0 against below. */
 .tracks .readout-col {
   grid-column: 5;
   grid-row: 1 / -1;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-start;
+  /* Column 5 ("auto") is normally sized by .readout's own in-flow
+     content -- but while .readout is hidden (updateReadoutVisibility()),
+     NEITHER child is in-flow any more (#settingsBtn is position:absolute,
+     always), so this column would otherwise collapse to 0 width, letting
+     #timelineMap's own column (3, "1fr") expand to fill the gap and
+     render underneath #settingsBtn. Matches that button's own rendered
+     width exactly (icon-viewport's 2 glyphs + its own padding-right) so
+     it's never actually a wider reservation than necessary. */
+  min-width: calc(var(--settings-glyph-size) * 2 + 0.75rem);
+}
+
+/* Independent of wherever .readout ends up while visible -- #settingsBtn's
+   own vertical center must land on row 1's own top edge (=
+   #instrumentalWaveform's top), not wherever .readout-col's flex flow
+   would otherwise put it. Taking it out of that flow (position:absolute)
+   is what makes that independence possible; .readout stays a normal flex
+   child precisely so IT still drives .readout-col's own grid-column width
+   (an out-of-flow child couldn't). right:0 resolves against .readout-col's
+   own box, same reference .readout's own right-alignment already uses --
+   margin-right/padding-right below still do the rest (flush overflow past
+   the table's own trailing separator column, aligned with "Mesure"). */
+#settingsBtn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 1050; /* above Bootstrap's own offcanvas/backdrop (1045/1040) --
+    this lives in <footer>, not inside that stacking context, so it needs
+    this itself to stay clickable (closing) while open. */
+  appearance: none;
+  border: none;
+  --bs-btn-active-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+  /* Top/left/bottom 0 (Bootstrap's own .btn default -- 0.375rem 0.75rem --
+     would otherwise leave 6px top+bottom, taller than the icon content
+     itself). margin-right:-0.5rem pushes this button's own box out past
+     .readout-col's own right edge by that amount; padding-right:0.5rem
+     then insets the VISIBLE content (icon-viewport) back in -- the two
+     cancel out exactly, leaving the gear's own right edge exactly on
+     "Mesure"'s (th.col-bar), while the hover/active background (this
+     button's own box) extends past it, deliberately overlapping the
+     table's own trailing separator column instead of touching the gear. */
+  margin-right: -0.5rem;
+  padding: 0 0.5rem 0 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* Open: the two visible glyphs (gear+chevron-right) are centered in this
+   same box instead -- SAME total padding as closed (0.5rem), just split
+   evenly (0.25rem each side) rather than piled on the right, so the
+   button's own box stays exactly the same width/position in both states
+   (no right: override needed here -- the base rule's right:0 already
+   keeps the box's own right edge fixed, as long as the width doesn't
+   change). The translateX that swaps which 2 glyphs show (below) doesn't
+   need to change for this: it's relative to .settings-icon-viewport's
+   own box, not to this padding. */
+#settingsBtn.is-open {
+  padding: 0 0.25rem;
+}
+
+/* .readout hidden entirely (updateReadoutVisibility(), karaoke.js) --
+   #settingsBtn centers in .readout-col's own full height (== .tracks'
+   own height, see .readout-col's own comment) instead, since there's no
+   longer a readout below it to sit flush above. top:50% (not a
+   transform %) resolves against .readout-col's OWN height precisely
+   because it's the CONTAINING BLOCK for this absolutely positioned
+   element, not the element's own box (the opposite of how transform's
+   own % behaves, see .readout's own comment). */
+.readout-col.readout-hidden #settingsBtn {
+  top: 50%;
+}
+
+/* The button's own box is exactly this wide (2 glyphs) -- no custom
+   :focus-visible needed, this file's own shared rule (below) already
+   outlines whatever box that is. */
+.settings-icon-viewport {
+  display: block;
+  width: calc(var(--settings-glyph-size) * 2);
+  height: var(--settings-glyph-size);
+  overflow: hidden;
+}
+
+/* The actual 3-glyph strip (chevron-left/gear/chevron-right) -- wider
+   than its own viewport above, sliding by exactly one glyph-width to
+   swap which adjacent pair shows: "‹⚙" at rest, "⚙›" once open. */
+.settings-icon-group {
+  display: flex;
+  align-items: center;
+  width: calc(var(--settings-glyph-size) * 3);
+  transition: transform 0.2s ease;
+  transform: translateX(0);
+}
+
+#settingsBtn.is-open .settings-icon-group {
+  transform: translateX(calc(-1 * var(--settings-glyph-size)));
+}
+
+.settings-icon,
+.settings-chevron {
+  display: block;
+  flex: 0 0 var(--settings-glyph-size);
+  width: var(--settings-glyph-size);
+  height: var(--settings-glyph-size);
+  fill: currentColor;
+}
+
+/* Opens manage.html inside a Bootstrap offcanvas, sliding in from the
+   right (same edge #settingsBtn lives on, in <footer>). Widened past
+   Bootstrap's own 400px default. */
+.settings-offcanvas {
+  --bs-offcanvas-width: min(100vw, 480px);
+}
+
+.settings-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
 }
 
 /* The real control: invisible (opacity:0) native vertical range input,
