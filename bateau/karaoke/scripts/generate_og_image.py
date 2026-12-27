@@ -48,6 +48,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
+SONG_ROOT = HERE.parent  # this script lives in scripts/; index.html/og-image.jpg live one level up
 NGINX_BASE = "http://localhost:2021/bateau/karaoke"
 
 # Bar 92 (textStartBar 9 + line index 83), the start of verse 84, "Je
@@ -289,7 +290,7 @@ def main():
         help="skip the nginx check, always spin up the throwaway local server",
     )
     p.add_argument("--quality", type=int, default=88, help="JPEG quality")
-    p.add_argument("-o", "--output", default=str(HERE / "og-image.jpg"))
+    p.add_argument("-o", "--output", default=str(SONG_ROOT / "og-image.jpg"))
     p.add_argument(
         "--show-command", action="store_true",
         help="print the exact command line --output's own JPEG was generated "
@@ -314,7 +315,7 @@ def main():
         else:
             print(f"nginx not reachable, serving locally on :{args.port} instead "
                   f"(no Range support -> real-time playback)")
-            httpd = serve_locally(HERE, args.port)
+            httpd = serve_locally(SONG_ROOT, args.port)
             url = f"http://127.0.0.1:{args.port}/index.html"
             use_seek = False
 

@@ -3,6 +3,24 @@
 // the <audio> elements' own src, not duplicated here.
 const KARAOKE_CONFIG = window.KARAOKE_CONFIG || {};
 const ENGINE_BASE = '/karaoke/'; // this script's own install path, not the song page's
+// This song's own images subfolder (KARAOKE_CONFIG.imagesBase, e.g.
+// 'images/') -- empty by default, so a song with a flat layout needs no
+// config at all. Applied only where THIS file hardcodes an image path
+// itself (waveform PNGs below); bgPhotos' own `file` stays unprefixed --
+// also compute_verse_ink.py's own verse-ink.json lookup key -- so IMAGES_BASE
+// is applied at the src-setting call sites instead (cutTo/preload).
+const IMAGES_BASE = KARAOKE_CONFIG.imagesBase || '';
+
+// Safari/WebKit's own mix-blend-mode:color bug workaround (karaoke.css's
+// own .is-safari #timelineMap rule) needs a reliable "is this really
+// Safari" check -- CSS @supports(-webkit-touch-callout:none), the usual
+// no-JS trick, doesn't register even in real Safari's own engine (tested
+// live), so this is a plain UA sniff instead: matches "Safari" but not
+// Chrome/Chromium/Android WebView, all of which also carry "Safari" in
+// their own UA string for legacy compatibility.
+if (/^((?!chrome|android|crios).)*safari/i.test(navigator.userAgent)) {
+  document.documentElement.classList.add('is-safari');
+}
 
 // ?reset=1 wipes THIS SONG's own local data (prefs below + db.js's
 // IndexedDB recordings) before anything else reads any of it -- a
@@ -622,11 +640,11 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     const t = vocalTracks.get('vocals');
     if (t) { t.waveform = { type: 'image', img: vocalWaveformImage }; renderVocalWaveforms(); }
   };
-  vocalWaveformImage.src = 'waveform_vocal.png';
+  vocalWaveformImage.src = `${IMAGES_BASE}waveform_vocal.png`;
 
   // mask-image set from JS, not CSS: an external stylesheet's url() resolves
   // against its own location, not the song page's.
-  const instrumentalMaskUrl = 'url(waveform_instrumental.png)';
+  const instrumentalMaskUrl = `url(${IMAGES_BASE}waveform_instrumental.png)`;
   const instrumentalWaveformMaskEl = document.getElementById('instrumentalWaveformMask');
   instrumentalWaveformMaskEl.style.maskImage = instrumentalMaskUrl;
   instrumentalWaveformMaskEl.style.webkitMaskImage = instrumentalMaskUrl;
@@ -715,8 +733,9 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   const bgImageEl = document.querySelector('.bg-image');
   let lastBgImageEl = bgImageEl; // bg-shade/toggle below insert/query past whichever .bg-image is last -- see BG_PHOTOS
 
-  // KARAOKE_CONFIG.bgPhotos: one photo per phase run, crossfaded in step
-  // with .bg-tint (0.7s, see its own CSS). Absent entirely for a song with
+  // KARAOKE_CONFIG.bgPhotos: one photo per phase run, cut on change (no
+  // fade -- see .bg-image's own CSS) while .bg-tint/.bg-shade still ease in
+  // over 0.7s around it. Absent entirely for a song with
   // just the one static <img> -- updateBgPhoto stays a no-op and bgImageEl
   // keeps today's exact single-photo behavior.
   const BG_PHOTOS = KARAOKE_CONFIG.bgPhotos || null;
@@ -757,14 +776,14 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
       return active;
     }
 
-    async function crossfadeTo(file) {
+    async function cutTo(file) {
       if (file === currentFile) return;
       currentFile = file;
       const myRequest = ++requestId;
       const [visible, hidden] = layers;
-      hidden.src = file;
+      hidden.src = IMAGES_BASE + file;
       try {
-        await hidden.decode(); // waits for real pixels -- never fades into a blank/half-loaded image
+        await hidden.decode(); // waits for real pixels -- never cuts to a blank/half-loaded image
       } catch (err) {
         return; // network error, or superseded mid-decode (reassigning .src aborts the stale decode)
       }
@@ -775,10 +794,10 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     }
 
     // Fire-and-forget cache warm-up, never swapped in directly -- by the
-    // time playback/navigation actually reaches this file, crossfadeTo()'s
+    // time playback/navigation actually reaches this file, cutTo()'s
     // own decode() above resolves near-instantly instead of over the network.
     function preload(file) {
-      new Image().src = file;
+      new Image().src = IMAGES_BASE + file;
     }
 
     // bgPhotos entry's own `caption`: [artist, location1, location2, year].
@@ -892,7 +911,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
 
     updateBgPhoto = bar => {
       const entry = entryForBar(bar);
-      crossfadeTo(entry.file);
+      cutTo(entry.file);
       applyNeutralInk(bar);
       applyShade(bar);
       fitDidascalia(entry.caption);

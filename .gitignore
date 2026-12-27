@@ -24,7 +24,6 @@ __pycache__/
 sensation/current-draft.mp3
 larme/*.wav
 lézard/*.wav
-bateau/karaoke/*.wav
 bateau_total_voice*
 
 .env

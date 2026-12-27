@@ -34,7 +34,8 @@ accessibility fix quietly reshuffle the intended visual narrative. Raw
 luminance doesn't have that problem: it's what the photo actually looked
 like before any of this was ever applied.
 
-Writes verse-ink.json (this directory, next to index.html) -- karaoke.js
+Writes verse-ink.json (the song root, next to index.html -- this script
+itself lives one level down, in scripts/) -- karaoke.js
 fetches it at load and merges each entry into KARAOKE_CONFIG.bgPhotos by
 filename, so none of this ever needs hand-copying into index.html; bgPhotos
 itself keeps only what a human actually authors (fromBar/file/caption).
@@ -60,6 +61,8 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+SONG_ROOT = HERE.parent  # this script lives in scripts/; photos are in images/, verse-ink.json at the song root
+IMAGES_DIR = SONG_ROOT / "images"
 
 # karaoke.css's own :root (light) / [data-bs-theme="dark"] --ink values --
 # kept as a literal duplicate here (not read from the CSS file) since this
@@ -204,7 +207,7 @@ def solve_alpha(avg_rgb, ink_rgb, shift, post=lambda rgb: rgb, target=TARGET_CON
     return hi, True
 
 
-OUTPUT_JSON = HERE / "verse-ink.json"
+OUTPUT_JSON = SONG_ROOT / "verse-ink.json"
 
 
 def main():
@@ -213,7 +216,7 @@ def main():
     print(f"{'file':<14} {'avg RGB':<16} {'vs light ink':<14} {'vs dark ink':<14} {'ink':<6} "
           f"{'shadeDark':<11} {'shadeLight':<11} {'shadeNormal':<12} {'rawLum':<8} ({'quatrains'})")
     for file, label, phase in PHOTOS:
-        path = HERE / file
+        path = IMAGES_DIR / file
         avg = band_average_color(path)
         raw_luminance = relative_luminance(avg)
         c_light = contrast_ratio(avg, INK_ON_LIGHT)
@@ -262,7 +265,7 @@ def main():
 
     results[OUTRO_FILE] = results[OUTRO_ALIAS_OF]
     OUTPUT_JSON.write_text(json.dumps(results, indent=2) + "\n")
-    print(f"\nWrote {OUTPUT_JSON.relative_to(HERE)} ({OUTRO_FILE} aliased to {OUTRO_ALIAS_OF}'s own result).")
+    print(f"\nWrote {OUTPUT_JSON.relative_to(SONG_ROOT)} ({OUTRO_FILE} aliased to {OUTRO_ALIAS_OF}'s own result).")
 
 
 if __name__ == "__main__":

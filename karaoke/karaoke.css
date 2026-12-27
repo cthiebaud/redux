@@ -552,6 +552,21 @@ header:has(#didascalia:not(:empty)) .title {
   opacity: var(--tint-opacity);
 }
 
+/* Safari/WebKit bug, workaround not a fix: .bg-tint's own mix-blend-mode:color
+   renders as if it weren't there at all above this element (confirmed live,
+   real Safari) -- tried and ruled out: clip-path on the same element (moved
+   it to a wrapper, no change), negative z-index (-1 -> 0, no change),
+   background-color vs a background gradient (no change either). Root cause
+   unknown; since #timelineMap's OWN separate tint still blends correctly
+   right below it, the mismatch reads as a harsh, unblended seam -- dialing
+   its own opacity down is purely cosmetic, narrowing that contrast rather
+   than fixing the actual blend. .is-safari is set by karaoke.js's own UA
+   sniff -- @supports(-webkit-touch-callout:none), the usual no-JS way to
+   target Safari, doesn't register even in real Safari (tested live). */
+.is-safari #timelineMap {
+  opacity: 0.3;
+}
+
 .btn {
   --bs-btn-color: var(--ink);
   --bs-btn-hover-bg: var(--parchment-aged);

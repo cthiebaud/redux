@@ -68,10 +68,9 @@
   }
 </style>
 
-<!-- src set from KARAOKE_CONFIG.bgPhotos[0].file by karaoke.js -- see its own
-     comment there. Static enough for first paint before JS runs: matches
-     bgPhotos[0] by construction, so there's no flash of the wrong photo. -->
-<img class="bg-image" src="sug-01.webp" alt="">
+<!-- Must match whatever LUMINANCE_SORT (karaoke.js) puts at BG_PHOTOS[0] --
+     not necessarily the authored bgPhotos[0]. Currently sug-04.webp (DESC). -->
+<img class="bg-image" src="images/sug-04.webp" alt="">
 <div class="bg-tint" id="bgTint"></div>
 <!-- Punches a #timelineMap-shaped hole in .bg-tint (see updateBgTintClip())
      so that strip isn't darkened twice. -->
@@ -110,8 +109,8 @@
   </div>
 </main>
 
-<audio id="audio" src="bateau_instrumental.mp3" preload="auto"></audio>
-<audio id="vocalAudio" src="bateau_vocals.mp3" preload="auto"></audio>
+<audio id="audio" src="audio/bateau_instrumental.mp3" preload="auto"></audio>
+<audio id="vocalAudio" src="audio/bateau_vocals.mp3" preload="auto"></audio>
 <footer>
   <div class="tracks">
     <div class="mix-controls">
@@ -191,6 +190,14 @@
   window.KARAOKE_CONFIG = {
     id: 'bateau',
     title: 'Le Bateau ivre',
+
+    // This song's own images/ subfolder -- karaoke.js/manage.html read this
+    // for the few asset paths they hardcode themselves (waveform PNGs), not
+    // driven by bgPhotos' own `file` (that one stays a bare filename -- it's
+    // also compute_verse_ink.py's own verse-ink.json lookup key, unprefixed
+    // on purpose; karaoke.js applies imagesBase there itself, at the actual
+    // src-setting call sites, rather than baking it into the data).
+    imagesBase: 'images/',
 
     // SMPTE 00:00:17:23.39 @ 25fps, plus 16.5089s trimmed from the vocal
     // stem's own lead-in silence.
