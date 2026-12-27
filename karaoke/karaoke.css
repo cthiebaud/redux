@@ -29,8 +29,15 @@
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* #playContainer's icons only -- NOT #settingsBtn's any more, see CLAUDE.md. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
-  --settings-glyph-size: 1.55rem; /* see CLAUDE.md */
+  /* #settingsBtn now resizes like #playBtn/#recArmBtn (vmin-responsive) --
+     the whole button, box included, not just its glyphs; see CLAUDE.md. */
+  --settings-glyph-size: var(--play-row-icon-size);
   --settings-chevron-width: calc(var(--settings-glyph-size) * 0.54); /* measured ink ratio; also the slide distance, icons touch with no gap -- see CLAUDE.md */
+  /* FIXED -- the clamp's own max, same 1.55rem --settings-glyph-size used
+     to be pinned at. .readout-col's own min-width (below) keys off THIS,
+     not the live, now-variable --settings-glyph-size, so the footer grid
+     never resizes even though the button sitting in it does. */
+  --settings-glyph-max: 1.55rem;
   --focus-color: color-mix(in srgb, var(--ink-faded) 60%, transparent);
   --tint-shade-color: transparent;
   --tint-shade-blend: normal;
@@ -337,7 +344,7 @@ despite <main>'s own touch-action:none. */
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  min-width: calc(var(--settings-chevron-width) + var(--settings-glyph-size)); /* see CLAUDE.md */
+  min-width: calc(var(--settings-glyph-max) * 1.54); /* fixed -- see CLAUDE.md */
 }
 
 /* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
@@ -410,8 +417,8 @@ despite <main>'s own touch-action:none. */
 }
 
 .settings-icon {
-  display: block;
   flex: 0 0 var(--settings-glyph-size);
+  display: block;
   width: var(--settings-glyph-size);
   height: var(--settings-glyph-size);
   fill: currentColor;
