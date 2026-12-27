@@ -277,7 +277,7 @@
        pushed to either edge actually lines up down the page instead of
        each row picking its own. -->
   <div class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
-    <span class="display-settings-label text-secondary">Affichage</span>
+    <span class="display-settings-label">Affichage</span>
     <div class="d-flex gap-2">
       <button type="button" class="btn btn-outline-secondary btn-sm icon-btn display-toggle-btn" id="themeToggleBtn">
         <svg aria-hidden="true"><use></use></svg>
@@ -408,19 +408,21 @@
   // bottom of this block keeps this page's OWN buttons in sync the same
   // way, if changed via index.html's own KeyC/KeyB/KeyI shortcuts while
   // this offcanvas happens to be open.
-  // Icon/label shown is the state a click switches TO, not the current one
-  // (e.g. showing the sun while dark = "tap for light") -- same convention
-  // the old binary version used, extended to the dark -> light -> neutral
-  // -> dark cycle theme.js's own KaraokeTheme.toggle() now drives.
-  const THEME_NEXT_ICON = { dark: 'sun', light: 'contrast', neutral: 'moon' };
+  // Icon/title shown is the CURRENT mode, not the one a click switches to
+  // (moon while dark, sun while light, contrast while neutral) -- the title
+  // spells out both halves anyway ("Mode sombre • Passer en mode clair"),
+  // so the icon no longer has to carry "what clicking does" on its own.
+  const THEME_ICON = { dark: 'moon', light: 'sun', neutral: 'contrast' };
+  const THEME_LABEL = { dark: 'Mode sombre', light: 'Mode clair', neutral: 'Mode neutre' };
   const THEME_NEXT_LABEL = { dark: 'Passer en mode clair', light: 'Passer en mode neutre', neutral: 'Passer en mode sombre' };
 
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   function updateThemeIcon() {
     const theme = window.KaraokeTheme.current();
-    themeToggleBtn.querySelector('use').setAttribute('href', `svg/${ICON_SPRITE}#icon-${THEME_NEXT_ICON[theme]}`);
-    themeToggleBtn.title = THEME_NEXT_LABEL[theme];
-    themeToggleBtn.setAttribute('aria-label', THEME_NEXT_LABEL[theme]);
+    const title = `${THEME_LABEL[theme]} • ${THEME_NEXT_LABEL[theme]}`;
+    themeToggleBtn.querySelector('use').setAttribute('href', `svg/${ICON_SPRITE}#icon-${THEME_ICON[theme]}`);
+    themeToggleBtn.title = title;
+    themeToggleBtn.setAttribute('aria-label', title);
   }
   updateThemeIcon();
   themeToggleBtn.addEventListener('click', () => {
