@@ -98,11 +98,21 @@ body {
   object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
   z-index: -2;
   pointer-events: none;
-  /* Inert for a single-<img> song (opacity never leaves 1) -- what
-     actually drives KARAOKE_CONFIG.bgPhotos's own crossfade, see
-     karaoke.js. 0.7s matches .bg-tint's own transition below. */
+  /* Inert for a single-<img> song (opacity never leaves 1). For a song
+     WITH bgPhotos (karaoke.js's crossfadeTo()), this is a hard CUT, not a
+     fade, deliberately -- no transition here at all. A real cross-dissolve
+     was tried first (various easings, up to a steep cubic-bezier): two
+     Sugimoto prints never share the same horizon height, so whenever both
+     layers were simultaneously near 50% opacity their skies visibly
+     double-exposed into something brighter than either photo alone
+     (confirmed by sampling a pure-photo band through a real transition,
+     with every easing curve tried -- opacity still has to sweep through
+     every intermediate value once, so the ghosting peak itself can't be
+     tuned away, only its duration). Cutting instead of dissolving removes
+     the two-photo blend entirely, which is the only thing that was ever
+     ghosting -- .bg-shade/.bg-tint (flat single-color overlays, never two
+     competing photos) keep their own 0.7s transitions below, unaffected. */
   opacity: 1;
-  transition: opacity 0.7s ease;
 }
 
 /* Sits between .bg-image and .bg-tint in the DOM (see karaoke.js) so it
