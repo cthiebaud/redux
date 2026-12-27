@@ -930,7 +930,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
         // (no verse of its own, aliased to the previous entry's data) is
         // excluded -- it's a fixed structural tail, not part of the
         // narrative sequence being reordered.
-        const LUMINANCE_SORT = 'DESC'; // 'NONE' | 'ASC' | 'DESC'
+        const LUMINANCE_SORT = 'NONE'; // 'NONE' | 'ASC' | 'DESC'
         if (LUMINANCE_SORT !== 'NONE') {
           const slots = BG_PHOTOS.slice(0, -1);
           const bundles = slots

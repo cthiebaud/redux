@@ -109,7 +109,18 @@ body {
     paints in between them despite the tied z-index -- see its own
     --tint-shade-* comment up in :root. Deliberately unclipped (unlike
     .bg-tint): #timelineMap's own mix-blend-mode:color should see this
-    too, not just .bg-tint's area. */
+    too, not just .bg-tint's area.
+
+    transition: background-color -- --tint-shade-color used to be near-
+    static (only a theme toggle ever changed it); applyShade() (karaoke.js)
+    now sets it inline per photo, so without this it jumped instantly at
+    every crossfade instead of blending with .bg-image's own 0.7s opacity
+    fade -- same duration as that and .bg-tint's own transition below, so
+    all three move together. --tint-shade-blend (mix-blend-mode) still
+    can't be animated this way -- not a continuously interpolatable CSS
+    value -- but it only actually changes mid-song in neutral theme,
+    crossing between an ink:'light' and an ink:'dark' photo; dark/light
+    theme each keep one fixed blend mode for the whole song. */
 .bg-shade {
   position: fixed;
   inset: 0;
@@ -117,6 +128,7 @@ body {
   pointer-events: none;
   background: var(--tint-shade-color);
   mix-blend-mode: var(--tint-shade-blend);
+  transition: background-color 0.7s ease;
 }
 
 .bg-tint {
