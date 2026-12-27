@@ -223,11 +223,43 @@ despite <main>'s own touch-action:none. */
    against .title's, which only means "same line" when both actually sit
    at the row's own top. Content/truncation level is karaoke.js's job
    (updateBgPhoto); empty and inert for a song with no bgPhotos. */
+/* Always a vertical strip hugging header's own top-right corner now (not
+   just mobile portrait -- liked enough live to make it the one and only
+   layout). `top: 0; right: 0` is its own NORMAL (unrotated) anchor, so
+   transform-origin stays at that same corner -- rotate(-90deg) alone would
+   swing the anchor's "down" extension (the text's own line-height) out
+   past the right edge, since rotating around a fixed corner can't change
+   where that corner itself sits, only which direction the box extends
+   from it; translateY (applied BEFORE the rotation -- composes right-to-
+   left) shifts it back toward flush. Taken out of header's own flex row
+   entirely (position:absolute) since a rotated box's PAINTED footprint
+   doesn't change the UNROTATED one flex layout would otherwise reserve. */
 #didascalia {
   font-family: 'Spectral', Georgia, serif;
-  font-size: 1rem;
+  font-size: 0.8rem;
   color: var(--ink);
   white-space: nowrap;
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform-origin: top right;
+  transform: rotate(-90deg) translateY(-50%);
+}
+
+/* fitDidascalia() (karaoke.js) decides whether .title needs .stacked by
+   comparing offsetTop against #didascalia's -- a check that only means
+   "same line" while didascalia is still a normal in-flow flex item. Pulled
+   out of flow above, its offsetTop reads 0 against header (its new
+   offsetParent) regardless of where the rotated text actually paints, so
+   that JS heuristic can no longer see the collision it used to catch.
+   Forcing the stack here instead (same properties .stacked itself sets)
+   sidesteps the now-unreliable measurement rather than trying to patch it
+   -- :has()/:not(:empty) keeps it scoped to an actual populated caption,
+   same as a song with no bgPhotos leaving this harmlessly inert. */
+header:has(#didascalia:not(:empty)) .title {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 0.1rem;
 }
 
 /* In-flow flex child of .readout-col (drives its grid-column width);
