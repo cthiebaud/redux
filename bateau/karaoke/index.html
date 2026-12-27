@@ -207,42 +207,31 @@
     // covers the pre-roll/intro. A song with no bgPhotos keeps the plain
     // single static <img class="bg-image">, unchanged.
     //
-    // `ink`: which of karaoke.css's own fixed --ink-on-dark/--ink-on-light
-    // reads best against that photo, for the "neutral" theme (the photo
-    // shown close to as-is, just whichever ink wins) -- computed by
-    // compute_verse_ink.py, re-run and paste in by hand whenever a photo
-    // changes.
-    //
-    // `shadeDark`/`shadeLight`/`shadeNormal`: how far karaoke.js's own
-    // applyShade() should darken (dark)/lighten (light) THIS photo via
-    // --tint-shade-color to clear WCAG AA against whichever ink that theme
-    // actually renders -- dark/light always render a FIXED ink regardless
-    // of photo, so unlike `ink` they don't get to just pick the easier
-    // side; `shadeNormal` nudges further in `ink`'s own already-winning
-    // direction, for the rare photo (sug-07) where even that alone falls
-    // short. Same script, same re-run-by-hand rule as `ink` above.
-    //
-    // The last entry (outro, no text of its own) deliberately reuses the
-    // second-to-last entry's own `ink`/shade values rather than being
-    // computed -- there's no verse to check contrast against there.
+    // `ink`/`shadeDark`/`shadeLight`/`shadeNormal` are NOT hand-authored
+    // here -- compute_verse_ink.py computes them per photo (which fixed ink
+    // reads best, and how far to darken/lighten via --tint-shade-color to
+    // clear WCAG AA in every theme) and writes verse-ink.json; karaoke.js
+    // fetches that at load and merges each entry in by `file`. Re-run the
+    // script whenever a photo changes -- only `fromBar`/`file`/`caption`
+    // below are this file's own to maintain.
     //
     // `caption`: [artist, location1, location2, year], straight off
     // Sugimoto/Sugimoto Seascapes.md's own Caption column -- drives
-    // #didascalia (karaoke.js), unlike `ink`/shade not reused for the
-    // outro: every photo is its own real gallery credit regardless of
-    // whether verses are on screen.
+    // #didascalia (karaoke.js); every photo is its own real gallery credit
+    // regardless of whether verses are on screen (unlike the ink/shade
+    // data above, the outro's own caption is never reused from sug-10's).
     bgPhotos: [
-      { fromBar: -Infinity, file: 'sug-01.webp', ink: 'light', shadeDark: 0.36, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // intro + vamp (Q1), bars start-12
-      { fromBar: 13, file: 'sug-02.webp', ink: 'dark', shadeDark: 0, shadeLight: 0.32, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '1995'] }, // sequence (Q2-5)
-      { fromBar: 29, file: 'sug-03.webp', ink: 'light', shadeDark: 0.34, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '2003'] }, // climax (Q6-7)
-      { fromBar: 37, file: 'sug-04.webp', ink: 'light', shadeDark: 0.40, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Yellow Sea', 'Cheju', '1992'] }, // vamp (Q8-9)
-      { fromBar: 45, file: 'sug-05.webp', ink: 'dark', shadeDark: 0, shadeLight: 0.45, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Ionian Sea', 'Santa Cesarea', '1993'] }, // sequence (Q10-13)
-      { fromBar: 61, file: 'sug-06.webp', ink: 'light', shadeDark: 0.39, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q14-15)
-      { fromBar: 69, file: 'sug-07.webp', ink: 'light', shadeDark: 0.24, shadeLight: 0.07, shadeNormal: 0.07, caption: ['Hiroshi Sugimoto', 'Bay of Sagami', 'Enoura', '2022'] }, // vamp (Q16-17)
-      { fromBar: 77, file: 'sug-08.webp', ink: 'light', shadeDark: 0.39, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // sequence (Q18-21)
-      { fromBar: 93, file: 'sug-09.webp', ink: 'dark', shadeDark: 0, shadeLight: 0.37, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q22-23)
-      { fromBar: 101, file: 'sug-10.webp', ink: 'light', shadeDark: 0.33, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'Sea of Japan', 'Rishiri Island', '1996'] }, // vamp (Q24-25)
-      { fromBar: 109, file: 'sug-11.webp', ink: 'light', shadeDark: 0.33, shadeLight: 0, shadeNormal: 0, caption: ['Hiroshi Sugimoto', 'North Pacific Ocean', 'Stinson Beach', '1994'] }, // outro -- ink/shade reuse sug-10's, caption is its own
+      { fromBar: -Infinity, file: 'sug-01.webp', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // intro + vamp (Q1), bars start-12
+      { fromBar: 13, file: 'sug-02.webp', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '1995'] }, // sequence (Q2-5)
+      { fromBar: 29, file: 'sug-03.webp', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '2003'] }, // climax (Q6-7)
+      { fromBar: 37, file: 'sug-04.webp', caption: ['Hiroshi Sugimoto', 'Yellow Sea', 'Cheju', '1992'] }, // vamp (Q8-9)
+      { fromBar: 45, file: 'sug-05.webp', caption: ['Hiroshi Sugimoto', 'Ionian Sea', 'Santa Cesarea', '1993'] }, // sequence (Q10-13)
+      { fromBar: 61, file: 'sug-06.webp', caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q14-15)
+      { fromBar: 69, file: 'sug-07.webp', caption: ['Hiroshi Sugimoto', 'Bay of Sagami', 'Enoura', '2022'] }, // vamp (Q16-17)
+      { fromBar: 77, file: 'sug-08.webp', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // sequence (Q18-21)
+      { fromBar: 93, file: 'sug-09.webp', caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q22-23)
+      { fromBar: 101, file: 'sug-10.webp', caption: ['Hiroshi Sugimoto', 'Sea of Japan', 'Rishiri Island', '1996'] }, // vamp (Q24-25)
+      { fromBar: 109, file: 'sug-11.webp', caption: ['Hiroshi Sugimoto', 'North Pacific Ocean', 'Stinson Beach', '1994'] }, // outro -- caption is its own, ink/shade (verse-ink.json) reuse sug-10's
     ],
 
     lines: [

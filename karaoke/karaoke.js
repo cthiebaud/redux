@@ -846,33 +846,40 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
       }
     };
 
-    // Per-photo, per-theme replacement for karaoke.css's own flat
+    // Per-photo, per-theme, per-tint replacement for karaoke.css's own flat
     // html.bg-image-visible[data-bs-theme=...] shade rule -- that rule
     // stays in place as the fallback for a song with no bgPhotos at all,
     // but an inline override here beats it on specificity whenever a
-    // photo actually supplies its own shadeDark/shadeLight/shadeNormal
-    // (see compute_verse_ink.py). Dark/light always render a FIXED ink, so
-    // their own shade direction is fixed too (multiply-black / screen-white
-    // respectively); neutral already picked whichever ink reads best
-    // (entry.ink), so its own shade just pushes further the same way.
+    // photo actually supplies its own entry.modes (see compute_verse_ink.py).
+    // Dark/light always render a FIXED ink, so their own shade direction is
+    // fixed too (multiply-black / screen-white respectively); neutral
+    // already picked whichever ink reads best (entry.ink), so its own shade
+    // just pushes further the same way. The live phase tint (bgTintVisible,
+    // #bgTint) shifts the contrast math too (see compute_verse_ink.py's own
+    // blend_color) -- tintOn/tintOff are genuinely different solved alphas,
+    // not the same number reused, so which one applies depends on whether
+    // that tint is actually currently shown.
     applyShade = bar => {
       const entry = entryForBar(bar);
       const root = document.documentElement;
-      if (!root.classList.contains('bg-image-visible')) {
+      if (!root.classList.contains('bg-image-visible') || !entry.modes) {
         root.style.removeProperty('--tint-shade-color');
         root.style.removeProperty('--tint-shade-blend');
         return;
       }
       const theme = root.getAttribute('data-bs-theme');
-      let alpha, blend, rgb;
-      if (theme === 'dark') {
-        alpha = entry.shadeDark; blend = 'multiply'; rgb = '0, 0, 0';
-      } else if (theme === 'light') {
-        alpha = entry.shadeLight; blend = 'screen'; rgb = '255, 255, 255';
+      const modeKey = theme === 'dark' || theme === 'light' ? theme : 'normal';
+      const tintKey = readStoredBool('bgTintVisible', true) ? 'tintOn' : 'tintOff';
+      const { shade: alpha } = entry.modes[modeKey][tintKey];
+      let blend, rgb;
+      if (modeKey === 'dark') {
+        blend = 'multiply'; rgb = '0, 0, 0';
+      } else if (modeKey === 'light') {
+        blend = 'screen'; rgb = '255, 255, 255';
       } else if (entry.ink === 'light') {
-        alpha = entry.shadeNormal; blend = 'screen'; rgb = '255, 255, 255';
+        blend = 'screen'; rgb = '255, 255, 255';
       } else {
-        alpha = entry.shadeNormal; blend = 'multiply'; rgb = '0, 0, 0';
+        blend = 'multiply'; rgb = '0, 0, 0';
       }
       if (alpha) {
         root.style.setProperty('--tint-shade-color', `rgba(${rgb}, ${alpha})`);
@@ -893,6 +900,51 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
       const next = BG_PHOTOS[idx + 1];
       if (next) preload(next.file);
     };
+
+    // `ink`/`rawLuminance`/`modes` aren't hand-authored on BG_PHOTOS itself
+    // (see index.html's own bgPhotos comment) -- compute_verse_ink.py writes
+    // them here, keyed by filename, merged into whichever entry each
+    // belongs to once loaded. A plain relative fetch (same directory as
+    // this song's own index.html, like `file` itself already resolves) --
+    // no song-specific base path to thread through. Until it resolves,
+    // every entry is missing these fields entirely, so applyNeutralInk/
+    // applyShade both just no-op (falsy ink, no entry.modes) -- same brief
+    // first-frame fallback BG_PHOTOS[0]'s own static <img> src already
+    // accepts elsewhere on this page, corrected the instant this re-applies
+    // below.
+    fetch('verse-ink.json')
+      .then(r => r.json())
+      .then(data => {
+        for (const entry of BG_PHOTOS) Object.assign(entry, data[entry.file]);
+
+        // Internal only, no UI -- 'NONE' keeps the authored fromBar/file
+        // pairing above untouched (today's order, already dark/light-
+        // alternating rather than a straight gradient). 'ASC'/'DESC'
+        // reassigns which FILE (and its own caption -- a specific Sugimoto
+        // print's gallery credit, it must travel with its own photo, never
+        // stay pinned to a bar) plays at each fromBar slot, by rawLuminance
+        // -- deliberately the RAW, uncorrected brightness (see this
+        // constant's own compute_verse_ink.py docstring), so the shade/tint
+        // accessibility correction never quietly reshuffles the narrative
+        // order it was never meant to influence. The trailing outro entry
+        // (no verse of its own, aliased to the previous entry's data) is
+        // excluded -- it's a fixed structural tail, not part of the
+        // narrative sequence being reordered.
+        const LUMINANCE_SORT = 'DESC'; // 'NONE' | 'ASC' | 'DESC'
+        if (LUMINANCE_SORT !== 'NONE') {
+          const slots = BG_PHOTOS.slice(0, -1);
+          const bundles = slots
+            .map(({ file, caption }) => ({ file, caption, rawLuminance: data[file].rawLuminance }))
+            .sort((a, b) => LUMINANCE_SORT === 'ASC' ? a.rawLuminance - b.rawLuminance : b.rawLuminance - a.rawLuminance);
+          slots.forEach((slot, i) => {
+            const { file, caption } = bundles[i];
+            Object.assign(slot, data[file], { file, caption });
+          });
+        }
+
+        updateBgPhoto(currentBar); // file at currentBar's own slot may have just changed above, not just ink/shade
+      })
+      .catch(() => {}); // missing/invalid JSON -- stays on the no-ink/no-shade fallback
   }
 
   const bgShadeEl = document.createElement('div');
@@ -907,8 +959,8 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   // display:none, since it must stay the click/drag-to-seek control.
   const bgTintEl = document.getElementById('bgTint');
   const bgTintToggle = wireReactiveVisibility('bgTintVisible',
-    () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
-    () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
+    () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; applyShade(currentBar); },
+    () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; applyShade(currentBar); },
     true);
 
   // theme.js's own 'storage' listener already applied data-bs-theme itself
