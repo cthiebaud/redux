@@ -3,38 +3,18 @@
 <meta charset="utf-8">
 <!-- data-bs-theme, live: defaults to dark regardless of OS/browser
      preference -- the first-visit default is a deliberate choice, not a
-     system readout. Set here, before any stylesheet loads. Duplicated
-     verbatim in manage.html/guide-enregistrement.html -- must run before
-     first paint, which an externally-loaded script can't guarantee.
-     manage.html's own theme button (a same-origin iframe) is what can
-     override this now, via localStorage; window.KaraokeTheme exposes
-     current()/toggle() for karaoke.js's own KeyC shortcut, and the
-     'storage' listener below applies a change made over there live,
-     with no reload -- that event only ever fires in a DIFFERENT
-     same-origin document than the one that wrote the key, which is
-     exactly this/iframe split. -->
-<script>
-  (function () {
-    var KEY = 'forcedTheme';
-    var DEFAULT_THEME = 'dark';
-    function current() { return localStorage.getItem(KEY) || DEFAULT_THEME; }
-    function apply() { document.documentElement.setAttribute('data-bs-theme', current()); }
-    apply();
-    window.addEventListener('storage', function (e) {
-      if (e.key === KEY) apply();
-    });
-    window.KaraokeTheme = {
-      current: current,
-      toggle: function () {
-        var next = current() === 'dark' ? 'light' : 'dark';
-        if (next === DEFAULT_THEME) localStorage.removeItem(KEY);
-        else localStorage.setItem(KEY, next);
-        apply();
-        return next;
-      }
-    };
-  })();
-</script>
+     system readout. /karaoke/theme.js (shared with manage.html/
+     guide-enregistrement.html) applies it here, before any stylesheet
+     loads -- a plain blocking <script src> (no async/defer) is just as
+     render-blocking as an inline script, so loading it externally doesn't
+     risk a flash of the wrong theme. manage.html's own theme button (a
+     same-origin iframe) is what can override this, via localStorage;
+     window.KaraokeTheme exposes current()/toggle() for karaoke.js's own
+     KeyC shortcut, and theme.js's own 'storage' listener applies a change
+     made over there live, with no reload -- that event only ever fires in
+     a DIFFERENT same-origin document than the one that wrote the key,
+     which is exactly this/iframe split. -->
+<script src="/karaoke/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le Bateau ivre — Karaoké</title>
 
@@ -88,7 +68,10 @@
   }
 </style>
 
-<img class="bg-image" src="SUG-563.webp" alt="">
+<!-- src set from KARAOKE_CONFIG.bgPhotos[0].file by karaoke.js -- see its own
+     comment there. Static enough for first paint before JS runs: matches
+     bgPhotos[0] by construction, so there's no flash of the wrong photo. -->
+<img class="bg-image" src="sug-01.webp" alt="">
 <div class="bg-tint" id="bgTint"></div>
 <!-- Punches a #timelineMap-shaped hole in .bg-tint (see updateBgTintClip())
      so that strip isn't darkened twice. -->
@@ -103,6 +86,11 @@
   <span id="title">Le Bateau ivre</span>
   <span id="author">— Arthur Rimbaud, 1871</span>
 </div>
+<!-- Current bgPhotos entry's own `caption`, shortened as width shrinks --
+     karaoke.js (updateBgPhoto); empty/untouched for a song without
+     bgPhotos. header's own justify-content:space-between is what actually
+     right-aligns this against .title, no extra CSS needed for that part. -->
+<span id="didascalia"></span>
 </header>
 
 <div class="swipe-safe-zone" aria-hidden="true"></div>
@@ -212,6 +200,39 @@
     textStartBar: 9,
     bar1Time: 6.2134,
     lastBarTime: 387.11,
+
+    // One Sugimoto Seascapes photo per phase run (see Sugimoto/Sugimoto
+    // Seascapes.md) -- karaoke.js crossfades to a new one once `bar`
+    // reaches its own fromBar. Sorted ascending; the first entry's -Infinity
+    // covers the pre-roll/intro. A song with no bgPhotos keeps the plain
+    // single static <img class="bg-image">, unchanged.
+    //
+    // `ink`: which of karaoke.css's own fixed --ink-on-dark/--ink-on-light
+    // reads best against that photo, for the "neutral" theme (no tint/shade,
+    // the photo shown close to as-is) -- computed once by
+    // compute_verse_ink.py, re-run and paste in by hand whenever a photo
+    // changes. The last entry (outro, no text of its own) deliberately
+    // reuses the second-to-last entry's own choice rather than being
+    // computed -- there's no verse to check contrast against there.
+    //
+    // `caption`: [artist, location1, location2, year], straight off
+    // Sugimoto/Sugimoto Seascapes.md's own Caption column -- drives
+    // #didascalia (karaoke.js), unlike `ink` not reused for the outro:
+    // every photo is its own real gallery credit regardless of whether
+    // verses are on screen.
+    bgPhotos: [
+      { fromBar: -Infinity, file: 'sug-01.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // intro + vamp (Q1), bars start-12
+      { fromBar: 13, file: 'sug-02.webp', ink: 'dark', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '1995'] }, // sequence (Q2-5)
+      { fromBar: 29, file: 'sug-03.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Cascade River', '2003'] }, // climax (Q6-7)
+      { fromBar: 37, file: 'sug-04.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Yellow Sea', 'Cheju', '1992'] }, // vamp (Q8-9)
+      { fromBar: 45, file: 'sug-05.webp', ink: 'dark', caption: ['Hiroshi Sugimoto', 'Ionian Sea', 'Santa Cesarea', '1993'] }, // sequence (Q10-13)
+      { fromBar: 61, file: 'sug-06.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q14-15)
+      { fromBar: 69, file: 'sug-07.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Bay of Sagami', 'Enoura', '2022'] }, // vamp (Q16-17)
+      { fromBar: 77, file: 'sug-08.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Lake Superior', 'Jacobs Creek Falls', '2003'] }, // sequence (Q18-21)
+      { fromBar: 93, file: 'sug-09.webp', ink: 'dark', caption: ['Hiroshi Sugimoto', 'Bass Strait', 'Table Cape', '1997'] }, // climax (Q22-23)
+      { fromBar: 101, file: 'sug-10.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'Sea of Japan', 'Rishiri Island', '1996'] }, // vamp (Q24-25)
+      { fromBar: 109, file: 'sug-11.webp', ink: 'light', caption: ['Hiroshi Sugimoto', 'North Pacific Ocean', 'Stinson Beach', '1994'] }, // outro -- ink reuses sug-10's, caption is its own
+    ],
 
     lines: [
       "Comme je descendais des Fleuves impassibles,",
@@ -332,7 +353,7 @@
     // manage.html's own footer, via window.parent.KARAOKE_CONFIG.credits.
     credits: [
       { label: '<i>Le Bateau ivre</i> sur Wikipedia', url: 'https://fr.wikipedia.org/wiki/Le_Bateau_ivre', linkTitle: 'Wikipédia' },
-      { label: '<b>Image de fond</b> — Hiroshi Sugimoto, <i>Bay of Sagami, Enoura</i>, 2022', url: 'https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes#hiroshi-sugimoto-seascapes_s-7', linkTitle: 'Fraenkel Gallery' },
+      { label: '<b>Images de fond</b> — Hiroshi Sugimoto, <i>Seascapes</i>', url: 'https://fraenkelgallery.com/portfolios/hiroshi-sugimoto-seascapes', linkTitle: 'Fraenkel Gallery' },
     ],
   };
 </script>

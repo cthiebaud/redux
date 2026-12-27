@@ -15,6 +15,17 @@
      same 60/40 ratio. Used wherever hovering needs to visibly darken away
      from the page's own resting background instead of landing on it. */
   --parchment-aged: color-mix(in srgb, var(--parchment) 60%, var(--ink));
+  /* Fixed, theme-independent duplicates of the light/dark pairs above (same
+     literal hex) -- a song's "neutral" theme (karaoke.js) sets --parchment/
+     --ink/--ink-faded themselves, inline, to whichever of these its own
+     KARAOKE_CONFIG.bgPhotos picked per photo, rather than introducing a
+     second parallel content-color system just for that one theme. */
+  --parchment-on-light: #F3EEE2;
+  --ink-on-light: #29251F;
+  --ink-faded-on-light: color-mix(in srgb, var(--ink-on-light) 75%, var(--parchment-on-light));
+  --parchment-on-dark: #1c1917;
+  --ink-on-dark: #E9DFC7;
+  --ink-faded-on-dark: color-mix(in srgb, var(--ink-on-dark) 60%, var(--parchment-on-dark));
   --play-size: clamp(2.5rem, 10vmin, 4.25rem);
   /* #playContainer's icons only -- NOT #settingsBtn's any more, see CLAUDE.md. */
   --play-row-icon-size: clamp(0.95rem, 3.4vmin, 1.55rem);
@@ -72,6 +83,11 @@ body {
   object-position: var(--bg-pan-x, 50%) 50%; /* JS-set, see updatePlayhead() */
   z-index: -2;
   pointer-events: none;
+  /* Inert for a single-<img> song (opacity never leaves 1) -- what
+     actually drives KARAOKE_CONFIG.bgPhotos's own crossfade, see
+     karaoke.js. 0.7s matches .bg-tint's own transition below. */
+  opacity: 1;
+  transition: opacity 0.7s ease;
 }
 
 /* Sits between .bg-image and .bg-tint in the DOM (see karaoke.js) so it
@@ -130,11 +146,26 @@ despite <main>'s own touch-action:none. */
   .swipe-safe-zone { display: none; }
 }
 
+/* Plain flex row by default (align-items:baseline replaces normal inline
+   text flow's own baseline alignment, now that #title/#author are flex
+   items, not just inline spans) -- .stacked (karaoke.js's own fitHeader(),
+   tried before ANY #didascalia truncation, never left to plain CSS
+   flex-wrap: that only breaks once the row truly has no room left, which
+   in practice is narrower than where #didascalia already needs the space) */
 .title {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.4em;
   font-family: 'Spectral', Georgia, serif;
   font-size: 1.5rem;
   letter-spacing: 0.14em;
   color: var(--ink);
+}
+
+.title.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 0.1rem;
 }
 
 #title {
@@ -145,6 +176,20 @@ despite <main>'s own touch-action:none. */
 
 #author {
   font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+/* Right-aligned via header's own justify-content:space-between (its only
+   other child, .title, sits at the left) -- default align-items:flex-start
+   (not align-self: flex-end), not just for looks: karaoke.js's own
+   fitDidascalia() detects an overly-wide level by comparing offsetTop
+   against .title's, which only means "same line" when both actually sit
+   at the row's own top. Content/truncation level is karaoke.js's job
+   (updateBgPhoto); empty and inert for a song with no bgPhotos. */
+#didascalia {
+  font-family: 'Spectral', Georgia, serif;
+  font-size: 1rem;
+  color: var(--ink-faded);
   white-space: nowrap;
 }
 

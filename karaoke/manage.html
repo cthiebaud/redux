@@ -1,18 +1,11 @@
 
 <meta charset="utf-8">
-<!-- data-bs-theme, live -- reads the same 'forcedTheme' localStorage key
-     as index.html's own window.KaraokeTheme (shared, same-origin), since
-     this is a separate document even while embedded as an iframe. Defaults
-     to dark, same as index.html's own default. -->
-<script>
-  (function () {
-    var KEY = 'forcedTheme';
-    function apply() {
-      document.documentElement.setAttribute('data-bs-theme', localStorage.getItem(KEY) || 'dark');
-    }
-    apply();
-  })();
-</script>
+<!-- Shared theme.js (same one index.html/guide-enregistrement.html load) --
+     applies 'forcedTheme' here too, since this is a separate document even
+     while embedded as an iframe. window.KaraokeTheme.toggle()/current()
+     drive #themeToggleBtn below, instead of this document re-deriving the
+     same read/write/cycle logic a second time. -->
+<script src="theme.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -415,30 +408,28 @@
   // bottom of this block keeps this page's OWN buttons in sync the same
   // way, if changed via index.html's own KeyC/KeyB/KeyI shortcuts while
   // this offcanvas happens to be open.
-  const THEME_KEY = 'forcedTheme';
-  const THEME_DEFAULT = 'dark';
-  function currentTheme() { return localStorage.getItem(THEME_KEY) || THEME_DEFAULT; }
-  function applyTheme() { document.documentElement.setAttribute('data-bs-theme', currentTheme()); }
+  // Icon/label shown is the state a click switches TO, not the current one
+  // (e.g. showing the sun while dark = "tap for light") -- same convention
+  // the old binary version used, extended to the dark -> light -> neutral
+  // -> dark cycle theme.js's own KaraokeTheme.toggle() now drives.
+  const THEME_NEXT_ICON = { dark: 'sun', light: 'contrast', neutral: 'moon' };
+  const THEME_NEXT_LABEL = { dark: 'Passer en mode clair', light: 'Passer en mode neutre', neutral: 'Passer en mode sombre' };
 
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   function updateThemeIcon() {
-    const dark = currentTheme() === 'dark';
-    const label = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
-    themeToggleBtn.querySelector('use').setAttribute('href', `svg/${ICON_SPRITE}#icon-${dark ? 'sun' : 'moon'}`);
-    themeToggleBtn.title = label;
-    themeToggleBtn.setAttribute('aria-label', label);
+    const theme = window.KaraokeTheme.current();
+    themeToggleBtn.querySelector('use').setAttribute('href', `svg/${ICON_SPRITE}#icon-${THEME_NEXT_ICON[theme]}`);
+    themeToggleBtn.title = THEME_NEXT_LABEL[theme];
+    themeToggleBtn.setAttribute('aria-label', THEME_NEXT_LABEL[theme]);
   }
   updateThemeIcon();
   themeToggleBtn.addEventListener('click', () => {
-    const next = currentTheme() === 'dark' ? 'light' : 'dark';
-    if (next === THEME_DEFAULT) localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, next);
-    applyTheme();
+    window.KaraokeTheme.toggle();
     updateThemeIcon();
   });
 
   // Same PREF_PREFIX/true-or-false-string convention as karaoke.js's own
-  // readStoredBool/writeStoredBool -- per-song, not global like THEME_KEY.
+  // readStoredBool/writeStoredBool -- per-song, not global like 'forcedTheme'.
   const DISPLAY_PREF_PREFIX = `karaoke-${songConfig.id || 'default'}:`;
   function readStoredBool(key, fallback) {
     const v = localStorage.getItem(DISPLAY_PREF_PREFIX + key);
@@ -466,7 +457,8 @@
   const resyncBgTint = wireDisplayToggle('bgTintToggleBtn', 'bgTintVisible', 'Masquer la teinte', 'Afficher la teinte', true);
 
   window.addEventListener('storage', e => {
-    if (e.key === THEME_KEY) { applyTheme(); updateThemeIcon(); }
+    // theme.js's own 'storage' listener already applied data-bs-theme itself.
+    if (e.key === 'forcedTheme') { updateThemeIcon(); }
     else if (e.key === DISPLAY_PREF_PREFIX + 'bgImageVisible') resyncBgImage();
     else if (e.key === DISPLAY_PREF_PREFIX + 'bgTintVisible') resyncBgTint();
   });

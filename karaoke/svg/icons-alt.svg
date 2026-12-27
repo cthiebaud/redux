@@ -199,8 +199,9 @@
     <path d="M10 14 21 3"/>
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
   </symbol>
-  <!-- #themeToggleBtn's two states — shown is always the TARGET of a
-       click, not the current theme: the sun shows while dark, offering light. -->
+  <!-- #themeToggleBtn's three states — shown is always the TARGET of a
+       click, not the current theme, cycling dark -> light -> neutral -> dark:
+       the sun shows while dark, offering light. -->
   <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="4"/>
     <path d="M12 2v2"/>
@@ -212,8 +213,15 @@
     <path d="m6.34 17.66-1.41 1.41"/>
     <path d="m19.07 4.93-1.41 1.41"/>
   </symbol>
-  <!-- the moon shows while light, offering dark. -->
+  <!-- the moon shows while neutral, offering dark. -->
   <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+  <!-- the half-filled circle shows while light, offering neutral: the
+       drum text's own ink switches per section/photo in that theme, no
+       tint/shade processing, see karaoke/CLAUDE.md. -->
+  <symbol id="icon-contrast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>
+  </symbol>
   <symbol id="icon-periscope" viewBox="0 0 512 375.46699" fill="currentColor">
     <path fill="var(--parchment)" fill-rule="evenodd" transform="translate(0 -136.533)" d="M256,494.933A170.667,170.667,0,1,1,256,153.6
       A170.667,170.667,0,1,1,256,494.933M256,460.8A136.533,136.533,0,1,0,256,187.734

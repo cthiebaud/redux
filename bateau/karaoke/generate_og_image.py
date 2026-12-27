@@ -244,7 +244,7 @@ def main():
     p.add_argument("--height", type=int, default=1260, help="must match og:image:height")
     p.add_argument("--zoom", type=float, default=1.0, help="browser zoom, e.g. 1.5 = 150%%")
 
-    p.add_argument("--theme", choices=["dark", "light"], default="dark",
+    p.add_argument("--theme", choices=["dark", "light", "neutral"], default="dark",
                     help="forced theme (KeyC's own toggle); set before first paint")
     p.add_argument("--record", action="store_true",
                     help="?record=1 -- opt into the whole 'record yourself' feature "

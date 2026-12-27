@@ -587,6 +587,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     currentBar = bar;
     const info = barInfo(bar);
     document.getElementById('bgTint').style.backgroundColor = `var(--${phaseToVar(info.phase)})`;
+    updateBgPhoto(bar);
     renderPhaseTable(info, bar);
     updateNavButtons();
     scrub.value = bar;
@@ -712,13 +713,156 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   // SOURCE's own luminosity entirely, replacing it with the backdrop's --
   // shading the source color itself, pre-blend, is a no-op).
   const bgImageEl = document.querySelector('.bg-image');
+  let lastBgImageEl = bgImageEl; // bg-shade/toggle below insert/query past whichever .bg-image is last -- see BG_PHOTOS
+
+  // KARAOKE_CONFIG.bgPhotos: one photo per phase run, crossfaded in step
+  // with .bg-tint (0.7s, see its own CSS). Absent entirely for a song with
+  // just the one static <img> -- updateBgPhoto stays a no-op and bgImageEl
+  // keeps today's exact single-photo behavior.
+  const BG_PHOTOS = KARAOKE_CONFIG.bgPhotos || null;
+  const didascaliaEl = document.getElementById('didascalia'); // absent for a song with no such element -- stays untouched
+  const titleEl = document.querySelector('.title');
+  let updateBgPhoto = () => {};
+  // "neutral" theme (theme.js's own 3-way cycle): no tint/shade -- free,
+  // no [data-bs-theme="neutral"] CSS rule exists at all, so
+  // --tint-shade-color/--tint-shade-blend just fall back to :root's own
+  // already-transparent/normal defaults -- but --parchment/--ink/
+  // --ink-faded themselves switch per bgPhotos entry's own precomputed
+  // `ink` choice (compute_verse_ink.py), inline (highest specificity), so
+  // the whole page -- not just the drum text -- follows the photo. A song
+  // with no bgPhotos (or no `ink` on an entry) leaves this a no-op;
+  // neutral then just reads as :root's own plain light values.
+  let applyNeutralInk = () => {};
+  if (BG_PHOTOS && BG_PHOTOS.length) {
+    // bgImageEl is reused as layer A (already showing bgPhotos[0].file via
+    // its own static src in index.html); layer B is its clone, for
+    // crossfading into. Both are plain .bg-image elements -- no new
+    // stylesheet rules needed beyond its own opacity/transition.
+    const bgImageB = bgImageEl.cloneNode();
+    bgImageB.removeAttribute('src');
+    bgImageB.style.opacity = '0';
+    bgImageEl.insertAdjacentElement('afterend', bgImageB);
+    lastBgImageEl = bgImageB;
+
+    let layers = [bgImageEl, bgImageB]; // [visible, hidden], swapped on every change
+    let currentFile = BG_PHOTOS[0].file;
+    let requestId = 0; // bumped per call, so a superseded fade's own decode() resolves into a no-op
+
+    function entryForBar(bar) {
+      let active = BG_PHOTOS[0];
+      for (const entry of BG_PHOTOS) {
+        if (entry.fromBar <= bar) active = entry; else break;
+      }
+      return active;
+    }
+
+    async function crossfadeTo(file) {
+      if (file === currentFile) return;
+      currentFile = file;
+      const myRequest = ++requestId;
+      const [visible, hidden] = layers;
+      hidden.src = file;
+      try {
+        await hidden.decode(); // waits for real pixels -- never fades into a blank/half-loaded image
+      } catch (err) {
+        return; // network error, or superseded mid-decode (reassigning .src aborts the stale decode)
+      }
+      if (myRequest !== requestId) return; // a later bar/seek already moved on -- drop this stale result
+      hidden.style.opacity = '1';
+      visible.style.opacity = '0';
+      layers = [hidden, visible];
+    }
+
+    // Fire-and-forget cache warm-up, never swapped in directly -- by the
+    // time playback/navigation actually reaches this file, crossfadeTo()'s
+    // own decode() above resolves near-instantly instead of over the network.
+    function preload(file) {
+      new Image().src = file;
+    }
+
+    // bgPhotos entry's own `caption`: [artist, location1, location2, year].
+    // Widest first, progressively dropping pieces -- the artist first, then
+    // location2, then the year -- down to '' (hidden entirely). *location*
+    // is the only part set in italics, matching Sugimoto Seascapes.md's own
+    // markdown convention.
+    function didascaliaLevels([artist, loc1, loc2, year]) {
+      return [
+        `${artist}, <i>${loc1}, ${loc2}</i>, ${year}`,
+        `<i>${loc1}, ${loc2}</i>, ${year}`,
+        `<i>${loc1}</i>, ${year}`,
+        `<i>${loc1}</i>`,
+        '',
+      ];
+    }
+
+    // Tries each level widest-first, stopping at the first that doesn't
+    // force header's own flex-wrap to push it below .title (compared via
+    // offsetTop, not scrollWidth: wrapping moves it down a line rather than
+    // overflowing horizontally, so that's the thing an overly-wide level
+    // actually breaks). All tried synchronously, same tick, before the
+    // browser paints -- no visible flicker through the wider levels.
+    // Priority: .title (#title+#author) stacks to two lines BEFORE
+    // #didascalia gives up any of its own content, not the other way
+    // round -- plain CSS flex-wrap alone can't express that ordering (it
+    // would wrap whichever item runs out of room first, which in practice
+    // is #didascalia, well before .title's own single-line width is
+    // actually exhausted), so it's driven here: try .title unstacked with
+    // the widest level first (the common case), and only reach for
+    // .stacked -- then step down through levels -- if that didn't fit.
+    function fitDidascalia(caption) {
+      if (!didascaliaEl) return;
+      const wasStacked = titleEl.classList.contains('stacked');
+      const levels = caption ? didascaliaLevels(caption) : [''];
+
+      titleEl.classList.remove('stacked');
+      didascaliaEl.innerHTML = levels[0];
+      if (didascaliaEl.offsetTop !== titleEl.offsetTop) {
+        titleEl.classList.add('stacked');
+        for (const html of levels) {
+          didascaliaEl.innerHTML = html;
+          if (didascaliaEl.offsetTop === titleEl.offsetTop) break;
+        }
+      }
+
+      // .title's own height feeds the drum's own golden-ratio vertical
+      // placement (titleMetrics(), updateCylinderGeometry()) -- a stacked
+      // two-line title is taller, so the drum needs to know, same as any
+      // other obstacle-geometry change.
+      if (titleEl.classList.contains('stacked') !== wasStacked) updateCylinderGeometry();
+    }
+
+    applyNeutralInk = bar => {
+      const entry = entryForBar(bar);
+      const root = document.documentElement;
+      if (root.getAttribute('data-bs-theme') === 'neutral' && entry.ink) {
+        root.style.setProperty('--parchment', `var(--parchment-on-${entry.ink})`);
+        root.style.setProperty('--ink', `var(--ink-on-${entry.ink})`);
+        root.style.setProperty('--ink-faded', `var(--ink-faded-on-${entry.ink})`);
+      } else {
+        root.style.removeProperty('--parchment');
+        root.style.removeProperty('--ink');
+        root.style.removeProperty('--ink-faded');
+      }
+    };
+
+    updateBgPhoto = bar => {
+      const entry = entryForBar(bar);
+      crossfadeTo(entry.file);
+      applyNeutralInk(bar);
+      fitDidascalia(entry.caption);
+      const idx = BG_PHOTOS.findIndex(e => e.file === currentFile);
+      const next = BG_PHOTOS[idx + 1];
+      if (next) preload(next.file);
+    };
+  }
+
   const bgShadeEl = document.createElement('div');
   bgShadeEl.className = 'bg-shade';
-  bgImageEl.insertAdjacentElement('afterend', bgShadeEl);
+  lastBgImageEl.insertAdjacentElement('afterend', bgShadeEl);
 
   const bgImageToggle = wireReactiveVisibility('bgImageVisible',
-    () => { bgImageEl.style.display = 'none'; document.documentElement.classList.remove('bg-image-visible'); },
-    () => { bgImageEl.style.display = ''; document.documentElement.classList.add('bg-image-visible'); });
+    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = 'none'; }); document.documentElement.classList.remove('bg-image-visible'); },
+    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = ''; }); document.documentElement.classList.add('bg-image-visible'); });
 
   // #timelineMap shares the same tint system as #bgTint -- opacity:0, not
   // display:none, since it must stay the click/drag-to-seek control.
@@ -727,6 +871,13 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     () => { bgTintEl.style.display = 'none'; document.getElementById('timelineMap').style.opacity = '0'; },
     () => { bgTintEl.style.display = ''; document.getElementById('timelineMap').style.opacity = ''; },
     true);
+
+  // theme.js's own 'storage' listener already applied data-bs-theme itself
+  // (manage.html's button changed it) -- this re-derives applyNeutralInk's
+  // own effect, which theme.js knows nothing about.
+  window.addEventListener('storage', e => {
+    if (e.key === 'forcedTheme') applyNeutralInk(currentBar);
+  });
 
   // ---- reverb bus, shared by every sung track including the original ----
   const vocalAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1475,7 +1626,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     // Alt/Ctrl/Cmd held, since the browser doesn't know those should cancel it.
     if (code === 'Space') { e.preventDefault(); if (noMods(e)) playBtn.click(); return; }
     if (noMods(e)) {
-      if (code === 'KeyC') { window.KaraokeTheme.toggle(); return; }
+      if (code === 'KeyC') { window.KaraokeTheme.toggle(); applyNeutralInk(currentBar); return; }
       if (code === 'KeyM') { muteInstrumentalBtn.click(); return; }
       if (code === 'KeyT') { muteVocalBtn.click(); return; }
       if (code === 'KeyB') { bgImageToggle.toggle(); return; }
