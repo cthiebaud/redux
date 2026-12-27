@@ -733,6 +733,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   // with no bgPhotos (or no `ink` on an entry) leaves this a no-op;
   // neutral then just reads as :root's own plain light values.
   let applyNeutralInk = () => {};
+  let applyShade = () => {};
   if (BG_PHOTOS && BG_PHOTOS.length) {
     // bgImageEl is reused as layer A (already showing bgPhotos[0].file via
     // its own static src in index.html); layer B is its clone, for
@@ -845,10 +846,48 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
       }
     };
 
+    // Per-photo, per-theme replacement for karaoke.css's own flat
+    // html.bg-image-visible[data-bs-theme=...] shade rule -- that rule
+    // stays in place as the fallback for a song with no bgPhotos at all,
+    // but an inline override here beats it on specificity whenever a
+    // photo actually supplies its own shadeDark/shadeLight/shadeNormal
+    // (see compute_verse_ink.py). Dark/light always render a FIXED ink, so
+    // their own shade direction is fixed too (multiply-black / screen-white
+    // respectively); neutral already picked whichever ink reads best
+    // (entry.ink), so its own shade just pushes further the same way.
+    applyShade = bar => {
+      const entry = entryForBar(bar);
+      const root = document.documentElement;
+      if (!root.classList.contains('bg-image-visible')) {
+        root.style.removeProperty('--tint-shade-color');
+        root.style.removeProperty('--tint-shade-blend');
+        return;
+      }
+      const theme = root.getAttribute('data-bs-theme');
+      let alpha, blend, rgb;
+      if (theme === 'dark') {
+        alpha = entry.shadeDark; blend = 'multiply'; rgb = '0, 0, 0';
+      } else if (theme === 'light') {
+        alpha = entry.shadeLight; blend = 'screen'; rgb = '255, 255, 255';
+      } else if (entry.ink === 'light') {
+        alpha = entry.shadeNormal; blend = 'screen'; rgb = '255, 255, 255';
+      } else {
+        alpha = entry.shadeNormal; blend = 'multiply'; rgb = '0, 0, 0';
+      }
+      if (alpha) {
+        root.style.setProperty('--tint-shade-color', `rgba(${rgb}, ${alpha})`);
+        root.style.setProperty('--tint-shade-blend', blend);
+      } else {
+        root.style.removeProperty('--tint-shade-color');
+        root.style.removeProperty('--tint-shade-blend');
+      }
+    };
+
     updateBgPhoto = bar => {
       const entry = entryForBar(bar);
       crossfadeTo(entry.file);
       applyNeutralInk(bar);
+      applyShade(bar);
       fitDidascalia(entry.caption);
       const idx = BG_PHOTOS.findIndex(e => e.file === currentFile);
       const next = BG_PHOTOS[idx + 1];
@@ -861,8 +900,8 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   lastBgImageEl.insertAdjacentElement('afterend', bgShadeEl);
 
   const bgImageToggle = wireReactiveVisibility('bgImageVisible',
-    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = 'none'; }); document.documentElement.classList.remove('bg-image-visible'); },
-    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = ''; }); document.documentElement.classList.add('bg-image-visible'); });
+    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = 'none'; }); document.documentElement.classList.remove('bg-image-visible'); applyShade(currentBar); },
+    () => { document.querySelectorAll('.bg-image').forEach(el => { el.style.display = ''; }); document.documentElement.classList.add('bg-image-visible'); applyShade(currentBar); });
 
   // #timelineMap shares the same tint system as #bgTint -- opacity:0, not
   // display:none, since it must stay the click/drag-to-seek control.
@@ -876,7 +915,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
   // (manage.html's button changed it) -- this re-derives applyNeutralInk's
   // own effect, which theme.js knows nothing about.
   window.addEventListener('storage', e => {
-    if (e.key === 'forcedTheme') applyNeutralInk(currentBar);
+    if (e.key === 'forcedTheme') { applyNeutralInk(currentBar); applyShade(currentBar); }
   });
 
   // ---- reverb bus, shared by every sung track including the original ----
@@ -1626,7 +1665,7 @@ settingsOffcanvasEl.addEventListener('hidden.bs.offcanvas', () => {
     // Alt/Ctrl/Cmd held, since the browser doesn't know those should cancel it.
     if (code === 'Space') { e.preventDefault(); if (noMods(e)) playBtn.click(); return; }
     if (noMods(e)) {
-      if (code === 'KeyC') { window.KaraokeTheme.toggle(); applyNeutralInk(currentBar); return; }
+      if (code === 'KeyC') { window.KaraokeTheme.toggle(); applyNeutralInk(currentBar); applyShade(currentBar); return; }
       if (code === 'KeyM') { muteInstrumentalBtn.click(); return; }
       if (code === 'KeyT') { muteVocalBtn.click(); return; }
       if (code === 'KeyB') { bgImageToggle.toggle(); return; }
