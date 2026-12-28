@@ -362,7 +362,7 @@ header:has(#didascalia:not(:empty)) .title {
   --balance-center-dot-size: 16px;
 }
 
-/* Musique/Texte mute toggles + reverb picker -- see CLAUDE.md. */
+/* Musique/Voix mute toggles + reverb picker -- see CLAUDE.md. */
 .mix-controls {
   grid-column: 1;
   grid-row: 1 / -1;

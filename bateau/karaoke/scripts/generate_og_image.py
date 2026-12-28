@@ -254,7 +254,7 @@ def main():
     p.add_argument("--mute-instrumental", action=argparse.BooleanOptionalAction, default=False,
                     help="KeyM (default: unmuted, same as the live page)")
     p.add_argument("--mute-vocal", action=argparse.BooleanOptionalAction, default=True,
-                    help="KeyT -- the lyric/\"Texte\" track (default: muted, same as the live page)")
+                    help="KeyT -- the lyric/\"Voix\" track (default: muted, same as the live page)")
     p.add_argument("--bg-image", action=argparse.BooleanOptionalAction, default=True,
                     help="KeyB (default: shown, same as the live page)")
     p.add_argument("--bg-tint", action=argparse.BooleanOptionalAction, default=False,

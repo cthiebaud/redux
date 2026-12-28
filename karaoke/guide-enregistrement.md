@@ -7,8 +7,8 @@
 | <svg class="guide-icon"><use href="svg/icons.svg#icon-gear"></use></svg> | En bas à droite, juste au-dessus du tableau <span class="quote">Quatrain</span> / <span class="quote">Vers</span> / <span class="quote">Mesure</span> | Ouvre/ferme **Réglages** : activer l'enregistrement, gérer ses prises, préférences d'affichage (thème, image de fond, teinte) |
 | <div class="guide-icon-set"><svg><use href="svg/icons.svg#icon-play"></use></svg><svg><use href="svg/icons.svg#icon-pause"></use></svg></div> | En bas à gauche, juste au-dessus du footer | Lance/mets en pause la lecture — **c'est aussi lui qui déclenche l'enregistrement** si le micro est armé |
 | <svg class="guide-icon guide-arm-red"><use href="svg/icons.svg#icon-record"></use></svg> | Juste au-dessus du bouton de lecture, une fois l'enregistrement activé dans **Réglages** | Arme/désarme le micro. Rouge fixe = armé, clignote = prise en cours. Appuyer dessus pendant une prise l'arrête (elle est sauvegardée) **sans désarmer** ; rappuyer en lance aussitôt une nouvelle |
-| <div class="guide-icon-set"><svg><use href="svg/icons.svg#icon-audible"></use></svg><svg><use href="svg/icons.svg#icon-muted"></use></svg></div> | En bas à gauche, boutons <span class="quote">Musique</span> et <span class="quote">Texte</span> | *Et je coupe le son* / *Et je remets le son* |
-| <svg class="guide-icon"><use href="svg/icons.svg#icon-reverb"></use></svg> | À côté du bouton <span class="quote">Texte</span> | Ouvre le menu des réverbérations (<span class="quote">Pas de réverb.</span> + liste triée du plus court au plus long effet, avec la durée affichée) — ne concerne que les prises enregistrées, pas la musique |
+| <div class="guide-icon-set"><svg><use href="svg/icons.svg#icon-audible"></use></svg><svg><use href="svg/icons.svg#icon-muted"></use></svg></div> | En bas à gauche, boutons <span class="quote">Musique</span> et <span class="quote">Voix</span> | *Et je coupe le son* / *Et je remets le son* |
+| <svg class="guide-icon"><use href="svg/icons.svg#icon-reverb"></use></svg> | À côté du bouton <span class="quote">Voix</span> | Ouvre le menu des réverbérations (<span class="quote">Pas de réverb.</span> + liste triée du plus court au plus long effet, avec la durée affichée) — ne concerne que les prises enregistrées, pas la musique |
 | <svg class="guide-icon"><use href="svg/icons.svg#icon-share"></use></svg> | Dans **Réglages**, visible seulement si au moins une prise personnelle existe | Partage avec Christophe Thiebaud, par WhatsApp, un mixage (musique + prises non muted) — actif seulement si au moins une prise est audible et le chant original coupé |
 
 ## Les étapes
@@ -42,7 +42,7 @@ Tout ce qui précède marche aussi au clavier, depuis n'importe où sur la page 
 | <kbd>B</kbd> | Affiche/masque l'image de fond |
 | <kbd>I</kbd> | Affiche/masque la teinte |
 | <kbd>M</kbd> | <span class="quote">Musique</span> : coupe/remet le son |
-| <kbd>T</kbd> | <span class="quote">Texte</span> : coupe/remet le son |
+| <kbd>T</kbd> | <span class="quote">Voix</span> : coupe/remet le son |
 | <kbd>R</kbd> | Même chose que le carré rouge : arme/désarme, ou arrête la prise en cours sans désarmer (une fois activé dans Réglages) |
 | <kbd>S</kbd> | Partage le mixage |
 | <kbd>A</kbd> | Ouvre/ferme **Réglages** |
