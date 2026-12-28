@@ -409,18 +409,17 @@ header:has(#didascalia:not(:empty)) .title {
   min-width: calc(var(--settings-glyph-max) * 1.54); /* fixed -- see CLAUDE.md */
 }
 
-/* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. */
+/* #settingsBtn's own independent vertical anchor -- see CLAUDE.md. Visual
+   chrome (border, ink-faded color) matches #muteInstrumental's own
+   .mute-btn/btn-outline-secondary look -- only position/sizing differ. */
 #settingsBtn {
-  --bs-btn-bg: rgb(from var(--ink) calc(255 - r) calc(255 - g) calc(255 - b));
+  --bs-btn-color: var(--ink-faded);
   position: absolute;
   top: 0;
   right: 0;
   transform: translateY(-50%);
   z-index: 1050; /* above Bootstrap's own offcanvas/backdrop (1045/1040) */
   appearance: none;
-  border: none;
-  --bs-btn-active-bg: transparent;
-  --bs-btn-disabled-bg: transparent;
   margin-right: -0.5rem; /* see CLAUDE.md */
   padding: 0.5rem;
   display: flex;
@@ -468,14 +467,25 @@ header:has(#didascalia:not(:empty)) .title {
   position: relative;
 }
 
+/* Bootstrap's own dropend/dropstart caret construction (border-triangle,
+   same 0.3x ratio) in place of an SVG chevron -- see CLAUDE.md. */
 .settings-chevron {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 50%;
-  width: var(--settings-glyph-size);
-  height: var(--settings-glyph-size);
-  transform: translateX(-50%);
-  fill: currentColor;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  border-top: calc(var(--settings-glyph-size) * 0.3) solid transparent;
+  border-bottom: calc(var(--settings-glyph-size) * 0.3) solid transparent;
+}
+
+.settings-chevron--left {
+  border-right: calc(var(--settings-glyph-size) * 0.3) solid;
+}
+
+.settings-chevron--right {
+  border-left: calc(var(--settings-glyph-size) * 0.3) solid;
 }
 
 .settings-icon {

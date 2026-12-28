@@ -102,7 +102,7 @@ function refreshSettingsPanel() {
 const settingsBtn = document.createElement('button');
 settingsBtn.id = 'settingsBtn';
 settingsBtn.type = 'button';
-settingsBtn.className = 'btn';
+settingsBtn.className = 'btn btn-outline-secondary';
 settingsBtn.title = 'Réglages';
 settingsBtn.setAttribute('aria-label', 'Réglages');
 settingsBtn.setAttribute('data-bs-toggle', 'offcanvas');
@@ -111,17 +111,13 @@ settingsBtn.innerHTML = `
   <span class="settings-icon-viewport">
     <span class="settings-icon-group">
       <span class="settings-chevron-crop">
-        <svg class="settings-chevron settings-chevron--left" aria-hidden="true" viewBox="0 0 16 16">
-          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-left"></use>
-        </svg>
+        <span class="settings-chevron settings-chevron--left" aria-hidden="true"></span>
       </span>
       <svg class="settings-icon" aria-hidden="true" viewBox="0 0 16 16">
         <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#icon-gear"></use>
       </svg>
       <span class="settings-chevron-crop">
-        <svg class="settings-chevron settings-chevron--right" aria-hidden="true" viewBox="0 0 16 16">
-          <use href="${ENGINE_BASE}svg/${ICON_SPRITE}#chevron-right"></use>
-        </svg>
+        <span class="settings-chevron settings-chevron--right" aria-hidden="true"></span>
       </span>
     </span>
   </span>
