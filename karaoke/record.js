@@ -525,7 +525,7 @@
   // Original row is still audible, since the mixdown never includes it
   // (see refreshShareButtonState()'s own comment): without this, what
   // gets shared could silently mismatch what the user's currently
-  // actually hearing. "Continuer sans le texte original" mutes it for
+  // actually hearing. "Continuer sans la voix originale" mutes it for
   // REAL (KaraokeDB + window.Karaoke.setVocalTrackMuted, the exact same
   // persistence manage.html's own mute toggle uses) -- not just for this
   // one shared file -- which is why it's offered as the primary action,
@@ -542,15 +542,15 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="recShareConfirmModalTitle">Texte original dans le mix</h5>
+          <h5 class="modal-title" id="recShareConfirmModalTitle">Voix originale dans le mix</h5>
         </div>
         <div class="modal-body">
-          <p>Le mix contient le texte original. Est-ce intentionnel ?</p>
+          <p>Le mix contient la voix originale. Est-ce intentionnel ?</p>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-          <button type="button" class="btn btn-outline-secondary" id="recShareConfirmContinue" data-bs-dismiss="modal">Continuer avec le texte original</button>
-          <button type="button" class="btn btn-primary" id="recShareConfirmMuteAndContinue" data-bs-dismiss="modal">Continuer sans le texte original</button>
+          <button type="button" class="btn btn-outline-secondary" id="recShareConfirmContinue" data-bs-dismiss="modal">Continuer avec la voix originale</button>
+          <button type="button" class="btn btn-primary" id="recShareConfirmMuteAndContinue" data-bs-dismiss="modal">Continuer sans la voix originale</button>
         </div>
       </div>
     </div>
